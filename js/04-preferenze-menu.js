@@ -110,7 +110,7 @@
     // menu con "indietro". Le azioni chiudono il menu e partono dopo che il tasto
     // indietro del telefono ha consumato la voce di cronologia del menu.
     let menuPath = [], pendingAdminTab = null, ccPendingSection = null;
-    const MN_COLORS = { cal:'#2563eb', ore:'#0f766e', svago:'#d97706', link:'#7c3aed', coord:'#0b6e7f', admin:'#334155', imp:'#64748b' };
+    const MN_COLORS = { cal:'#0891b2', ore:'#0f766e', svago:'#d97706', link:'#7c3aed', coord:'#0b6e7f', admin:'#334155', imp:'#64748b' };
     function menuGo(fn) {
         const m = document.getElementById('menu-dropdown');
         if(!m || m.style.display !== 'flex') { fn(); return; }
@@ -132,24 +132,26 @@
         // dentro ognuna le voci a tessere. Tolte le voci doppie: "Note e chat" (ora è la scheda Chat
         // della mia pagina) e "Vai al {anno dopo}" (al suo posto "Vai a un mese", visto che sul telefono Mesi non è più nella barra).
         return [
-            { id:'mine', icon:'person', label:'I miei turni', desc:'La mia pagina, conteggi, ferie', color:'#1d4ed8', children: [
-                { id:'me', icon:'person', label:'La mia pagina', desc: named ? 'Assenze fatte e rimaste, note e messaggi' : 'Scegli prima chi sei', color:'#1d4ed8', run: () => openMyPage() },
+            // 28/11/2026 notte (critica): "La mia pagina" sta già nella barra in basso, qui non si ripete
+            { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
                 { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
             ] },
-            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
+            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, colleghi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
+                { id:'colleghi', icon:'groups', label:'Scegli i colleghi', desc:'Quali colonne vedere nel calendario', color: MN_COLORS.cal, run: () => toggleDriverFilterDropdown() },
                 { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
                 { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
                 { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
                 { id:'replist', icon:'phone_in_talk', label:'Reperibili del mese', desc:'Chi è reperibile in ogni fascia, cessioni comprese', color:'#dc2626', run: () => openRepList() },
                 { id:'print', icon:'print', label:'Stampa del mese', desc:'PDF dei turni per la bacheca', color: MN_COLORS.cal, run: () => printMonthPick() },
-                { id:'phonecal', icon:'phone_iphone', label:'Nel telefono', desc:'I tuoi turni nel calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
+                { id:'phonecal', icon:'phone_iphone', label:'Turni nel calendario del telefono', desc:'I tuoi turni dentro il calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
                 hasYears ? { id:'years', icon:'history', label:'Anni passati', desc:'Gli anni archiviati, in sola lettura', color: MN_COLORS.cal, run: () => openYearPicker() } : null
             ] },
             { id:'team', icon:'groups', label:'Squadra', desc:'Richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [
                 { id:'req', icon:'assignment', label:'Richieste', desc:'Ferie, permessi, cambi turno, cessioni', color: MN_COLORS.link, run: () => window.openRichiestePanel && window.openRichiestePanel() },
                 { id:'reqwin', icon:'open_in_new', label:'Richieste a parte', desc:'In una finestra accanto ai turni (sul computer)', color: MN_COLORS.link, run: () => window.openRichiesteWindow && window.openRichiesteWindow() },
+                ...(window.toggleEsempioPanel ? [{ id:'esempio', icon:'science', label:'Esempio richieste', desc:'Prova le richieste: non arrivano a nessuno', color: MN_COLORS.link, run: () => window.toggleEsempioPanel() }] : []),
                 { id:'area', icon:'badge', label:'Area A.S.', desc:'Area riservata degli autisti', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Area-riservata-A.S.-118/', '_blank') },
                 { id:'veicoli', icon:'local_shipping', label:'Veicoli 118', desc:'Appuntamenti e stato dei mezzi', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Veicoli-118/', '_blank') }
             ] },
@@ -209,11 +211,11 @@
         const head = document.getElementById('mn-head'), body = document.getElementById('mn-body'); if(!head || !body) return;
         if(!menuPath.length) {
             const nm = userIdentity || 'Ospite';
-            head.innerHTML = `<span class="mn-avatar">${esc(nm.slice(0, 2).toUpperCase())}</span><span class="mn-title"><b>${esc(nm)}</b><small>Turni autisti ${SHIFT_YEAR}</small></span>`;
+            head.innerHTML = `<span class="mn-title"><b>Menu</b><small>${esc(nm)} · turni autisti ${SHIFT_YEAR}</small></span><button class="mn-x" onclick="closeMenu()" aria-label="Chiudi"><span class="material-icons-round">close</span></button>`;
         } else {
             const trail = menuPath.map((id, i) => (menuNodeAt(menuPath.slice(0, i + 1)) || {}).node).filter(Boolean);
             const crumbs = ['Menu'].concat(trail.slice(0, -1).map(n => n.label)).join(' \u203a ');
-            head.innerHTML = `<button class="mn-back" onclick="menuBack()" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><span class="mn-title"><b>${esc(cur.node.label)}</b><small>${esc(crumbs)}</small></span>`;
+            head.innerHTML = `<button class="mn-back" onclick="menuBack()" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><span class="mn-title"><b>${esc(cur.node.label)}</b><small>${esc(crumbs)}</small></span><button class="mn-x" onclick="closeMenu()" aria-label="Chiudi"><span class="material-icons-round">close</span></button>`;
         }
         if(!menuPath.length) {
             // radice: solo le categorie, una tessera grande per ognuna
@@ -223,8 +225,9 @@
         } else {
             // dentro una categoria: le voci a tessere (icona + nome + descrizione corta)
             body.classList.add('mn-root');
-            body.innerHTML = `<div class="mn-grid mn-grid-in">${cur.list.filter(Boolean).map(n =>
-                `<button class="mn-tile" role="menuitem" title="${esc(n.desc || '')}" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span>${n.badge ? `<i class="mn-badge">${n.badge}</i>` : ''}</span><b>${esc(n.label)}</b></button>`).join('')}</div>`;
+            // 28/11/2026 notte: anche dentro le categorie le voci sono righe come al primo livello, con la spiegazione
+            body.innerHTML = `<div class="mn-cats">${cur.list.filter(Boolean).map(n =>
+                `<button class="mn-cat" role="menuitem" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span>${n.badge ? `<i class="mn-badge">${n.badge}</i>` : ''}</span><span class="mn-txt"><b>${esc(n.label)}</b><small>${esc(n.desc || '')}</small></span>${n.children ? '<span class="material-icons-round mn-go">chevron_right</span>' : ''}</button>`).join('')}</div>`;
         }
         body.classList.remove('slide-in', 'slide-back'); void body.offsetWidth;
         if(dir) body.classList.add(dir === 'back' ? 'slide-back' : 'slide-in');
@@ -690,7 +693,7 @@
         if(tabs) tabs.style.display = guest ? 'none' : '';
         const cnt = document.getElementById('nt-count-nuove'); if(cnt) cnt.textContent = unread || '';
         const sub = document.getElementById('nt-subtitle');
-        if(sub) sub.textContent = (userIdentity && userIdentity !== 'Ospite') ? `Avvisi sui turni e le reperibilit\u00e0 di ${userIdentity}` : 'Modalità Ospite';
+        if(sub) sub.textContent = (userIdentity && userIdentity !== 'Ospite') ? `Turni e reperibilit\u00e0 di ${userIdentity}` : 'Modalità Ospite';
         if(guest) {
             // l'Ospite non riceve avvisi: si spiega perché e cosa resta salvato sul telefono
             const others = {}; notifHistory.forEach(n => { if(n.owner && n.owner !== 'OSPITE' && !n.archived) others[n.owner] = (others[n.owner] || 0) + 1; });
@@ -708,7 +711,7 @@
         let intro = '';
         if(!userIdentity || userIdentity === 'Ospite') intro = `<div class="nt-intro"><span class="material-icons-round">info</span><div><b>Non sai chi sei per l\u2019app</b><small>Scegli il tuo nome: ti avviseremo quando ti assegnano nuovi turni, quando cambiano e il giorno prima di una reperibilit\u00e0.</small></div><button onclick="closeNotifCenter();setTimeout(requestChangeIdentityDirect,300)">Scegli</button></div>`;
         if(!items.length) {
-            const msg = currentNotifTab === 'archivio' ? 'Archivio vuoto.' : currentNotifTab === 'nuove' ? 'Sei in pari: nessuna notifica da leggere.' : 'Nessuna notifica.';
+            const msg = currentNotifTab === 'archivio' ? 'Archivio vuoto.' : currentNotifTab === 'nuove' ? 'Sei in pari: nessun avviso da leggere.' : 'Nessun avviso.';
             c.innerHTML = intro + `<div class="nt-empty"><span class="material-icons-round">${currentNotifTab === 'nuove' ? 'mark_email_read' : 'notifications_none'}</span>${msg}</div>`;
             return;
         }

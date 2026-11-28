@@ -917,7 +917,7 @@
     // "20-00<br>BIANCHI") vanno su una riga sola, così la casella è alta poco più del testo.
     // Reperibile del giorno: al posto della scritta REPERIBILE (non ci sta più) una R rossa
     // grande subito dopo il nome del turno ("MATTINA R").
-    const FLAT_ABBR = { 'PERMESSO':'PERM.', 'FESTIVO':'FEST.', 'NON GOD.':'N.G.', 'NON LAV.':'N.L.', 'DISTACCO':'DIST.', 'SPECIALE':'SPEC.', 'CONGEDO':'CONG.', 'MALATTIA':'MALAT.', 'SINDACALE':'SIND.', 'MATERNITÀ':'MATERN.', 'STRAORDINARIO':'STRAORD.' };
+    const FLAT_ABBR = { 'CONGEDO ORD.':'CONGEDO', 'CONGEDO ORDINARIO':'CONGEDO', 'PERMESSO':'PERM.', 'FESTIVO':'FEST.', 'NON GOD.':'N.G.', 'NON LAV.':'N.L.', 'DISTACCO':'DIST.', 'SPECIALE':'SPEC.', 'CONGEDO':'CONG.', 'MALATTIA':'MALAT.', 'SINDACALE':'SIND.', 'MATERNITÀ':'MATERN.', 'STRAORDINARIO':'STRAORD.' };
     const FLAT_ABBR_RE = new RegExp('\\b(' + Object.keys(FLAT_ABBR).map(k => k.replace(/\./g, '\\.')).join('|') + ')(?![A-ZÀ-Ü])', 'g');
     function flatCellHtml(h) {
         if(typeof h !== 'string') return h;
@@ -953,7 +953,7 @@
         blocks.forEach((b, bi) => {
             if(lite && (bi < liteFrom || bi > liteTo)) return;   // modalità leggera: solo i mesi della finestra
             let mh = document.createElement('tr'); mh.className = 'month-header'; mh.id = 'm-' + b.start;
-            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name.charAt(0)}${b.name.slice(1).toLowerCase()} ${shiftRowYear(b.start)}</span><span class="live-clock"></span><span class="rep-now-pill"></span></div></td>`;
+            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name.charAt(0)}${b.name.slice(1).toLowerCase()} ${shiftRowYear(b.start)}</span><span class="live-clock"></span>${(shiftRowYear(b.start) === today.getFullYear() && Object.keys(MONTH_MAP).indexOf(b.name) === today.getMonth()) ? '<span class="rep-now-pill"></span>' : ''}</div></td>`;   // "Reperibile ora" solo sul mese in corso (28/11/2026)
             frag.appendChild(mh);
             for(let i = b.start; i <= b.end; i++) frag.appendChild(buildDayRow(i, today));
         });

@@ -225,7 +225,7 @@
                 c.classList.toggle('as-note-target', notes.length > 0 && asNoteTargets(key, d).length > 0);
                 const cell = c.querySelector('.cell'); if(!cell) return;
                 const code = workCode(r, d.idx), working = ['M', 'P', 'm', 'p', 'M+N'].includes(code);
-                let vb = cell.querySelector('.as-veh'); if(veh.length && working && !vb) { vb = document.createElement('span'); vb.className = 'as-veh'; vb.title = 'Veicoli: ' + veh.map(t => t.operazione + ' ' + (t.veicolo || '')).join(', '); vb.innerHTML = '<span class="material-icons-round">directions_car</span>'; cell.appendChild(vb); } else if((!veh.length || !working) && vb) vb.remove();
+                let vb = cell.querySelector('.as-veh'); if(false && veh.length && working && !vb)   /* 28/11/2026: niente macchinina dei veicoli sopra le caselle */ { vb = document.createElement('span'); vb.className = 'as-veh'; vb.title = 'Veicoli: ' + veh.map(t => t.operazione + ' ' + (t.veicolo || '')).join(', '); vb.innerHTML = '<span class="material-icons-round">directions_car</span>'; cell.appendChild(vb); } else if((!veh.length || !working) && vb) vb.remove();
                 const amb = false;   // 28/11/2026, richiesta di Mat: niente più ambulanzina nelle caselle
                 let ab = cell.querySelector('.as-amb'); if(amb && !ab) { ab = document.createElement('img'); ab.src = 'ambulanza.png'; ab.className = 'as-amb'; ab.alt = ''; ab.onclick = asOpenGame; cell.appendChild(ab); } else if(!amb && ab) ab.remove();
             });

@@ -71,7 +71,7 @@
     T(cIn, { id:'menu', t:'Il menu con le tre lineette', icon:'menu',
         sub:'Tutte le funzioni dell’app partono da qui.',
         steps:['Tocca <b>☰</b> (sul telefono è <b>Menu</b> nella barra in basso).',
-            'Compaiono solo le categorie: <b>I miei turni</b>, <b>Calendario</b>, <b>Squadra</b>, <b>Tempo libero</b> e <b>App</b>.',
+            'Compaiono solo le categorie: <b>Ferie e conteggi</b>, <b>Calendario</b>, <b>Squadra</b>, <b>Tempo libero</b> e <b>App</b>.',
             'Tocca una categoria per vedere le sue voci a tessere; con la freccia in alto torni alle categorie.',
             'In <b>App</b> trovi <b>Opzioni</b>, <b>Guida</b> (questa pagina) e l’<b>Area riservata</b> per coordinatore e admin.'],
         anim:[MENU(['svago'], 0), SCR({ st:1, say:'Le categorie si aprono dentro il menu', hold:200, menuAt:['svago'] })],
@@ -129,7 +129,7 @@
         sub:'Spostarsi nel calendario in un attimo.',
         steps:['All’apertura il calendario parte da <b>oggi</b>, in cima (si può cambiare in Opzioni).',
             'Il tasto <b>Oggi</b> (sul telefono nella barra in basso) ti riporta al giorno corrente.',
-            '<b>☰ › Calendario › Vai a un mese</b> (sul computer anche <b>Mesi</b> in alto): scegli il mese dalla griglia.',
+            '<b>☰ › Calendario › Vai a un mese</b>: scegli il mese dalla griglia.',
             'L’anno dopo, quando c’è, si trova sotto dicembre.'],
         anim:[CAL({ st:1, say:'Oggi ti riporta al giorno corrente', hold:2200 }), MENU(['cal', 'mesi'], 2)],
         try:{ label:'Vai a oggi', run:() => scrollToToday(), when:() => has('scrollToToday') } });
@@ -153,10 +153,10 @@
         try:{ label:'Apri la vista d’insieme', run:() => toggleCalView(), when:() => has('toggleCalView') } });
     T(cCal, { id:'filtra', t:'Vedere solo alcuni colleghi', icon:'groups',
         sub:'Nascondi le colonne che non ti servono.',
-        steps:['Il tasto <b>Operatori</b> nella barra in alto.',
+        steps:['<b>☰ › Calendario › Scegli i colleghi</b> (sul computer anche <b>Operatori</b> in alto).',
             'Tocca i nomi da vedere; <b>TUTTI GLI OPERATORI</b> li rimette tutti.',
             'La scelta resta salvata nelle tue preferenze.'],
-        anim:[CAL({ st:0, say:'Tocca Operatori, in alto', hold:1800 }), SCR({ title:'Filtra Operatori', icon:'groups', col:'#2563eb', st:1, say:'Scegli chi vedere',
+        anim:[MENU(['cal', 'colleghi'], 0), SCR({ title:'Filtra Operatori', icon:'groups', col:'#2563eb', st:1, say:'Scegli chi vedere',
                 body:[{ btn:'TUTTI GLI OPERATORI', ic:'select_all', g:true }, { opts:['ANNA', 'LUCA', 'SARA', 'MARCO'], on:[0, 2], sq:true, hit:2 }] })],
         try:{ label:'Filtra operatori', run:() => toggleDriverFilterDropdown(), when:() => has('toggleDriverFilterDropdown') } });
     T(cCal, { id:'evidenzia', t:'Mettere vicini due colleghi', icon:'view_column', when:() => has('toggleColFocus'),
@@ -191,12 +191,11 @@
     const cMe = cat('miei', 'I miei turni', 'person', '#7c3aed', 'La tua pagina, stampa, calendario del telefono');
     T(cMe, { id:'miapagina', t:'La mia pagina', icon:'person',
         sub:'Tutto quello che riguarda te, in una schermata.',
-        steps:['<b>☰ › I miei turni › La mia pagina</b>, oppure il tasto <b>Mia pagina</b> nella barra in basso (serve aver scelto chi sei).',
-            'Si apre anche dal tasto <b>Mia pagina</b> nella barra in basso del telefono.',
+        steps:['Tocca <b>Mia pagina</b> nella barra in basso (sul computer è in alto). Serve aver scelto chi sei.',
             'In alto quattro cerchi con le tue <b>assenze</b> (ferie, permessi straordinari, permessi notte, permesso legge): il numero grande è quanto ti <b>resta</b>, sotto quante ne hai fatte.',
             'Sotto ci sono quattro schede: <b>Chat</b> (le conversazioni come su WhatsApp), <b>Turni</b> (i prossimi 14 giorni), <b>Reperibilità</b> e <b>Note</b> (le note per giorno; toccandone una vai al giorno).',
             'In Opzioni puoi farla aprire <b>all’avvio</b> al posto del calendario.'],
-        anim:[MENU(['me'], 0), SCR({ title:'SARA', icon:'person', col:'#1d4ed8', sub:'La mia pagina', st:1, say:'Le mie assenze e le note', hold:2400,
+        anim:[CAL({ st:0, say:'Tocca Mia pagina in basso', hold:1600 }), SCR({ title:'SARA', icon:'person', col:'#1d4ed8', sub:'La mia pagina', st:1, say:'Le mie assenze e le note', hold:2400,
                 body:[{ sec:'Le mie assenze', ic:'beach_access' }, { kv:['Ferie · fatti 12 su 31', 'restano 19'] }, { bar:39 }, { kv:['Permessi straordinari · fatti 2 su 6', 'restano 4'] }, { sec:'Note e messaggi', ic:'forum' }, { kv:['Sarti', 'Mi cambi la notte del 5?'] }] })],
         try:{ label:'Apri la mia pagina', run:() => openMyPage(), when:() => has('openMyPage') } });
     T(cMe, { id:'mieiturni', t:'Stampa, PDF o WhatsApp dei miei turni', icon:'picture_as_pdf', when:() => has('openMyCal'),
@@ -242,13 +241,13 @@
         try:{ label:'Apri Opzioni', run:() => openOptionsModal(), when:() => has('openOptionsModal') } });
 
     // 4 ─ NOTIFICHE E NOTE
-    const cNo = cat('avvisi', 'Notifiche e note', 'notifications', '#db2777', 'Avvisi, note ai colleghi, chat');
-    T(cNo, { id:'campanella', t:'La campanella', icon:'notifications',
+    const cNo = cat('avvisi', 'Avvisi e note', 'notifications', '#db2777', 'Avvisi, note ai colleghi, chat');
+    T(cNo, { id:'campanella', t:'Gli avvisi', icon:'notifications',
         sub:'Gli avvisi sui tuoi turni dentro l’app.',
-        steps:['Tocca la <b>campanella</b> in alto: un pallino ti dice che c’è qualcosa di nuovo.',
+        steps:['Tocca <b>Avvisi</b> nella barra in basso (sul computer la campanella in alto): un pallino ti dice che c’è qualcosa di nuovo.',
             'Schede: <b>Da leggere</b>, <b>Tutte</b> e <b>Archivio</b>.',
             'Con <b>Archivia tutte</b> sposti in archivio quelle già viste.'],
-        anim:[CAL({ hit:'bell', bellDot:true, st:0, say:'Tocca la campanella' }), SCR({ title:'Notifiche', icon:'notifications', col:'#db2777', st:1, say:'Da leggere, Tutte, Archivio', hold:2200,
+        anim:[CAL({ hit:'bell', bellDot:true, st:0, say:'Tocca la campanella' }), SCR({ title:'Avvisi', icon:'notifications', col:'#db2777', st:1, say:'Da leggere, Tutte, Archivio', hold:2200,
                 body:[{ seg:['Da leggere', 'Tutte', 'Archivio'], on:0 }, row('edit_calendar', 'Turno cambiato', 'Giovedì: da M a P', '#2563eb'), row('phone_in_talk', 'Reperibilità', 'Domani sei reperibile', '#dc2626'), { btn:'Archivia tutte', ic:'archive', g:true }] })],
         try:{ label:'Apri le notifiche', run:() => openNotifCenter(), when:() => has('openNotifCenter') } });
     T(cNo, { id:'push', t:'Notifiche sul telefono', icon:'notifications_active', when:() => has('pushEnable'),
@@ -277,10 +276,10 @@
                 body:[{ grp:'A chi' }, { seg:['Coordinatore', 'Un collega', 'Tutti'], on:1 }, { field:'Collega', v:'LUCA', sel:true }, { field:'Messaggio', v:'Mi copri il pomeriggio?' }, row('notifications_active', 'Invia notifica sul telefono', 'Arriva sul telefono di LUCA', '#db2777', { sw:true }), { btn:'Invia', ic:'send', hit:true }] })] });
     T(cNo, { id:'chat', t:'Note e chat', icon:'forum', when:() => has('noteOpenHub'),
         sub:'Tutte le note che puoi vedere e le risposte, come una chat.',
-        steps:['<b>☰ › I miei turni › La mia pagina</b>, scheda <b>Chat</b>: le conversazioni come su WhatsApp, l’ultima in cima. Il numerino verde ti dice i messaggi nuovi.',
+        steps:['Tasto <b>Mia pagina</b>, scheda <b>Chat</b>: le conversazioni come su WhatsApp, l’ultima in cima. Il numerino verde ti dice i messaggi nuovi.',
             'Tocca una nota per aprire la <b>chat</b>: scrivi sotto per rispondere.',
             'Chi ha scritto la nota, chi la riceve e chi ha già risposto vedono le risposte nuove.'],
-        anim:[MENU(['me'], 0), SCR({ title:'Note e chat', icon:'forum', col:'#7c3aed', st:1, say:'Tocca una nota per la chat',
+        anim:[CAL({ st:0, say:'Tocca Mia pagina in basso', hold:1600 }), SCR({ title:'Note e chat', icon:'forum', col:'#7c3aed', st:1, say:'Tocca una nota per la chat',
                 body:[row('sticky_note_2', 'LUCA › Tutti', 'Chi viene alla cena di sabato?', '#7c3aed', { hit:true }), row('sticky_note_2', 'Tu › MARCO', 'Mi copri il pomeriggio?', '#7c3aed')] }),
             SCR({ title:'Chi viene alla cena?', icon:'forum', col:'#7c3aed', st:1, say:'Rispondi qui sotto', hold:2200,
                 body:[{ note:'LUCA: Chi viene alla cena di sabato?', nc:'#7c3aed' }, { note:'ANNA: Io ci sono!', nc:'#16a34a' }, { note:'Tu: Anche io 👍', nc:'#2563eb' }, { field:'Rispondi', v:'', ph:'Scrivi una risposta…' }] })],
