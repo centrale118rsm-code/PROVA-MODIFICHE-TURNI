@@ -1057,21 +1057,23 @@
         const ab = absCountFor(d, all);
         const rows = [
             // ferie gialle; in arancione la parte messa nell'anno dopo come ferie residue (conta sempre sulle ferie)
-            { l: 'Ferie (congedo ordinario)', u: ab.allow.co, m: ab.max.co, c: '#ca8a04', bar: '#facc15', res: ab.nextF || 0 },
+            { l: 'Ferie', u: ab.allow.co, m: ab.max.co, c: '#ca8a04', bar: '#facc15', res: ab.nextF || 0 },
             { l: 'Permessi straordinari', u: ab.allow.sp, m: ab.max.sp, c: '#16a34a' },
-            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#16a34a' },
-            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#16a34a', h: true }
+            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#166534' },
+            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#92400e', bar: '#b45309', h: true }
         ];
-        const absRow = r => { const left = r.m - r.u, unit = r.h ? 'ore' : (Math.abs(left) === 1 ? 'giorno' : 'giorni');
-            const pct = v => r.m ? Math.max(0, Math.min(100, v / r.m * 100)) : 0, res = Math.min(r.res || 0, r.u);
-            return `<div class="me2-abs"><div class="me2-abs-t"><span>${r.l}</span><small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}${res ? ` · <b class="me2-res">${res} come ferie residue nel ${SHIFT_YEAR + 1}</b>` : ''}</small></div>
-                <div class="me2-abs-n ${left < 0 ? 'over' : ''}" style="--c:${r.c}"><b>${left < 0 ? '+' + (-left) : left}</b><small>${left < 0 ? 'oltre' : (r.h ? 'ore restano' : 'restano')}</small></div>
-                <div class="me2-abs-bar"><i style="width:${pct(r.u - res)}%;background:${r.bar || r.c}"></i>${res ? `<i style="width:${pct(res)}%;background:#f97316"></i>` : ''}</div></div>`; };
+        // cerchi (modello 1 scelto da Mat): al centro quanti ne restano; il cerchio pieno è quanto resta.
+        // Ferie: giallo, e in arancione la parte messa nell'anno dopo come ferie residue.
+        const absRow = r => { const left = r.m - r.u, res = Math.min(r.res || 0, r.u), deg = v => r.m ? Math.max(0, Math.min(360, v / r.m * 360)) : 0;
+            const used = deg(r.u - res), resD = deg(res), leftD = deg(Math.max(0, left));
+            const ring = `conic-gradient(${r.bar || r.c} 0 ${leftD}deg, #f97316 ${leftD}deg ${leftD + (res ? resD : 0)}deg, color-mix(in srgb, ${r.bar || r.c} 16%, transparent) ${leftD + (res ? resD : 0)}deg 360deg)`;
+            return `<div class="me2-ring"><div class="me2-ring-d" style="background:${ring}"><b style="color:${left < 0 ? '#dc2626' : r.c}">${left < 0 ? '+' + (-left) : left}</b><small>${left < 0 ? 'oltre' : (r.h ? 'ore' : (left === 1 ? 'giorno' : 'giorni'))}</small></div>
+                <span>${r.l}</span><i>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}</i>${res ? `<i class="me2-res">${res} residue nel ${SHIFT_YEAR + 1}</i>` : ''}</div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
-                ${rows.map(absRow).join('')}
+                <div class="me2-rings">${rows.map(absRow).join('')}</div>
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
             </div>
             <div id="me-tabs-wrap">${meTabsHtml(d)}</div>`;
@@ -1081,7 +1083,7 @@
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
     let meTab = 'chat', meConv = null;
-    const ME_TABS = [['chat', 'forum', 'Chat'], ['turni', 'event', 'Turni'], ['rep', 'phone_in_talk', 'Reperibilità'], ['ore', 'schedule', 'Ore']];
+    const ME_TABS = [['chat', 'forum', 'Chat'], ['turni', 'event', 'Turni'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];
     function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
@@ -1095,7 +1097,7 @@
         if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meConvListHtml();
         else if(meTab === 'turni') body = meTurniHtml(d);
         else if(meTab === 'rep') body = meRepHtml(d);
-        else body = meOreHtml(d);
+        else body = meNoteHtml();
         return bar + `<div class="me3-pane">${body}</div>`;
     }
     // con chi è la conversazione di una nota: il collega, il coordinatore o "tutti"
@@ -1174,18 +1176,14 @@
         return `<div class="me3-kpi"><b>${repHours(repMin)} h</b><small>di reperibilità a ${MONTH_NAMES_IT[mi]}</small></div>
             ${fut.length ? fut.map(k => { const dt = repDateObj(k); return `<div class="me3-li"><span class="dd"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small></span><span>${esc(dt.toLocaleDateString('it-IT', { weekday: 'long' }))}</span><em>${until(dt)}</em></div>`; }).join('') : '<div class="me3-empty">Nessuna reperibilità in calendario.</div>'}`;
     }
-    function meOreHtml(d) {
-        const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0);
-        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0, mdays = all.filter(dd => dd.monthIdx === mi);
-        const worked = mdays.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const target = contractMinutesFor(getContractHours(d.idx), mdays.map(dd => dd.date), d.idx);
-        const soFar = mdays.filter(dd => dd.date <= today).reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const bal = computeDriverBalance(d.idx);
-        return `<div class="me3-kpi"><b class="${bal < 0 ? 'neg' : 'pos'}">${fmtHM(bal, true) || '0:00'}</b><small>saldo ore da gennaio a oggi</small></div>
-            <div class="me-kv"><span>Ore di ${MONTH_NAMES_IT[mi]} in calendario</span><b>${fmtHM(worked)} / ${fmtHM(target)}</b></div>
-            <div class="me-bar"><i style="width:${Math.min(100, target ? worked / target * 100 : 0).toFixed(0)}%"></i></div>
-            <div class="me-kv"><span>Fatte finora</span><b>${fmtHM(soFar)}</b></div>
-            <div class="me-btns"><button onclick="closeMyPage();setTimeout(() => { openHoursModal(); setTimeout(() => openHoursDetail(${d.idx}, ${mi}), 350); }, 250)"><span class="material-icons-round">query_stats</span>Le mie ore nel dettaglio</button></div>`;
+    // scheda Note: tutte le note per giorno (prossime prima), toccando si va al giorno
+    function meNoteHtml() {
+        const t = ymd(new Date()), list = noteList().filter(n => !n.date || n.date >= repDateAdd(t, -7));
+        if(!list.length) return '<div class="me3-empty"><span class="material-icons-round">sticky_note_2</span>Nessuna nota.<small>Per scriverne una tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>';
+        return list.map(n => { const dt = n.date ? repDateObj(n.date) : null, mine = noteMine(n);
+            return `<div class="me3-li me3-nt ${n.date && n.date < t ? 'past' : ''}" onclick="noteGo('${n.id}')"><span class="dd">${dt ? `<b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small>` : '<b>—</b>'}</span>
+                <span class="me3-nt-t"><small>${mine ? (noteTo(n) === 'COORD' ? 'tu al coordinatore' : noteTo(n) === 'ALL' ? 'tu a tutti' : 'tu a ' + esc(noteToName(n))) : 'da ' + esc(noteName(n)) + (noteTo(n) === 'ALL' ? ' a tutti' : '')}</small>${esc(n.text || '')}</span>
+                <span class="material-icons-round me3-go">chevron_right</span></div>`; }).join('');
     }
 
     // ═══ I MIEI TURNI: STAMPA, PDF, WHATSAPP ═════════════════════════════
