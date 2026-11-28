@@ -854,6 +854,8 @@
         let dateClass = isRed ? "td-date date-red" : "td-date";
         if(mIdx === today.getMonth() && dNum === today.getDate() && today.getFullYear() === year) { tr.className = "today"; tr.id = "today-row"; }
         if(dayIdx === 0) tr.classList.add('week-end');   // linea che separa le settimane
+        if(dayIdx === 6) tr.classList.add('we-sat'); else if(dayIdx === 0) tr.classList.add('we-sun');   // sabato e domenica: sfondo sfumato
+        if(holidayName) tr.classList.add('we-fest');
 
         // conta M e P per il riepilogo giornaliero (sempre visibile) e per "Graziella"
         let countM = 0, countP = 0, countN = 0;
