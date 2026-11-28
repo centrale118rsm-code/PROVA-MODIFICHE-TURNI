@@ -128,39 +128,45 @@
         // quattro riquadri (I miei turni, Calendario, Squadra, App) a forma di tessere. Resta una
         // cartella sola, "Tempo libero". Le stesse id di prima: la guida le trova da sola.
         const named = !!(userIdentity && userIdentity !== 'Ospite');
+        // Menu a categorie (28/11/2026, richiesta di Mat): toccando ☰ si vedono solo le categorie;
+        // dentro ognuna le voci a tessere. Tolte le voci doppie: "Note e chat" (ora è la scheda Chat
+        // della mia pagina) e "Vai al {anno dopo}" (al suo posto "Vai a un mese", visto che sul telefono Mesi non è più nella barra).
         return [
-            { group:'I miei turni', icon:'person' },
-            { id:'me', icon:'person', label:'La mia pagina', desc: named ? 'Assenze fatte e rimaste, note e messaggi' : 'Scegli prima chi sei', color:'#1d4ed8', run: () => openMyPage() },
-            { id:'notechat', icon:'forum', label:'Note e chat', desc: (() => { try { const u = noteHubUnread(); return u ? u + (u === 1 ? ' risposta nuova' : ' risposte nuove') : 'Le note dei colleghi e le risposte'; } catch(e) { return 'Le note dei colleghi e le risposte'; } })(), badge: (() => { try { return noteHubUnread() || 0; } catch(e) { return 0; } })(), color:'#7c3aed', run: () => noteOpenHub() },
-            { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
-            { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
-            { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() },
-            { group:'Calendario', icon:'calendar_month' },
-            { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
-            { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
-            { id:'replist', icon:'phone_in_talk', label:'Reperibili del mese', desc:'Chi è reperibile in ogni fascia, cessioni comprese', color:'#dc2626', run: () => openRepList() },
-            { id:'print', icon:'print', label:'Stampa del mese', desc:'PDF dei turni per la bacheca', color: MN_COLORS.cal, run: () => printMonthPick() },
-            { id:'phonecal', icon:'phone_iphone', label:'Nel telefono', desc:'I tuoi turni nel calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
-            (typeof isViewingArchive === 'function' && isViewingArchive()) ? null : { id:'nexty', icon:'fast_forward', label:'Vai al ' + (SHIFT_YEAR + 1), desc:'L’anno dopo è già qui, sotto dicembre', color: MN_COLORS.cal, run: () => goNextYear() },
-            hasYears ? { id:'years', icon:'history', label:'Anni passati', desc:'Gli anni archiviati, in sola lettura', color: MN_COLORS.cal, run: () => openYearPicker() } : null,
-            { group:'Squadra', icon:'groups' },
-            { id:'req', icon:'assignment', label:'Richieste', desc:'Ferie, permessi, cambi turno, cessioni', color: MN_COLORS.link, run: () => window.openRichiestePanel && window.openRichiestePanel() },
-            { id:'reqwin', icon:'open_in_new', label:'Richieste a parte', desc:'In una finestra accanto ai turni (sul computer)', color: MN_COLORS.link, run: () => window.openRichiesteWindow && window.openRichiesteWindow() },
-            { id:'area', icon:'badge', label:'Area A.S.', desc:'Area riservata degli autisti', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Area-riservata-A.S.-118/', '_blank') },
-            { id:'veicoli', icon:'local_shipping', label:'Veicoli 118', desc:'Appuntamenti e stato dei mezzi', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Veicoli-118/', '_blank') },
-            { id:'svago', icon:'celebration', label:'Tempo libero', desc:'Uscite di gruppo, ruota della sfiga e gara di ambulanze', color: MN_COLORS.svago, children: [
+            { id:'mine', icon:'person', label:'I miei turni', desc:'La mia pagina, conteggi, ferie', color:'#1d4ed8', children: [
+                { id:'me', icon:'person', label:'La mia pagina', desc: named ? 'Assenze fatte e rimaste, note e messaggi' : 'Scegli prima chi sei', color:'#1d4ed8', run: () => openMyPage() },
+                { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
+                { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
+                { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
+            ] },
+            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
+                { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
+                { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
+                { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
+                { id:'replist', icon:'phone_in_talk', label:'Reperibili del mese', desc:'Chi è reperibile in ogni fascia, cessioni comprese', color:'#dc2626', run: () => openRepList() },
+                { id:'print', icon:'print', label:'Stampa del mese', desc:'PDF dei turni per la bacheca', color: MN_COLORS.cal, run: () => printMonthPick() },
+                { id:'phonecal', icon:'phone_iphone', label:'Nel telefono', desc:'I tuoi turni nel calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
+                hasYears ? { id:'years', icon:'history', label:'Anni passati', desc:'Gli anni archiviati, in sola lettura', color: MN_COLORS.cal, run: () => openYearPicker() } : null
+            ] },
+            { id:'team', icon:'groups', label:'Squadra', desc:'Richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [
+                { id:'req', icon:'assignment', label:'Richieste', desc:'Ferie, permessi, cambi turno, cessioni', color: MN_COLORS.link, run: () => window.openRichiestePanel && window.openRichiestePanel() },
+                { id:'reqwin', icon:'open_in_new', label:'Richieste a parte', desc:'In una finestra accanto ai turni (sul computer)', color: MN_COLORS.link, run: () => window.openRichiesteWindow && window.openRichiesteWindow() },
+                { id:'area', icon:'badge', label:'Area A.S.', desc:'Area riservata degli autisti', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Area-riservata-A.S.-118/', '_blank') },
+                { id:'veicoli', icon:'local_shipping', label:'Veicoli 118', desc:'Appuntamenti e stato dei mezzi', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Veicoli-118/', '_blank') }
+            ] },
+            { id:'svago', icon:'celebration', label:'Tempo libero', desc:'Uscite, ruota della sfiga, gara di ambulanze', color: MN_COLORS.svago, children: [
                 { id:'dinner', icon:'restaurant', label:'Organizza un’uscita', desc:'Chi è libero per colazione, pranzo, cena…', color: MN_COLORS.svago, run: () => openDinnerModal() },
                 { id:'wheel', icon:'casino', label:'La ruota della sfiga', desc:'Estrai a sorte chi tocca', color: MN_COLORS.svago, run: () => openWheelModal() },
                 { id:'race', icon:'sports_score', label:'Gara di ambulanze', desc:'Scommetti su chi arriva primo', color: MN_COLORS.svago, run: () => openRaceModal() }
             ] },
-            { id:'share', icon:'share', label:'Condividi l’app', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
-            { group:'App', icon:'tune' },
-            { id:'opts', icon:'settings', label:'Opzioni', desc:'Le tue preferenze: aspetto, calendario, notifiche', color: MN_COLORS.imp, run: () => openOptionsModal() },
-            { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
-            ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Per un familiare', desc:'Fai vedere i tuoi turni a un parente', color: MN_COLORS.imp, run: () => famOpen() }] : []),
-            { id:'reload', icon:'refresh', label:'Aggiorna', desc:'Ricarica per avere l’ultima versione', color: MN_COLORS.imp, run: () => { vibrate(); location.reload(); } },
-            { id:'riserv', icon:'lock', label:'Area riservata', desc:'Coordinatore e admin', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
-            { id:'user', icon: ACCT_ENABLED ? 'logout' : 'switch_account', label: ACCT_ENABLED ? 'Esci' : 'Cambia utente', desc: userIdentity ? 'Ora sei ' + userIdentity : 'Scegli chi sei', color:'#94a3b8', run: () => requestChangeIdentity() }
+            { id:'app', icon:'tune', label:'App', desc:'Opzioni, guida, aggiorna, esci', color: MN_COLORS.imp, children: [
+                { id:'opts', icon:'settings', label:'Opzioni', desc:'Le tue preferenze: aspetto, calendario, notifiche', color: MN_COLORS.imp, run: () => openOptionsModal() },
+                { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
+                { id:'share', icon:'share', label:'Condividi l’app', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
+                ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Per un familiare', desc:'Fai vedere i tuoi turni a un parente', color: MN_COLORS.imp, run: () => famOpen() }] : []),
+                { id:'reload', icon:'refresh', label:'Aggiorna', desc:'Ricarica per avere l’ultima versione', color: MN_COLORS.imp, run: () => { vibrate(); location.reload(); } },
+                { id:'riserv', icon:'lock', label:'Area riservata', desc:'Coordinatore e admin', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
+                { id:'user', icon: ACCT_ENABLED ? 'logout' : 'switch_account', label: ACCT_ENABLED ? 'Esci' : 'Cambia utente', desc: userIdentity ? 'Ora sei ' + userIdentity : 'Scegli chi sei', color:'#94a3b8', run: () => requestChangeIdentity() }
+            ] }
         ];
     }
     // ═══ CONTEGGI: ore, assenze ed equità come tre schede della stessa finestra ═══
@@ -210,18 +216,16 @@
             head.innerHTML = `<button class="mn-back" onclick="menuBack()" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><span class="mn-title"><b>${esc(cur.node.label)}</b><small>${esc(crumbs)}</small></span>`;
         }
         if(!menuPath.length) {
-            // radice: un riquadro per gruppo, voci a tessere (icona + nome); la descrizione resta nel suggerimento
-            const secs = []; cur.list.filter(Boolean).forEach(n => { if(n.group) secs.push({ g: n, items: [] }); else if(secs.length) secs[secs.length - 1].items.push(n); });
-            body.innerHTML = secs.map(sc => `<section class="mn-sec"><div class="mn-sec-h"><span class="material-icons-round">${sc.g.icon || 'folder'}</span>${esc(sc.g.group)}</div><div class="mn-grid">${sc.items.map(n =>
-                `<button class="mn-tile" role="menuitem" title="${esc(n.desc || '')}" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span>${n.badge ? `<i class="mn-badge">${n.badge}</i>` : ''}</span><b>${esc(n.label)}</b>${n.children ? '<span class="material-icons-round mn-more">more_horiz</span>' : ''}</button>`).join('')}</div></section>`).join('');
+            // radice: solo le categorie, una tessera grande per ognuna
+            body.innerHTML = `<div class="mn-cats">${cur.list.filter(Boolean).map(n => { const k = (n.children || []).filter(Boolean).length;
+                return `<button class="mn-cat" role="menuitem" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span></span><span class="mn-txt"><b>${esc(n.label)}</b><small>${esc(n.desc || '')}</small></span><span class="material-icons-round mn-go">chevron_right</span></button>`; }).join('')}</div>`;
             body.classList.add('mn-root');
-        } else { body.classList.remove('mn-root');
-        body.innerHTML = cur.list.filter(Boolean).map(n => {
-            if(n.group) return `<div class="mn-group">${esc(n.group)}</div>`;
-            const right = n.children ? `${n.lock ? '<span class="material-icons-round mn-go" style="font-size:15px">lock</span>' : ''}<span class="material-icons-round mn-go">chevron_right</span>`
-                : (n.toggle !== undefined ? `<span class="mn-switch ${n.toggle ? 'on' : ''}"></span>` : (n.lock ? '<span class="material-icons-round mn-go" style="font-size:15px">lock</span>' : ''));
-            return `<button class="mn-row" role="menuitem" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span></span><span class="mn-txt"><b>${esc(n.label)}</b>${n.desc ? `<small>${esc(n.desc)}</small>` : ''}</span>${right}</button>`;
-        }).join(''); }
+        } else {
+            // dentro una categoria: le voci a tessere (icona + nome + descrizione corta)
+            body.classList.add('mn-root');
+            body.innerHTML = `<div class="mn-grid mn-grid-in">${cur.list.filter(Boolean).map(n =>
+                `<button class="mn-tile" role="menuitem" title="${esc(n.desc || '')}" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span>${n.badge ? `<i class="mn-badge">${n.badge}</i>` : ''}</span><b>${esc(n.label)}</b></button>`).join('')}</div>`;
+        }
         body.classList.remove('slide-in', 'slide-back'); void body.offsetWidth;
         if(dir) body.classList.add(dir === 'back' ? 'slide-back' : 'slide-in');
         body.scrollTop = 0;
