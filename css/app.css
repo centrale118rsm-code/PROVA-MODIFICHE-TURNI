@@ -4087,3 +4087,36 @@ body.dark-mode #main-table tr.month-header td { background: linear-gradient(90de
 #main-table .rep-now-pill .rep-now-label { font-size: 8.5px; }
 #main-table .rep-now-pill .rep-now-name { font-size: .85rem; line-height: 1; }
 @media (min-width: 701px) { #main-table .rep-now-pill .rep-now-label { font-size: 10px; } }
+
+/* ══ Niente pallini con le iniziali, da nessuna parte (28/11/2026, richiesta di Mat) ══ */
+.th-av, .ab-av, .mn-avatar, .opt-av { display: none !important; }
+
+/* ══ La mia pagina semplice (28/11/2026): assenze fatte/rimaste + note come una chat ══ */
+.me2-head { padding: 4px 4px 12px; }
+.me2-head b { display: block; font-size: 1.25rem; font-weight: 900; }
+.me2-head small { color: var(--text-sec); font-weight: 600; }
+.me2-abs { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.me2-abs:first-of-type { border-top: none; padding-top: 4px; }
+.me2-abs-t span { display: block; font-weight: 800; font-size: .92rem; }
+.me2-abs-t small { color: var(--text-sec); font-weight: 600; font-size: .78rem; }
+.me2-abs-n { text-align: right; line-height: 1; }
+.me2-abs-n b { font-size: 1.7rem; font-weight: 900; color: var(--c); }
+.me2-abs-n small { display: block; font-size: .68rem; font-weight: 700; color: var(--text-sec); margin-top: 2px; }
+.me2-abs-n.over b { color: #dc2626; }
+.me2-abs-bar { grid-column: 1 / -1; height: 7px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 7px; }
+.me2-abs-bar i { display: block; height: 100%; border-radius: 4px; }
+.me2-extra { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+.me2-extra span { font-size: .78rem; font-weight: 600; color: var(--text-sec); background: var(--bg); border-radius: 8px; padding: 4px 8px; }
+.me2-extra b { color: var(--text-main); }
+.me2-chat { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.me2-msg { max-width: 82%; padding: 8px 11px; border-radius: 16px; cursor: pointer; }
+.me2-msg.in { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.me2-msg.out { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+.me2-who { display: block; font-size: .7rem; font-weight: 800; color: #2563eb; margin-bottom: 2px; }
+.me2-msg.out .me2-who { color: #dbeafe; }
+.me2-txt { font-size: .9rem; font-weight: 600; line-height: 1.3; white-space: pre-wrap; word-break: break-word; }
+.me2-meta { display: block; font-size: .68rem; opacity: .7; margin-top: 3px; font-weight: 600; }
+.me2-meta .new { color: #dc2626; font-weight: 800; opacity: 1; }
+.me2-msg.out .me2-meta .new { color: #fecaca; }
+.me2-empty { text-align: center; color: var(--text-sec); font-weight: 700; padding: 14px 0; }
+.me2-empty small { font-weight: 500; }
