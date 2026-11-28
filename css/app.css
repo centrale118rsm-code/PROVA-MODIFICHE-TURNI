@@ -4120,3 +4120,7 @@ body.dark-mode #main-table tr.month-header td { background: linear-gradient(90de
 .me2-msg.out .me2-meta .new { color: #fecaca; }
 .me2-empty { text-align: center; color: var(--text-sec); font-weight: 700; padding: 14px 0; }
 .me2-empty small { font-weight: 500; }
+.me2-abs-bar { display: flex; }
+.me2-abs-bar i { border-radius: 0; }
+.me2-abs-bar i:first-child { border-radius: 4px 0 0 4px; }
+.me2-res { color: #ea580c; font-weight: 800; }
