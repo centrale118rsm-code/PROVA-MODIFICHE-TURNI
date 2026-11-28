@@ -4124,3 +4124,13 @@ body.dark-mode #main-table tr.month-header td { background: linear-gradient(90de
 .me2-abs-bar i { border-radius: 0; }
 .me2-abs-bar i:first-child { border-radius: 4px 0 0 4px; }
 .me2-res { color: #ea580c; font-weight: 800; }
+
+/* ══ Riga dei nomi (28/11/2026, scelta di Mat: carattere della proposta 3, senza turno sotto) ══
+   Nomi grandi in maiuscolo, la riga alta poco più del nome. In modifica turni resta più alta
+   perché sotto al nome c'è il saldo ore. */
+body:not(.coord-edit-mode) { --th-h: 26px; }
+body:not(.coord-edit-mode) #main-table thead th { height: var(--th-h); padding-top: 0 !important; padding-bottom: 0 !important; }
+#main-table thead th { background: var(--bg-card) !important; border-bottom: 2px solid var(--border) !important; }
+#main-table thead th .th-nm { font-size: .78rem; text-transform: uppercase; font-weight: 900; color: var(--text-main); letter-spacing: .02em; }
+#main-table thead th.me-col .th-nm { color: var(--primary); }
+#main-table thead th:first-child { font-size: .66rem; }
