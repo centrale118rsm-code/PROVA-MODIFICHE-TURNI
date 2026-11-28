@@ -4009,16 +4009,29 @@ body.dark-mode { --wk-gap-a: #1e3a8a; --wk-gap-b: #3b82f6; }
     #bnav button:active { background: rgba(255,255,255,.14); color: #fff; }
     #bnav .bn-inf { font: 900 15px/24px 'Plus Jakarta Sans', sans-serif; height: 24px; color: #fff; }
     html.acct-ro #bnav .bn-menu, html.acct-fam #bnav .bn-col { display: none; }
-    /* in alto restano solo titolo e campanella */
-    .app-actions > .hdr-btn:not([onclick="openNotifCenter()"]) { display: none !important; }
-    .brand-text { display: flex !important; }
-    .header-main { justify-content: space-between; }
+    /* la barra in alto sparisce: resta solo la striscia dei turni di adesso (28/11/2026).
+       Il coordinatore la tiene, perché lì ha Esci da coordinatore e Modifica turni. */
+    .app-actions > .hdr-btn, .app-actions > .hdr-btn.hdr-link.acct-link { display: none !important; }
+    body:not(.coord-session) { --header-base-h: 0px; --header-h: var(--safe-top); }
+    body.as-has-ticker:not(.coord-session) { --header-h: calc(var(--safe-top) + 24px); }
+    body:not(.coord-session) .header-main { height: 0; padding: 0; overflow: visible; }
+    body:not(.coord-session) .app-brand { display: none; }
+    body:not(.coord-session) header { border-bottom: none; box-shadow: none; }
+    body.coord-session .brand-text { display: flex !important; }
+    #bnav .bn-notif { position: relative; }
+    #bnav-notif-badge { display: none; position: absolute; top: 3px; left: 50%; margin-left: 6px; width: 9px; height: 9px; border-radius: 50%; background: #fb7185; border: 2px solid #0b2257; }
+    #bnav-notif-badge.visible { display: block; }
+    html.acct-ro #bnav .bn-notif { display: none; }
+    /* senza barra in alto la scritta PROVA scende sopra la barra in basso, così non copre i turni di adesso */
+    body:not(.coord-session) #prova-frame span { top: auto; bottom: calc(var(--bnav-h) - 5px); border-radius: 6px 6px 0 0; }
+    /* il menu ☰ si apre dal basso, sopra la barra */
+    #menu-dropdown { position: fixed; top: auto; right: 6px; bottom: calc(var(--bnav-h) + 8px); transform-origin: bottom right; }
     /* il calendario e le viste a tutto schermo finiscono sopra la barra */
     .container, body.as-has-ticker .container { padding-bottom: calc(var(--bnav-h) + 24px) !important; }
     #dd-view, #ov-view, #des-view { bottom: var(--bnav-h) !important; }
     #coord-edit-strip { bottom: var(--bnav-h) !important; }
     #acct-ro-bar { bottom: calc(var(--bnav-h) + 10px) !important; }
-    #menu-dropdown { max-height: calc(100vh - var(--header-h) - var(--bnav-h) - 20px); }
+    #menu-dropdown { max-height: calc(100vh - var(--header-h) - var(--bnav-h) - 20px) !important; }
     #driver-filter-dropdown, #month-select-dropdown { max-height: calc(100vh - var(--header-h) - var(--bnav-h) - 24px); }
 }
 

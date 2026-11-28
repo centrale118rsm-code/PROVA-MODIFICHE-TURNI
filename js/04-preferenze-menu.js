@@ -599,7 +599,7 @@
     }
     function myNotifs() { const me = prefOwner(); return me === 'OSPITE' ? [] : notifHistory.filter(n => n.owner === me); }
     function saveNotifications() { localStorage.setItem('notifications_history_nurses', JSON.stringify(notifHistory)); }
-    function updateBadge() { const c = myNotifs().filter(n => !n.read && !n.archived).length; const b = document.getElementById('notif-badge'); if(c > 0) b.classList.add('visible'); else b.classList.remove('visible'); }
+    function updateBadge() { const c = myNotifs().filter(n => !n.read && !n.archived).length; const b = document.getElementById('notif-badge'); if(c > 0) b.classList.add('visible'); else b.classList.remove('visible'); const bb = document.getElementById('bnav-notif-badge'); if(bb) bb.classList.toggle('visible', c > 0); }
     function openNotifCenter() {
         vibrate(); let modal = document.getElementById('notif-center-modal'); modal.style.display = 'flex'; setTimeout(() => modal.classList.add('open'), 10);
         currentNotifTab = myNotifs().some(n => !n.read && !n.archived) ? 'nuove' : 'tutte';
