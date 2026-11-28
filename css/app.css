@@ -3976,8 +3976,8 @@ body:not(.cal-compact) #main-table .rep-bar-seg, body:not(.cal-compact) #cell-pr
     border-bottom: 24px solid transparent !important;
     background-image: linear-gradient(180deg, var(--wk-gap-a), var(--wk-gap-b)) !important; background-origin: border-box !important;
     background-size: 100% 24px !important; background-position: bottom !important; background-repeat: no-repeat !important; }
-:root { --wk-gap-a: #eef2fb; --wk-gap-b: #d6e0f3; }
-body.dark-mode { --wk-gap-a: #172033; --wk-gap-b: #24324d; }
+:root { --wk-gap-a: #9db8ea; --wk-gap-b: #3b6bcc; }
+body.dark-mode { --wk-gap-a: #1e3a8a; --wk-gap-b: #3b82f6; }
 .ov-table tbody tr.week-end > td, body.dark-mode .ov-table tbody tr.week-end > td { box-shadow: none; border-bottom: 20px solid transparent !important; background-image: linear-gradient(180deg, var(--wk-gap-a), var(--wk-gap-b)) !important; background-origin: border-box !important; background-size: 100% 20px !important; background-position: bottom !important; background-repeat: no-repeat !important; }
 .ov-table tbody tr.week-end + tr > td { border-top: 0; }
 
