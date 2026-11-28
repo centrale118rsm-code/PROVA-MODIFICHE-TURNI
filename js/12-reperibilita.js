@@ -785,6 +785,15 @@
         if(th.dataset.col !== undefined) toggleColFocus(+th.dataset.col);
         else if(focusCols.length) clearColFocus();
     });
+    // Riga dei nomi (28/11/2026, scelta di Mat): pallino colorato con le iniziali sopra al nome.
+    // Il colore dipende dal nome, così ognuno ha sempre lo stesso.
+    const TH_AV_COLORS = ['#2563eb','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#4f46e5','#b45309','#0f766e','#be123c'];
+    function thNameHtml(th, d, label) {
+        const full = String(d.name || ''), txt = String(label || '');
+        let h = 0; for(const ch of full) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        const nice = txt.charAt(0) + txt.slice(1).toLowerCase();
+        th.innerHTML = `<span class="th-av" style="background:${TH_AV_COLORS[h % TH_AV_COLORS.length]}">${esc(full.replace(/[^A-Za-zÀ-ÿ]/g, '').slice(0, 2).toUpperCase())}</span><span class="th-nm">${esc(nice)}</span>`;
+    }
     function renderTableHead() {
         const thead = document.getElementById('table-head'); if(!thead) return;
         const frag = document.createDocumentFragment();
@@ -801,7 +810,7 @@
         frag.appendChild(thD);
         const shortNm = calCompactOn() ? compactNames(rtCols) : null;   // vista compatta: nomi accorciati senza ambiguità
         rtCols.forEach(d => {
-            let th = document.createElement('th'); th.innerText = shortNm ? shortNm[d.idx] : d.name; if(shortNm) th.dataset.full = d.name; if(d.idx === rtMeIdx) th.classList.add('me-col');
+            let th = document.createElement('th'); thNameHtml(th, d, shortNm ? shortNm[d.idx] : d.name); if(shortNm) th.dataset.full = d.name; if(d.idx === rtMeIdx) th.classList.add('me-col');
             th.dataset.col = d.idx; const fc = colFocusCls(d.idx); if(fc) th.className += ' ' + fc;
             th.title = focusCols.includes(d.idx) ? 'Tocca per togliere dall\'evidenza' : 'Tocca per mettere in evidenza';
             if(coordEditModeActive) {
@@ -943,7 +952,7 @@
         blocks.forEach((b, bi) => {
             if(lite && (bi < liteFrom || bi > liteTo)) return;   // modalità leggera: solo i mesi della finestra
             let mh = document.createElement('tr'); mh.className = 'month-header'; mh.id = 'm-' + b.start;
-            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name} ${shiftRowYear(b.start)}</span><span class="live-clock"></span><span class="rep-now-pill"></span></div></td>`;
+            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name.charAt(0)}${b.name.slice(1).toLowerCase()} ${shiftRowYear(b.start)}</span><span class="live-clock"></span><span class="rep-now-pill"></span></div></td>`;
             frag.appendChild(mh);
             for(let i = b.start; i <= b.end; i++) frag.appendChild(buildDayRow(i, today));
         });
