@@ -4046,3 +4046,29 @@ body.dark-mode { --wk-gap-a: #1e3a8a; --wk-gap-b: #3b82f6; }
 #main-table tbody tr.we-fest > td.td-date::after { background: linear-gradient(90deg, rgba(220,38,38,.55), rgba(220,38,38,.20)); }
 #main-table tbody tr.we-fest > td[data-col]::after { background: linear-gradient(180deg, rgba(220,38,38,.16), rgba(220,38,38,.36)); }
 #main-table tbody tr.today > td::after { display: none; }
+
+/* ══ Barra del mese e riga dei nomi (28/11/2026, scelta di Mat: "2 sfumata") ═════
+   Il mese sta in una pillola blu sfumata, a destra solo il reperibile di adesso in testo semplice
+   (niente orologio, niente riquadri tondi dentro). Sopra ogni nome un pallino con le iniziali. */
+#main-table tr.month-header td { background: var(--bg) !important; box-shadow: none !important; }
+#main-table .sticky-month-text { padding: 5px 8px !important; min-height: 42px; position: sticky; }
+#main-table .sticky-month-text::before { content: ''; position: absolute; inset: 4px 8px; border-radius: 999px; background: linear-gradient(90deg, #4f46e5, #2563eb 60%, #0ea5e9); box-shadow: 0 4px 12px rgba(37,99,235,.28); }
+#main-table .sticky-month-text > * { position: relative; z-index: 1; }
+#main-table .month-label { flex: 1; padding-left: 10px; font-size: 1.15rem; text-transform: none; letter-spacing: 0; text-shadow: none; }
+#main-table .live-clock { display: none !important; }
+#main-table .rep-now-pill { background: none !important; border: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 22px 0 0 !important; backdrop-filter: none !important; display: grid !important; grid-template-columns: auto auto; column-gap: 6px; align-items: center; text-align: right; color: #fff; }
+#main-table .rep-now-pill .rep-now-dot { grid-row: 1 / span 2; }
+#main-table .rep-now-pill .rep-now-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .85; }
+#main-table .rep-now-pill .rep-now-name { font-weight: 900; font-size: .95rem; }
+#main-table .rep-now-pill .rep-now-slot { display: none; }
+body.dark-mode #main-table .sticky-month-text::before { background: linear-gradient(90deg, #3730a3, #1d4ed8 60%, #0369a1); }
+/* nomi con il pallino */
+#main-table thead th[data-col] { text-transform: none; line-height: 1.1; vertical-align: middle; color: var(--text-main); }
+#main-table thead th .th-av { display: flex; width: 26px; height: 26px; margin: 0 auto 2px; border-radius: 50%; align-items: center; justify-content: center; color: #fff; font-size: 10.5px; font-weight: 900; letter-spacing: 0; }
+#main-table thead th .th-nm { display: block; font-size: .66rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
+#main-table thead th.me-col .th-av { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #2563eb; }
+#main-table thead th.col-dim .th-av { opacity: .4; }
+@media (min-width: 701px) {
+    #main-table .rep-now-pill { display: flex !important; gap: 8px; padding-right: 30px !important; }
+    #main-table .rep-now-pill .rep-now-label { font-size: 11px; }
+}
