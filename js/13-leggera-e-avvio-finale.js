@@ -107,7 +107,7 @@
         if(onlyRows) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); }
         if(!w || !h) return;
         cellFit = { w, h };
-        const W = Math.ceil(w) + 5, H = Math.ceil(h) + 1;   // caselle schiacciate come quelle della domenica (28/11/2026): quasi niente spazio sopra e sotto il testo
+        const W = Math.ceil(w) + 11, H = Math.ceil(h) + 7;   // 28/11/2026 sera: Mat vuole le caselle un pochino più grandi (prima +5 e +1)
         const root = document.documentElement.style;
         if(root.getPropertyValue('--cell-w') !== W + 'px') root.setProperty('--cell-w', W + 'px');
         if(root.getPropertyValue('--cell-h') !== H + 'px') root.setProperty('--cell-h', H + 'px');
