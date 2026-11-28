@@ -1055,15 +1055,17 @@
         const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0);
         const ab = absCountFor(d, all);
         const rows = [
-            { l: 'Ferie (congedo ordinario)', u: ab.allow.co, m: ab.max.co, c: '#16a34a' },
-            { l: 'Permessi straordinari', u: ab.allow.sp, m: ab.max.sp, c: '#2563eb' },
-            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#7c3aed' },
-            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#0f766e', h: true }
+            // ferie gialle; in arancione la parte messa nell'anno dopo come ferie residue (conta sempre sulle ferie)
+            { l: 'Ferie (congedo ordinario)', u: ab.allow.co, m: ab.max.co, c: '#ca8a04', bar: '#facc15', res: ab.nextF || 0 },
+            { l: 'Permessi straordinari', u: ab.allow.sp, m: ab.max.sp, c: '#16a34a' },
+            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#16a34a' },
+            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#16a34a', h: true }
         ];
         const absRow = r => { const left = r.m - r.u, unit = r.h ? 'ore' : (Math.abs(left) === 1 ? 'giorno' : 'giorni');
-            return `<div class="me2-abs"><div class="me2-abs-t"><span>${r.l}</span><small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}</small></div>
+            const pct = v => r.m ? Math.max(0, Math.min(100, v / r.m * 100)) : 0, res = Math.min(r.res || 0, r.u);
+            return `<div class="me2-abs"><div class="me2-abs-t"><span>${r.l}</span><small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}${res ? ` · <b class="me2-res">${res} come ferie residue nel ${SHIFT_YEAR + 1}</b>` : ''}</small></div>
                 <div class="me2-abs-n ${left < 0 ? 'over' : ''}" style="--c:${r.c}"><b>${left < 0 ? '+' + (-left) : left}</b><small>${left < 0 ? 'oltre' : (r.h ? 'ore restano' : 'restano')}</small></div>
-                <div class="me2-abs-bar"><i style="width:${r.m ? Math.min(100, r.u / r.m * 100) : 0}%;background:${r.c}"></i></div></div>`; };
+                <div class="me2-abs-bar"><i style="width:${pct(r.u - res)}%;background:${r.bar || r.c}"></i>${res ? `<i style="width:${pct(res)}%;background:#f97316"></i>` : ''}</div></div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
