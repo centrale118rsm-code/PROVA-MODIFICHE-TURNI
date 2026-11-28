@@ -105,8 +105,9 @@
         const titOggi = R.tit[date] || '', titIeri = R.tit[repDateAdd(date, -1)] || '';
         const segs = [];
         const green = l => `<div class="rep-bar-seg green">${l}</div>`;
-        const ceduta = (l, who) => `<div class="rep-bar-seg red">${l}<br>${esc(repDisplayName(who))}</div>`;
-        const acquisita = (l, tit) => `<div class="rep-bar-seg rep-sub">${l}<br>${esc(repDisplayName(tit))}</div>`;
+        // 28/11/2026 (Mat): nella vista normale il nome del collega è nascosto (.rb-nm), restano solo gli orari colorati
+        const ceduta = (l, who) => `<div class="rep-bar-seg red" title="Ceduta a ${esc(repDisplayName(who))}">${l}<span class="rb-nm"><br>${esc(repDisplayName(who))}</span></div>`;
+        const acquisita = (l, tit) => `<div class="rep-bar-seg rep-sub" title="Presa da ${esc(repDisplayName(tit))}">${l}<span class="rb-nm"><br>${esc(repDisplayName(tit))}</span></div>`;
         [0, 1, 2, 3].forEach(s => {
             const who = f[s], tit = s >= 2 ? titOggi : titIeri, L = REP_SLOTS[s].label;
             if(tit === orig) segs.push(!who || who === orig ? green(L) : ceduta(L, who));
