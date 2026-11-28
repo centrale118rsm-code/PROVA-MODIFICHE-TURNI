@@ -4072,3 +4072,8 @@ body.dark-mode #main-table .sticky-month-text::before { background: linear-gradi
     #main-table .rep-now-pill { display: flex !important; gap: 8px; padding-right: 30px !important; }
     #main-table .rep-now-pill .rep-now-label { font-size: 11px; }
 }
+
+/* ══ Caselle schiacciate come la domenica (28/11/2026, richiesta di Mat) ══════
+   Meno spazio sopra e sotto la scritta: le caselle diventano basse come quelle della
+   domenica, che erano già più basse per via della barra fra le settimane. */
+body:not(.cal-compact) #main-table .cell, body:not(.cal-compact) #cell-probe .cell { padding-top: 1px; padding-bottom: 1px; }
