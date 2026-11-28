@@ -4226,3 +4226,12 @@ body.dark-mode .me3-foot textarea { background: #2a3942; color: #e9edef; }
 
 /* ══ Cambi di reperibilità (28/11/2026, Mat): nelle caselle schiacciate solo gli orari, senza il nome ══ */
 body:not(.cal-compact) #main-table .rep-bar-seg .rb-nm, body:not(.cal-compact) #cell-probe .rep-bar-seg .rb-nm { display:none; }
+
+/* ══ Colonna data più leggibile (28/11/2026 sera, Mat): numero, giorno e contatori più grandi ══ */
+body:not(.cal-compact) #main-table thead th:first-child, body:not(.cal-compact) #main-table .td-date { width:64px !important; min-width:64px !important; max-width:64px !important; }
+body:not(.cal-compact) #main-table .td-date { font-size:1.12rem; font-weight:900; }
+body:not(.cal-compact) #main-table .td-date small { font-size:.68rem; font-weight:800; margin-left:3px; }
+body:not(.cal-compact) #main-table .day-staff-counts { margin-top:1px; gap:2px; }
+body:not(.cal-compact) #main-table .day-staff-counts span { font-size:.56rem; padding:0 3px; }
+body:not(.cal-compact) #main-table .day-staff-counts span b { font-size:.68rem; }
+body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name { font-size:.55rem; }
