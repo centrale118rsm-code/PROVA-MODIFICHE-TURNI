@@ -85,6 +85,7 @@
             if(finalData.length && document.querySelector('#table-body tr[data-row]')) renderTable();
             if(edNotesOpen) edNotesRender();
             if(noteChatId) noteChatRender(true);
+            if(document.getElementById('me-tabs-wrap') && meTab === 'chat') { const ta = document.getElementById('me3-text'), keep = ta ? ta.value : ''; meRefreshTabs(); const tb = document.getElementById('me3-text'); if(tb && keep) tb.value = keep; if(meConv) meChatScrollEnd(); }
             const hub = document.getElementById('note-hub'); if(hub && hub.classList.contains('open')) noteHubRender();
             const cc = document.getElementById('coord-console');
             if(cc && cc.classList.contains('open') && ccSection === 'note') renderCcNotes();
@@ -1073,20 +1074,118 @@
                 ${rows.map(absRow).join('')}
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
             </div>
-            ${myNotesChatHtml()}`;
+            <div id="me-tabs-wrap">${meTabsHtml(d)}</div>`;
+        meChatScrollEnd();
     }
-    // note come una chat: le ricevute a sinistra con il nome di chi scrive, le mie a destra;
-    // toccandone una si apre la sua conversazione (risposte)
-    function myNotesChatHtml() {
-        const list = noteHubItems().slice().reverse();
-        setTimeout(() => noteMarkSeen(list.filter(n => !noteMine(n))), 0);
-        const bubble = n => { const mine = noteMine(n), k = noteReplies(n).length, u = noteUnreadReplies(n);
-            return `<div class="me2-msg ${mine ? 'out' : 'in'}" onclick="noteOpenChat('${n.id}')">
-                ${mine ? `<small class="me2-who">${noteTo(n) === 'COORD' ? 'al coordinatore' : (noteTo(n) === 'ALL' ? 'a tutti' : 'a ' + esc(noteToName(n)))}</small>` : `<small class="me2-who">${esc(noteName(n))}${noteTo(n) === 'ALL' ? ' · a tutti' : ''}</small>`}
-                <div class="me2-txt">${esc(n.text || '')}</div>
-                <small class="me2-meta">${n.date ? 'per ' + esc(noteWhen(n.date)) : ''}${k ? ` · <span class="${u ? 'new' : ''}">${k} ${k === 1 ? 'risposta' : 'risposte'}</span>` : ''}</small></div>`; };
-        return `<div class="me-card me2-card" id="me-notes"><h4><span class="material-icons-round">forum</span>Note e messaggi</h4>
-            <div class="me2-chat">${list.length ? list.map(bubble).join('') : '<div class="me2-empty">Nessuna nota per ora.<br><small>Per scriverne una tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>'}</div></div>`;
+    // ── Schede in fondo alla mia pagina (28/11/2026, richiesta di Mat) ──────────
+    // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
+    // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
+    let meTab = 'chat', meConv = null;
+    const ME_TABS = [['chat', 'forum', 'Chat'], ['turni', 'event', 'Turni'], ['rep', 'phone_in_talk', 'Reperibilità'], ['ore', 'schedule', 'Ore']];
+    function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
+    function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
+    function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
+    function meDriverNow() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
+    function meChatScrollEnd() { setTimeout(() => { const l = document.querySelector('.me3-thread'); if(l) l.scrollTop = l.scrollHeight; }, 30); }
+    function meTabsHtml(d) {
+        if(!d) return '';
+        const unread = meConvs().reduce((a, c) => a + c.unread, 0);
+        const bar = `<div class="me3-tabs">${ME_TABS.map(([k, ic, l]) => `<button class="${meTab === k ? 'on' : ''}" onclick="meSetTab('${k}')"><span class="material-icons-round">${ic}</span>${l}${k === 'chat' && unread ? `<i>${unread}</i>` : ''}</button>`).join('')}</div>`;
+        let body = '';
+        if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meConvListHtml();
+        else if(meTab === 'turni') body = meTurniHtml(d);
+        else if(meTab === 'rep') body = meRepHtml(d);
+        else body = meOreHtml(d);
+        return bar + `<div class="me3-pane">${body}</div>`;
+    }
+    // con chi è la conversazione di una nota: il collega, il coordinatore o "tutti"
+    function meConvKey(n) { const t = noteTo(n); if(t === 'ALL') return 'ALL'; if(noteMine(n)) return t; return n.author === 'COORD' ? 'COORD' : String(n.author).toUpperCase(); }
+    function meConvName(k) { if(k === 'ALL') return 'Tutti'; if(k === 'COORD') return 'Coordinatore'; const d = noteDriverOf(k); return d ? d.name : k; }
+    function meMsgs(list) {   // note e risposte in ordine di tempo, come messaggi
+        const out = [];
+        list.forEach(n => {
+            out.push({ n, at: String(n.createdAt || ''), mine: noteMine(n), who: noteName(n), text: n.text || '', day: n.date });
+            noteReplies(n).forEach(r => out.push({ n, at: String(r.at || ''), mine: noteReplyMine(r), who: noteReplyName(r), text: r.text }));
+        });
+        return out.sort((a, b) => a.at.localeCompare(b.at));
+    }
+    function meConvs() {
+        const g = {};
+        noteList().forEach(n => { const k = meConvKey(n); (g[k] = g[k] || []).push(n); });
+        return Object.keys(g).map(k => { const m = meMsgs(g[k]), last = m[m.length - 1];
+            const unread = g[k].reduce((a, n) => a + noteUnreadReplies(n) + (!noteMine(n) && n.status === 'nuova' && noteTo(n) !== 'ALL' ? 1 : 0), 0);
+            return { k, notes: g[k], last, unread }; }).sort((a, b) => String(b.last && b.last.at).localeCompare(String(a.last && a.last.at)));
+    }
+    function meWhen(iso) {
+        if(!iso) return ''; const d = new Date(iso), t = new Date();
+        if(d.toDateString() === t.toDateString()) return d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        const y = new Date(t); y.setDate(t.getDate() - 1); if(d.toDateString() === y.toDateString()) return 'ieri';
+        return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+    }
+    function meConvListHtml() {
+        const c = meConvs();
+        if(!c.length) return `<div class="me3-empty"><span class="material-icons-round">forum</span>Nessuna conversazione.<small>Per scrivere a un collega o al coordinatore tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>`;
+        return `<div class="me3-list">${c.map(x => `<div class="me3-conv" onclick="meOpenConv('${esc(x.k)}')">
+            <span class="me3-ic ${x.k === 'ALL' ? 'all' : x.k === 'COORD' ? 'coord' : ''}"><span class="material-icons-round">${x.k === 'ALL' ? 'groups' : x.k === 'COORD' ? 'support_agent' : 'person'}</span></span>
+            <div class="me3-c"><div class="me3-r1"><b>${esc(meConvName(x.k))}</b><small class="${x.unread ? 'new' : ''}">${esc(meWhen(x.last && x.last.at))}</small></div>
+            <div class="me3-r2"><span>${x.last && x.last.mine ? '<span class="material-icons-round me3-tick">done_all</span>' : ''}${esc(x.last ? x.last.text : '')}</span>${x.unread ? `<i>${x.unread}</i>` : ''}</div></div></div>`).join('')}</div>
+            <p class="me3-hint">Per una nuova conversazione tocca un giorno nel calendario e poi “Scrivi una nota”.</p>`;
+    }
+    function meConvHtml(k) {
+        const c = meConvs().find(x => x.k === k);
+        if(!c) { meConv = null; return meConvListHtml(); }
+        c.notes.forEach(n => noteChatMarkRead(n)); setTimeout(() => noteMarkSeen(c.notes.filter(n => !noteMine(n))), 0);
+        const msgs = meMsgs(c.notes), last = c.notes.slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt))).pop();
+        let prevDay = '';
+        const rows = msgs.map(m => { const dk = m.at ? new Date(m.at).toDateString() : ''; let sep = '';
+            if(dk && dk !== prevDay) { prevDay = dk; sep = `<div class="me3-day">${esc(new Date(m.at).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}</div>`; }
+            return sep + `<div class="me3-msg ${m.mine ? 'out' : 'in'}">${!m.mine && k === 'ALL' ? `<b>${esc(m.who)}</b>` : ''}${m.day ? `<span class="me3-note" onclick="noteGo('${m.n.id}')"><span class="material-icons-round">event</span>nota per ${esc(noteWhen(m.day))}</span>` : ''}<div>${esc(m.text)}</div><small>${esc(m.at ? new Date(m.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '')}${m.mine ? ' <span class="material-icons-round">done_all</span>' : ''}</small></div>`; }).join('');
+        const can = last && noteReplyAs(last);
+        return `<div class="me3-chat"><div class="me3-top"><button onclick="meOpenConv(null)" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><b>${esc(meConvName(k))}</b>${k === 'ALL' ? '<small>la vedono tutti</small>' : ''}</div>
+            <div class="me3-thread">${rows}</div>
+            ${can ? `<div class="me3-foot"><textarea id="me3-text" rows="1" maxlength="500" placeholder="Scrivi un messaggio" oninput="this.style.height='auto';this.style.height=Math.min(110,this.scrollHeight)+'px'"></textarea><button onclick="meChatSend('${last.id}')" aria-label="Invia"><span class="material-icons-round">send</span></button></div>` : ''}</div>`;
+    }
+    // il messaggio è una risposta all'ultima nota della conversazione (stesso salvataggio della chat delle note)
+    function meChatSend(id) {
+        const t = document.getElementById('me3-text'); if(!t) return;
+        const text = (t.value || '').trim(); if(!text) { t.focus(); return; }
+        noteChatId = null;
+        let box = document.getElementById('nchat-text');
+        if(!box) { box = document.createElement('textarea'); box.id = 'nchat-text'; box.style.display = 'none'; document.body.appendChild(box); }
+        box.value = text; noteChatId = id; noteReplySend(); noteChatId = null; box.remove();
+        t.value = ''; meRefreshTabs(); meChatScrollEnd();
+    }
+    function meTurniHtml(d) {
+        const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0); const R = repData(), me = d.originalName;
+        return `<div class="me3-days">${all.filter(dd => dd.date >= today).slice(0, 14).map(dd => {
+            const info = computeDayInfo(dd.rowIdx, d.idx), meta = ccCodeMeta(info), iso = ymd(dd.date);
+            const sched = info.code && (/^[mpr]$/.test(info.code) ? diurniSched(info.code, dd.date) : SCHEDULE[info.code]);
+            const label = meta.kind === 'abs' ? ((ABS_TYPES[info.code] || {}).label || meta.label) : (SHIFT_NAMES[info.code] || info.label || 'Libero');
+            const rep = R.tit[iso] === me ? '<span class="me-rep">REP</span>' : '';
+            const when = dd.date.getTime() === today.getTime() ? 'Oggi' : dd.date.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' });
+            return `<div class="me-day"><span class="when ${when === 'Oggi' ? 'today' : ''}">${when}</span><span class="chip" style="${swatchStyle(meta.colors)}">${esc(meta.short || '—')}</span><span class="what">${esc(label.charAt(0).toUpperCase() + label.slice(1))}${sched && sched !== 'RIPOSO' && meta.kind !== 'abs' ? `<small>${esc(sched)}</small>` : ''}</span>${rep}</div>`; }).join('')}</div>`;
+    }
+    function meRepHtml(d) {
+        const R = repData(), me = d.originalName, today = new Date(); today.setHours(0, 0, 0, 0);
+        const fut = Object.keys(R.tit).filter(k => R.tit[k] === me && repDateObj(k) >= today).sort().slice(0, 8);
+        const until = dt => { const n = Math.round((dt - today) / 864e5); return n === 0 ? 'oggi' : n === 1 ? 'domani' : 'tra ' + n + ' giorni'; };
+        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0; let repMin = 0;
+        buildDaysIndex().filter(dd => dd.monthIdx === mi).forEach(dd => (R.days[ymd(dd.date)] || []).forEach((w, s) => { if(w === me) repMin += REP_SLOTS[s].minutes; }));
+        return `<div class="me3-kpi"><b>${repHours(repMin)} h</b><small>di reperibilità a ${MONTH_NAMES_IT[mi]}</small></div>
+            ${fut.length ? fut.map(k => { const dt = repDateObj(k); return `<div class="me3-li"><span class="dd"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small></span><span>${esc(dt.toLocaleDateString('it-IT', { weekday: 'long' }))}</span><em>${until(dt)}</em></div>`; }).join('') : '<div class="me3-empty">Nessuna reperibilità in calendario.</div>'}`;
+    }
+    function meOreHtml(d) {
+        const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0);
+        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0, mdays = all.filter(dd => dd.monthIdx === mi);
+        const worked = mdays.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
+        const target = contractMinutesFor(getContractHours(d.idx), mdays.map(dd => dd.date), d.idx);
+        const soFar = mdays.filter(dd => dd.date <= today).reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
+        const bal = computeDriverBalance(d.idx);
+        return `<div class="me3-kpi"><b class="${bal < 0 ? 'neg' : 'pos'}">${fmtHM(bal, true) || '0:00'}</b><small>saldo ore da gennaio a oggi</small></div>
+            <div class="me-kv"><span>Ore di ${MONTH_NAMES_IT[mi]} in calendario</span><b>${fmtHM(worked)} / ${fmtHM(target)}</b></div>
+            <div class="me-bar"><i style="width:${Math.min(100, target ? worked / target * 100 : 0).toFixed(0)}%"></i></div>
+            <div class="me-kv"><span>Fatte finora</span><b>${fmtHM(soFar)}</b></div>
+            <div class="me-btns"><button onclick="closeMyPage();setTimeout(() => { openHoursModal(); setTimeout(() => openHoursDetail(${d.idx}, ${mi}), 350); }, 250)"><span class="material-icons-round">query_stats</span>Le mie ore nel dettaglio</button></div>`;
     }
 
     // ═══ I MIEI TURNI: STAMPA, PDF, WHATSAPP ═════════════════════════════
