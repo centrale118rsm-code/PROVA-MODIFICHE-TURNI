@@ -4215,3 +4215,11 @@ body.dark-mode .me3-foot textarea { background: #2a3942; color: #e9edef; }
 .me3-nt-t { flex: 1; min-width: 0; font-weight: 600; font-size: .88rem; line-height: 1.3; }
 .me3-nt-t small { display: block; font-size: .7rem; font-weight: 800; color: #2563eb; }
 .me3-go { color: var(--text-sec); font-size: 20px; align-self: center; }
+
+/* ══ Festivi (28/11/2026, richiesta di Mat): rossa solo la casella della data, con il nome della festa ══ */
+#main-table tbody tr.we-fest > td[data-col]::after { background: none !important; }
+#main-table tbody tr.we-fest > td.td-date { background: #dc2626 !important; color: #fff !important; }
+#main-table tbody tr.we-fest > td.td-date::after { background: none !important; }
+#main-table tbody tr.we-fest > td.td-date small { color: #fff !important; }
+#main-table tbody tr.we-fest > td.td-date .holiday-name { display: block !important; color: #fff !important; font-size: .46rem; line-height: 1.05; margin: 1px auto 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: -.01em; }
+#main-table tbody tr.we-fest > td.td-date .day-staff-counts { display: none; }
