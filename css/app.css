@@ -3995,3 +3995,41 @@ body.dark-mode { --wk-gap-a: #1e3a8a; --wk-gap-b: #3b82f6; }
 .opt-card .opt-reset { padding: 12px 16px 14px; }
 .opt-card .info-clock-card, .opt-card .info-update-card { margin-left: 14px; margin-right: 14px; }
 #opt-body .opt-hero { margin: 12px 12px 0; }
+
+/* ══ Barra in basso sul telefono (28/11/2026, scelta di Mat: proposta A) ═════
+   Oggi, Mesi, Colleghi, Infermieri e Menu stanno in fondo; in alto solo titolo e campanella,
+   sotto la striscia sottile dei turni di adesso con il testo centrato. */
+#bnav { display: none; }
+#as-ticker .as-fix { justify-content: center; }   /* turni di adesso: testo al centro */
+@media (max-width: 700px) {
+    :root { --bnav-h: calc(58px + env(safe-area-inset-bottom, 0px)); }
+    #bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 3000; height: var(--bnav-h); background: #0b2257; border-top: 1px solid rgba(255,255,255,.12); padding: 4px 4px env(safe-area-inset-bottom, 0px); box-shadow: 0 -4px 16px rgba(0,0,0,.22); box-sizing: border-box; }
+    #bnav button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: none; color: #cbd5e1; font: 700 10.5px 'Plus Jakarta Sans', sans-serif; padding: 4px 0; border-radius: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    #bnav button .material-icons-round { font-size: 24px; }
+    #bnav button:active { background: rgba(255,255,255,.14); color: #fff; }
+    #bnav .bn-inf { font: 900 15px/24px 'Plus Jakarta Sans', sans-serif; height: 24px; color: #fff; }
+    html.acct-ro #bnav .bn-menu, html.acct-fam #bnav .bn-col { display: none; }
+    /* in alto restano solo titolo e campanella */
+    .app-actions > .hdr-btn:not([onclick="openNotifCenter()"]) { display: none !important; }
+    .brand-text { display: flex !important; }
+    .header-main { justify-content: space-between; }
+    /* il calendario e le viste a tutto schermo finiscono sopra la barra */
+    .container, body.as-has-ticker .container { padding-bottom: calc(var(--bnav-h) + 24px) !important; }
+    #dd-view, #ov-view, #des-view { bottom: var(--bnav-h) !important; }
+    #coord-edit-strip { bottom: var(--bnav-h) !important; }
+    #acct-ro-bar { bottom: calc(var(--bnav-h) + 10px) !important; }
+    #menu-dropdown { max-height: calc(100vh - var(--header-h) - var(--bnav-h) - 20px); }
+    #driver-filter-dropdown, #month-select-dropdown { max-height: calc(100vh - var(--header-h) - var(--bnav-h) - 24px); }
+}
+
+/* ══ Sabato, domenica e festivi (28/11/2026, scelta di Mat: modello 1) ═══════
+   Velo rosa sfumato sulla riga, un po' più deciso la domenica; i festivi sono rossi.
+   È un velo sopra le caselle (non lo sfondo), così la barra fra le settimane resta com'è. */
+#main-table tbody tr:is(.we-sat,.we-sun,.we-fest) > td[data-col] { position: relative; }
+#main-table tbody tr:is(.we-sat,.we-sun,.we-fest) > td::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#main-table tbody tr:is(.we-sat,.we-sun) > td.td-date::after { background: linear-gradient(90deg, rgba(239,68,68,.32), rgba(239,68,68,.08)); }
+#main-table tbody tr.we-sat > td[data-col]::after { background: linear-gradient(180deg, rgba(244,114,182,.06), rgba(244,114,182,.17)); }
+#main-table tbody tr.we-sun > td[data-col]::after { background: linear-gradient(180deg, rgba(244,114,182,.10), rgba(244,114,182,.25)); }
+#main-table tbody tr.we-fest > td.td-date::after { background: linear-gradient(90deg, rgba(220,38,38,.55), rgba(220,38,38,.20)); }
+#main-table tbody tr.we-fest > td[data-col]::after { background: linear-gradient(180deg, rgba(220,38,38,.16), rgba(220,38,38,.36)); }
+#main-table tbody tr.today > td::after { display: none; }
