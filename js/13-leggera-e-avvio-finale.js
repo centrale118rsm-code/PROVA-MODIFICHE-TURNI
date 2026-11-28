@@ -91,7 +91,10 @@
             list.forEach(c => { const r = c.getBoundingClientRect(); if(r.width > w) w = r.width; });
             const cw = Math.max(Math.ceil(w), onlyRows ? cellFit.w : 0) + 4;
             list.forEach(c => { c.style.setProperty('width', cw + 'px', 'important'); c.querySelectorAll('.rep-bar').forEach(b => b.style.setProperty('width', '100%', 'important')); });
-            list.forEach(c => { const r = c.getBoundingClientRect(); if(r.height > h) h = r.height; });
+            // permesso legge e congedo con la riga sotto (+ RIPOSO, ore) si stringono bene da soli:
+            // non decidono l'altezza, così tutte le caselle restano basse come la domenica (28/11/2026)
+            let hx = 0; list.forEach(c => { const r = c.getBoundingClientRect(); if(/\bspec-(pl|cong)\b/.test(c.className)) { if(r.height > hx) hx = r.height; } else if(r.height > h) h = r.height; });
+            if(!h) h = hx;
         };
         // si misurano copie fuori dalla tabella (una per ogni casella diversa), senza ricalcolare tutto il calendario
         let probe = document.getElementById('cell-probe');
@@ -104,7 +107,7 @@
         if(onlyRows) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); }
         if(!w || !h) return;
         cellFit = { w, h };
-        const W = Math.ceil(w) + 5, H = Math.ceil(h) + 4;   // casella poco più grande del testo (in altezza appena 2 px sopra e sotto)
+        const W = Math.ceil(w) + 5, H = Math.ceil(h) + 1;   // caselle schiacciate come quelle della domenica (28/11/2026): quasi niente spazio sopra e sotto il testo
         const root = document.documentElement.style;
         if(root.getPropertyValue('--cell-w') !== W + 'px') root.setProperty('--cell-w', W + 'px');
         if(root.getPropertyValue('--cell-h') !== H + 'px') root.setProperty('--cell-h', H + 'px');
