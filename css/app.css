@@ -4077,3 +4077,13 @@ body.dark-mode #main-table .sticky-month-text::before { background: linear-gradi
    Meno spazio sopra e sotto la scritta: le caselle diventano basse come quelle della
    domenica, che erano già più basse per via della barra fra le settimane. */
 body:not(.cal-compact) #main-table .cell, body:not(.cal-compact) #cell-probe .cell { padding-top: 1px; padding-bottom: 1px; }
+/* Barra del mese di nuovo a tutta larghezza (niente pillola tagliata ai lati) e più bassa (28/11/2026) */
+#main-table tr.month-header td { background: linear-gradient(90deg, #4f46e5, #2563eb 60%, #0ea5e9) !important; box-shadow: 0 2px 8px rgba(15,23,42,.18) !important; }
+body.dark-mode #main-table tr.month-header td { background: linear-gradient(90deg, #3730a3, #1d4ed8 60%, #0369a1) !important; }
+#main-table .sticky-month-text { min-height: 30px !important; padding: 2px 0 !important; }
+#main-table .sticky-month-text::before { display: none; }
+#main-table .month-label { font-size: 1.02rem; padding-left: 12px; }
+#main-table .rep-now-pill { padding-right: 16px !important; }
+#main-table .rep-now-pill .rep-now-label { font-size: 8.5px; }
+#main-table .rep-now-pill .rep-now-name { font-size: .85rem; line-height: 1; }
+@media (min-width: 701px) { #main-table .rep-now-pill .rep-now-label { font-size: 10px; } }
