@@ -4134,3 +4134,57 @@ body:not(.coord-edit-mode) #main-table thead th { height: var(--th-h); padding-t
 #main-table thead th .th-nm { font-size: .78rem; text-transform: uppercase; font-weight: 900; color: var(--text-main); letter-spacing: .02em; }
 #main-table thead th.me-col .th-nm { color: var(--primary); }
 #main-table thead th:first-child { font-size: .66rem; }
+
+/* ══ Mia pagina: schede in fondo e chat stile WhatsApp (28/11/2026) ══════════ */
+.me3-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 4px 0 8px; position: sticky; top: 0; z-index: 3; }
+.me3-tabs button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; border: none; background: none; border-radius: 10px; padding: 6px 2px; font: 700 .7rem 'Plus Jakarta Sans', sans-serif; color: var(--text-sec); cursor: pointer; }
+.me3-tabs button .material-icons-round { font-size: 20px; }
+.me3-tabs button.on { background: var(--bg-card); color: #128c7e; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+.me3-tabs button i { position: absolute; top: 2px; right: 14%; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #25d366; color: #fff; font: 800 10px/17px 'Plus Jakarta Sans', sans-serif; font-style: normal; box-sizing: border-box; }
+.me3-pane { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 10px; min-height: 200px; }
+.me3-list { display: flex; flex-direction: column; }
+.me3-conv { display: flex; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.me3-conv:last-child { border-bottom: none; }
+.me3-ic { width: 44px; height: 44px; flex: none; border-radius: 50%; background: #dfe5e7; color: #8696a0; display: flex; align-items: center; justify-content: center; }
+.me3-ic .material-icons-round { font-size: 26px; }
+.me3-ic.coord { background: #dbeafe; color: #1d4ed8; } .me3-ic.all { background: #dcfce7; color: #15803d; }
+.me3-c { flex: 1; min-width: 0; }
+.me3-r1 { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.me3-r1 b { font-size: .95rem; font-weight: 800; }
+.me3-r1 small { font-size: .7rem; color: var(--text-sec); font-weight: 600; flex: none; }
+.me3-r1 small.new { color: #25d366; font-weight: 800; }
+.me3-r2 { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+.me3-r2 > span { flex: 1; min-width: 0; font-size: .82rem; color: var(--text-sec); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me3-r2 i { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #25d366; color: #fff; font-size: 11px; font-weight: 800; line-height: 20px; text-align: center; box-sizing: border-box; }
+.me3-tick { font-size: 15px !important; color: #53bdeb; vertical-align: -3px; margin-right: 2px; }
+.me3-hint { font-size: .72rem; color: var(--text-sec); text-align: center; margin: 10px 0 0; }
+.me3-empty { text-align: center; color: var(--text-sec); font-weight: 700; padding: 24px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.me3-empty small { font-weight: 500; }
+.me3-chat { margin: -10px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; background: #efeae2; }
+body.dark-mode .me3-chat { background: #0b141a; }
+.me3-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #008069; color: #fff; }
+body.dark-mode .me3-top { background: #202c33; }
+.me3-top button { border: none; background: none; color: #fff; display: flex; padding: 2px; cursor: pointer; }
+.me3-top b { font-size: .98rem; } .me3-top small { opacity: .8; font-size: .72rem; }
+.me3-thread { max-height: 52vh; min-height: 220px; overflow-y: auto; padding: 10px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
+.me3-day { align-self: center; background: rgba(255,255,255,.9); color: #54656f; font-size: .68rem; font-weight: 700; padding: 3px 9px; border-radius: 8px; margin: 6px 0; box-shadow: 0 1px .5px rgba(11,20,26,.13); text-transform: capitalize; }
+body.dark-mode .me3-day { background: #182229; color: #8696a0; }
+.me3-msg { max-width: 80%; padding: 5px 8px 4px; border-radius: 8px; font-size: .88rem; line-height: 1.3; box-shadow: 0 1px .5px rgba(11,20,26,.13); color: #111b21; word-break: break-word; white-space: pre-wrap; }
+.me3-msg.in { align-self: flex-start; background: #fff; border-top-left-radius: 2px; }
+.me3-msg.out { align-self: flex-end; background: #d9fdd3; border-top-right-radius: 2px; }
+body.dark-mode .me3-msg { color: #e9edef; } body.dark-mode .me3-msg.in { background: #202c33; } body.dark-mode .me3-msg.out { background: #005c4b; }
+.me3-msg > b { display: block; font-size: .72rem; color: #128c7e; margin-bottom: 1px; }
+.me3-msg small { display: block; text-align: right; font-size: .62rem; color: #667781; margin-top: 1px; }
+.me3-msg small .material-icons-round { font-size: 14px; color: #53bdeb; vertical-align: -3px; }
+.me3-note { display: inline-flex; align-items: center; gap: 3px; font-size: .66rem; font-weight: 800; color: #b45309; background: rgba(251,191,36,.18); border-radius: 6px; padding: 1px 6px; margin-bottom: 3px; cursor: pointer; }
+.me3-note .material-icons-round { font-size: 12px; }
+.me3-foot { display: flex; gap: 6px; padding: 6px 8px 8px; align-items: flex-end; }
+.me3-foot textarea { flex: 1; resize: none; border: none; border-radius: 20px; padding: 9px 14px; font: 500 .9rem 'Plus Jakarta Sans', sans-serif; background: #fff; color: #111b21; outline: none; }
+body.dark-mode .me3-foot textarea { background: #2a3942; color: #e9edef; }
+.me3-foot button { width: 42px; height: 42px; flex: none; border-radius: 50%; border: none; background: #00a884; color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.me3-kpi { text-align: center; padding: 6px 0 12px; }
+.me3-kpi b { display: block; font-size: 2rem; font-weight: 900; } .me3-kpi b.neg { color: #dc2626; } .me3-kpi b.pos { color: #16a34a; }
+.me3-kpi small { color: var(--text-sec); font-weight: 600; }
+.me3-li { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-top: 1px solid var(--border); font-weight: 700; font-size: .9rem; text-transform: capitalize; }
+.me3-li .dd { width: 40px; text-align: center; line-height: 1; } .me3-li .dd b { display: block; font-size: 1.2rem; } .me3-li .dd small { font-size: .62rem; color: var(--text-sec); text-transform: uppercase; }
+.me3-li em { margin-left: auto; font-style: normal; font-size: .75rem; color: var(--text-sec); text-transform: none; }
