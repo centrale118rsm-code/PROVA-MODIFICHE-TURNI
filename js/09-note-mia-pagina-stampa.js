@@ -1050,59 +1050,41 @@
         const body = document.getElementById('me-body');
         const d = userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null;
         if(!d) { body.innerHTML = `<div class="nt-intro" style="margin:16px"><span class="material-icons-round">info</span><div><b>Chi sei?</b><small>Scegli il tuo nome per vedere i tuoi turni, le ore, le assenze e le reperibilit\u00e0.</small></div><button onclick="closeMyPage();setTimeout(requestChangeIdentityDirect,300)">Scegli</button></div>`; return; }
+        // La mia pagina semplificata (28/11/2026, richiesta di Mat): solo le assenze fatte e
+        // quelle che restano, e le note come una chat. Niente pallino con le iniziali.
         const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0);
-        const R = repData(), me = d.originalName;
-        // prossimi 7 giorni
-        const next = all.filter(dd => dd.date >= today).slice(0, 7).map(dd => {
-            const info = computeDayInfo(dd.rowIdx, d.idx), meta = ccCodeMeta(info), iso = ymd(dd.date);
-            const sched = info.code && (/^[mpr]$/.test(info.code) ? diurniSched(info.code, dd.date) : SCHEDULE[info.code]);
-            const label = meta.kind === 'abs' ? ((ABS_TYPES[info.code] || {}).label || meta.label) : (SHIFT_NAMES[info.code] || info.label || 'Libero');
-            const mine = (R.days[iso] || []).map((w, s) => w === me ? REP_SLOTS[s].label : null).filter(Boolean);
-            const rep = R.tit[iso] === me ? '<span class="me-rep">REPERIBILE</span>' : (mine.length ? `<span class="me-rep">REP ${mine.join(' ')}</span>` : '');
-            const when = dd.date.getTime() === today.getTime() ? 'Oggi' : dd.date.toLocaleDateString('it-IT', { weekday:'short', day:'numeric' });
-            return `<div class="me-day"><span class="when ${when === 'Oggi' ? 'today' : ''}">${when}</span><span class="chip" style="${swatchStyle(meta.colors)}">${esc(meta.short || '\u2014')}</span><span class="what">${esc(label.charAt(0).toUpperCase() + label.slice(1))}${sched && sched !== 'RIPOSO' && meta.kind !== 'abs' ? `<small>${esc(sched)}</small>` : ''}</span>${rep}</div>`;
-        }).join('');
-        // ore del mese
-        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0, mdays = all.filter(dd => dd.monthIdx === mi);
-        const worked = mdays.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const target = contractMinutesFor(getContractHours(d.idx), mdays.map(dd => dd.date), d.idx);
-        const soFar = mdays.filter(dd => dd.date <= today), workedSoFar = soFar.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const bal = computeDriverBalance(d.idx);
-        // assenze
         const ab = absCountFor(d, all);
-        const cnt = (used, max, lbl) => `<div><small>${lbl}</small><b>${used}/${max}</b><em class="${used > max ? 'over' : ''}">${used > max ? 'oltre di ' + (used - max) : 'restano ' + (max - used)}</em></div>`;
-        // reperibilità
-        const future = Object.keys(R.tit).filter(k => R.tit[k] === me && repDateObj(k) >= today).sort().slice(0, 6);
-        let repMin = 0; mdays.forEach(dd => (R.days[ymd(dd.date)] || []).forEach((w, s) => { if(w === me) repMin += REP_SLOTS[s].minutes; }));
+        const rows = [
+            { l: 'Ferie (congedo ordinario)', u: ab.allow.co, m: ab.max.co, c: '#16a34a' },
+            { l: 'Permessi straordinari', u: ab.allow.sp, m: ab.max.sp, c: '#2563eb' },
+            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#7c3aed' },
+            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#0f766e', h: true }
+        ];
+        const absRow = r => { const left = r.m - r.u, unit = r.h ? 'ore' : (Math.abs(left) === 1 ? 'giorno' : 'giorni');
+            return `<div class="me2-abs"><div class="me2-abs-t"><span>${r.l}</span><small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}</small></div>
+                <div class="me2-abs-n ${left < 0 ? 'over' : ''}" style="--c:${r.c}"><b>${left < 0 ? '+' + (-left) : left}</b><small>${left < 0 ? 'oltre' : (r.h ? 'ore restano' : 'restano')}</small></div>
+                <div class="me2-abs-bar"><i style="width:${r.m ? Math.min(100, r.u / r.m * 100) : 0}%;background:${r.c}"></i></div></div>`; };
+        const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         body.innerHTML = `
-            <div class="me-hero"><span class="ab-av">${esc(absInitials(d.name))}</span><div><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div></div>
-            <div class="me-card"><h4><span class="material-icons-round">event</span>Prossimi 7 giorni</h4>${next || '<small>Nessun turno in calendario.</small>'}</div>
-            <div class="me-card"><h4><span class="material-icons-round">schedule</span>Ore di ${MONTH_NAMES_IT[mi]}</h4>
-                <div class="me-hours"><b>${fmtHM(worked)} <small>/ ${fmtHM(target)}</small></b></div>
-                <div class="me-hcap">ore del mese in calendario · su ore da contratto</div>
-                <div class="me-bar"><i style="width:${Math.min(100, target ? worked / target * 100 : 0).toFixed(0)}%"></i></div>
-                <div class="me-kv"><span>Fatte finora</span><b>${fmtHM(workedSoFar)}</b></div>
-                <div class="me-kv"><span>Saldo da gennaio a oggi</span><b class="${bal < 0 ? 'neg' : 'pos'}">${fmtHM(bal, true) || '0:00'}</b></div>
+            <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
+            <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
+                ${rows.map(absRow).join('')}
+                ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
             </div>
-            <div class="me-card"><h4><span class="material-icons-round">beach_access</span>Assenze ${SHIFT_YEAR}</h4>
-                <div class="me-counters">${cnt(ab.allow.co, ab.max.co, 'C.O.')}${cnt(ab.allow.sp, ab.max.sp, 'Perm. straord.')}${cnt(ab.allow.pn, ab.max.pn, 'Perm. notte')}</div>
-                ${(ab.counts.m || ab.counts.r) ? `<div class="me-kv"><span>Malattia \u00b7 recuperi</span><b>${ab.counts.m || 0} \u00b7 ${ab.counts.r || 0} giorni</b></div>` : ''}
-            </div>
-            <div class="me-card"><h4><span class="material-icons-round">phone_in_talk</span>Reperibilit\u00e0</h4>
-                <div class="me-kv" style="margin-top:0"><span>Ore di reperibilit\u00e0 a ${MONTH_NAMES_IT[mi]}</span><b>${repHours(repMin)} h</b></div>
-                <div class="me-kv"><span>Prossime</span><b>${future.length ? future.map(k => repDateObj(k).toLocaleDateString('it-IT', { day:'numeric', month:'short' })).join(', ') : 'nessuna in calendario'}</b></div>
-            </div>
-            ${myNotesHtml()}
-            <div class="me-btns">
-                <button onclick="closeMyPage();setTimeout(() => { openHoursModal(); setTimeout(() => openHoursDetail(${d.idx}, ${mi}), 350); }, 250)"><span class="material-icons-round">query_stats</span>Le mie ore</button>
-                <button onclick="closeMyPage();setTimeout(() => { openAbsModal(); setTimeout(() => absOpenDetail(${d.idx}), 350); }, 250)"><span class="material-icons-round">event_busy</span>Le mie assenze</button>
-            </div>
-            <div class="me-btns" style="margin-top:-8px">
-                <button onclick="closeMyPage();setTimeout(openOptionsCal, 250)"><span class="material-icons-round">calendar_month</span>Turni nel calendario del telefono</button>
-            </div>
-            <div class="me-btns" style="margin-top:-8px">
-                <button onclick="openMyCal()"><span class="material-icons-round">print</span>Stampa, PDF o WhatsApp dei miei turni</button>
-            </div>`;
+            ${myNotesChatHtml()}`;
+    }
+    // note come una chat: le ricevute a sinistra con il nome di chi scrive, le mie a destra;
+    // toccandone una si apre la sua conversazione (risposte)
+    function myNotesChatHtml() {
+        const list = noteHubItems().slice().reverse();
+        setTimeout(() => noteMarkSeen(list.filter(n => !noteMine(n))), 0);
+        const bubble = n => { const mine = noteMine(n), k = noteReplies(n).length, u = noteUnreadReplies(n);
+            return `<div class="me2-msg ${mine ? 'out' : 'in'}" onclick="noteOpenChat('${n.id}')">
+                ${mine ? `<small class="me2-who">${noteTo(n) === 'COORD' ? 'al coordinatore' : (noteTo(n) === 'ALL' ? 'a tutti' : 'a ' + esc(noteToName(n)))}</small>` : `<small class="me2-who">${esc(noteName(n))}${noteTo(n) === 'ALL' ? ' · a tutti' : ''}</small>`}
+                <div class="me2-txt">${esc(n.text || '')}</div>
+                <small class="me2-meta">${n.date ? 'per ' + esc(noteWhen(n.date)) : ''}${k ? ` · <span class="${u ? 'new' : ''}">${k} ${k === 1 ? 'risposta' : 'risposte'}</span>` : ''}</small></div>`; };
+        return `<div class="me-card me2-card" id="me-notes"><h4><span class="material-icons-round">forum</span>Note e messaggi</h4>
+            <div class="me2-chat">${list.length ? list.map(bubble).join('') : '<div class="me2-empty">Nessuna nota per ora.<br><small>Per scriverne una tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>'}</div></div>`;
     }
 
     // ═══ I MIEI TURNI: STAMPA, PDF, WHATSAPP ═════════════════════════════

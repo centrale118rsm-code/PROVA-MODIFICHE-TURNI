@@ -130,7 +130,7 @@
         const named = !!(userIdentity && userIdentity !== 'Ospite');
         return [
             { group:'I miei turni', icon:'person' },
-            { id:'me', icon:'person', label:'La mia pagina', desc: named ? 'Prossimi turni, ore, assenze, reperibilità' : 'Scegli prima chi sei', color:'#1d4ed8', run: () => openMyPage() },
+            { id:'me', icon:'person', label:'La mia pagina', desc: named ? 'Assenze fatte e rimaste, note e messaggi' : 'Scegli prima chi sei', color:'#1d4ed8', run: () => openMyPage() },
             { id:'notechat', icon:'forum', label:'Note e chat', desc: (() => { try { const u = noteHubUnread(); return u ? u + (u === 1 ? ' risposta nuova' : ' risposte nuove') : 'Le note dei colleghi e le risposte'; } catch(e) { return 'Le note dei colleghi e le risposte'; } })(), badge: (() => { try { return noteHubUnread() || 0; } catch(e) { return 0; } })(), color:'#7c3aed', run: () => noteOpenHub() },
             { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
             { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
