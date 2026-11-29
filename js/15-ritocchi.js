@@ -10,7 +10,7 @@
     const vis = id => { const e = document.getElementById(id); if(!e) return false; const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && (e.classList.contains('open') || e.classList.contains('show') || cs.display === 'flex' || cs.display === 'block'); };
     function bnavOn() {
         const nav = document.getElementById('bnav'); if(!nav) return;
-        const k = vis('menu-dropdown') ? 'menu' : vis('notif-center-modal') ? 'notif' : vis('me-modal') ? 'me' : vis('driver-filter-dropdown') ? 'col' : '';
+        const k = vis('menu-dropdown') ? 'menu' : vis('chat-modal') ? 'chat' : vis('notif-center-modal') ? 'notif' : vis('me-modal') ? 'me' : vis('driver-filter-dropdown') ? 'col' : '';
         nav.querySelectorAll('button[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === k));
         moreRight();
     }

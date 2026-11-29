@@ -296,16 +296,30 @@
 
             ${card('phone_iphone', 'Calendario del telefono', 'I tuoi turni nel calendario di Google o dell’iPhone', calOptionsHtml(), 'opt-cal')}
 
-            ${card('apps', 'Applicazione', 'Installazione, aggiornamento e ripristino', `
+            ${card('apps', 'Applicazione', 'Installazione e ripristino', `
             <div class="option-item" id="install-container"><div class="opt-txt"><span>Installa l’app</span><small>Aggiungila alla schermata Home</small></div>
                 <button class="btn-install" id="btn-install-pwa" onclick="installPWA()"><span class="material-icons-round">install_mobile</span> INSTALLA</button></div>
-            <div class="option-item"><div class="opt-txt"><span>Aggiorna</span><small>Ricarica l’ultima versione dei turni</small></div>
-                <button class="btn-change-identity" onclick="vibrate();location.reload()"><span class="material-icons-round" style="font-size:16px">refresh</span> RICARICA</button></div>
+            ${(ACCT_ENABLED && !SERVER_MODE) ? `<div class="option-item"><div class="opt-txt"><span>Password dimenticata?</span><small>Chiedi al coordinatore di riportarla a quella provvisoria</small></div>
+                <button class="btn-install" onclick="optPwReset()"><span class="material-icons-round">lock_reset</span> RICHIEDI</button></div>` : ''}
             <div class="opt-reset"><button onclick="optReset()"><span class="material-icons-round">restart_alt</span>Ripristina le mie preferenze</button></div>`)}`;
         const hero = body.innerHTML;
         const cur = cards.find(c => c.t === optCat);
         if(cur) body.innerHTML = `<button class="opt-back" onclick="optOpenCat(null)"><span class="material-icons-round">arrow_back</span>Tutte le opzioni</button>${cur.html}`;
         else body.innerHTML = hero + `<div class="opt-cats">${cards.map(c => `<button class="opt-cat" onclick="optOpenCat(${esc(JSON.stringify(c.t))})"><span class="material-icons-round">${c.ic}</span><span class="opt-cat-t"><b>${c.t}</b><small>${c.sub || ''}</small></span><span class="material-icons-round opt-go">chevron_right</span></button>`).join('')}</div>`;
+    }
+    // richiesta di reset password (29/11/2026): arriva al coordinatore come nota "Al coordinatore"
+    // e resta segnata sull'account (pwReq) così il Gestionale può mostrarla
+    async function optPwReset() {
+        vibrate();
+        const a = acctMine(), me = noteMeDriver();
+        const who = (a && a.name) || (me && me.originalName) || '';
+        if(!who) { ccToast('Scegli prima chi sei', true); return; }
+        if(!(await ccConfirm('Reset password', 'Mando al coordinatore la richiesta di riportare la tua password a quella provvisoria. Poi entri con quella e ne scegli una nuova.', 'Invia richiesta'))) return;
+        const now = new Date().toISOString();
+        const id = 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        const ok = noteWrite(id, { author: who, to: 'COORD', date: '', text: 'Richiesta reset password: riportate la mia password a quella provvisoria, per favore.', pref: '', status: 'nuova', createdAt: now, updatedAt: now, kind: 'pwreset' });
+        try { if(a && a.team === ACCT_TEAM) acctSaveRec(ACCT_TEAM, a.name, Object.assign({}, acctRec(ACCT_TEAM, a.name), { pwReq: now })).catch(e => console.warn(e)); } catch(e) { console.warn(e); }
+        if(ok) ccToast('Richiesta inviata al coordinatore');
     }
     let optCat = null;
     function optOpenCat(t) { vibrate(); optCat = t; renderOptions(); const b = document.getElementById('opt-body'); if(b) b.scrollTop = 0; const mc = b && b.closest('.modal-content'); if(mc) mc.scrollTop = 0; }
