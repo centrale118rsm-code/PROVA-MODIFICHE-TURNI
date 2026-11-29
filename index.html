@@ -1063,9 +1063,6 @@
                 <span class="material-icons-round">groups</span><span class="hdr-lbl">Operatori</span>
                 <span id="driver-filter-badge" class="badge-dot"></span>
             </button>
-            <button class="hdr-btn hdr-link acct-link" onclick="acctOpenOther(ACCT_OTHER_URL)" title="Apri i turni degli infermieri (prova)">
-                <span class="material-icons-round">medical_services</span><span class="hdr-lbl">Infermieri</span>
-            </button>
             <button class="hdr-btn" onclick="openNotifCenter()" title="Avvisi">
                 <span class="material-icons-round">notifications</span><span class="hdr-lbl">Avvisi</span>
                 <span id="notif-badge" class="badge-dot"></span>
@@ -1099,7 +1096,6 @@
 <nav id="bnav" aria-label="Navigazione">
     <button onclick="vibrate();scrollToToday()"><span class="material-icons-round">today</span>Oggi</button>
     <button data-k="me" onclick="event.stopPropagation();openMyPage()"><span class="material-icons-round">person</span>Mia pagina</button>
-    <button onclick="acctOpenOther(ACCT_OTHER_URL)"><span class="material-icons-round">medical_services</span>Infermieri</button>
     <button data-k="notif" class="bn-notif" onclick="openNotifCenter()"><span class="material-icons-round">notifications</span>Avvisi<i id="bnav-notif-badge"></i></button>
     <button data-k="menu" class="bn-menu" onclick="event.stopPropagation();toggleMenu()"><span class="material-icons-round">menu</span>Menu</button>
 </nav>
@@ -1321,7 +1317,7 @@
 <script src="js/01-avvio.js?v=2"></script>
 <script src="js/02-autisti.js?v=5"></script>
 <script src="js/03-admin.js?v=2"></script>
-<script src="js/04-preferenze-menu.js?v=17"></script>
+<script src="js/04-preferenze-menu.js?v=18"></script>
 <script src="js/05-regole-opzioni.js?v=9"></script>
 <script src="js/06-ferie-desiderate.js?v=3"></script>
 <script src="js/07-squadra-notifiche-excel.js?v=4"></script>

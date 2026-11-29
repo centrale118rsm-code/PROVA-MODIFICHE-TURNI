@@ -147,7 +147,8 @@
                 { id:'phonecal', icon:'phone_iphone', label:'Turni nel calendario del telefono', desc:'I tuoi turni dentro il calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
                 hasYears ? { id:'years', icon:'history', label:'Anni passati', desc:'Gli anni archiviati, in sola lettura', color: MN_COLORS.cal, run: () => openYearPicker() } : null
             ] },
-            { id:'team', icon:'groups', label:'Squadra', desc:'Richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [
+            { id:'team', icon:'groups', label:'Squadra', desc:'Infermieri, richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [
+                { id:'inf', icon:'medical_services', label:'Turni infermieri', desc:'Apre la prova degli infermieri (con il tuo accesso)', color:'#0891b2', run: () => acctOpenOther(ACCT_OTHER_URL) },
                 { id:'req', icon:'assignment', label:'Richieste', desc:'Ferie, permessi, cambi turno, cessioni', color: MN_COLORS.link, run: () => window.openRichiestePanel && window.openRichiestePanel() },
                 { id:'reqwin', icon:'open_in_new', label:'Richieste a parte', desc:'In una finestra accanto ai turni (sul computer)', color: MN_COLORS.link, run: () => window.openRichiesteWindow && window.openRichiesteWindow() },
                 { id:'area', icon:'badge', label:'Area A.S.', desc:'Area riservata degli autisti', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Area-riservata-A.S.-118/', '_blank') },
