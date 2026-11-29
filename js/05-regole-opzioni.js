@@ -593,6 +593,7 @@
         clearTimeout(tmTimer); tmTimer = setTimeout(tmShow, 2500);
     }
     function tmShow() {
+        tmDone = true; return;   // 29/11/2026: Mat non vuole più la striscia "Domani" in basso (si bloccava)
         if(tmDone) return;
         const gate = document.getElementById('app-gate');
         if(document.documentElement.classList.contains('gate-wait') || (gate && getComputedStyle(gate).display !== 'none') || document.visibilityState === 'hidden') { tmTimer = setTimeout(tmShow, 3000); return; }

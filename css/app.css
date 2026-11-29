@@ -4252,7 +4252,7 @@ body:not(.cal-compact) #main-table .rep-bar-seg, body:not(.cal-compact) #cell-pr
 .graziella-icon { top: 1px; right: 1px; width: 17px; height: 17px; border-width: 1px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
 .as-veh { display: none !important; }
 @media (max-width: 700px) {
-    #esempio-handle, #side-drag-handle:not(.is-open) { display: none !important; }
+    #esempio-handle { display: none !important; }   /* 29/11: la freccia blu delle Richieste resta anche sul telefono (Mat) */
     body:not(.coord-session) #prova-frame span { display: none; }   /* resta il bordo rosso: basta a dire che è la PROVA */
 }
 /* 7 · sfumatura a destra quando ci sono altre colonne da scoprire */
@@ -4422,3 +4422,7 @@ body.dark-mode .conti-tabs button.on { background: #3b82f6; border-color: #3b82f
 body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
     font-size: .56rem; line-height: 1.1; white-space: normal; text-transform: none !important; letter-spacing: -.01em; hyphens: none; word-break: normal !important; overflow-wrap: normal; text-align: center; padding: 0 2px; box-sizing: border-box;
     display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 700; }
+
+/* 29/11/2026: niente freccetta finta a destra (sembrava la freccia delle Richieste); resta solo la sfumatura */
+#more-right::after { content: none !important; }
+#tm-strip { display: none !important; }
