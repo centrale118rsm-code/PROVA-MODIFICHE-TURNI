@@ -86,11 +86,11 @@
                 body:[{ grp:'Applicazione' }, row('vibration', 'Vibrazione al tocco', 'Una breve vibrazione', '#64748b', { sw:true }), row('install_mobile', 'Installa l’app', 'Aggiungila alla schermata Home', '#16a34a', { hit:true }), row('refresh', 'Aggiorna', 'Ricarica l’ultima versione', '#64748b')] })],
         try:{ label:'Apri Opzioni', run:() => openOptionsModal(), when:() => has('openOptionsModal') } });
     T(cIn, { id:'aggiorna', t:'Aggiornare l’app', icon:'refresh',
-        sub:'L’app viene migliorata spesso: ogni tanto ricaricala.',
-        steps:['<b>' + mp('reload') + '</b>: ricarica la pagina con l’ultima versione.',
+        sub:'L’app si aggiorna da sola: non serve fare niente.',
+        steps:['Le versioni nuove arrivano da sole: basta chiudere e riaprire l’app.',
             'I turni invece si aggiornano da soli, in tempo reale, senza fare niente.'],
         tips:['In caso di dubbio sui turni, controlla sempre i turni cartacei in guardiola.'],
-        anim:[MENU(['imp', 'reload'], 0)] });
+        anim:[CAL({ st:0, say:'Chiudi e riapri l’app', hold:2000 })] });
     T(cIn, { id:'offline', t:'Senza rete', icon:'cloud_off', when:() => !!$('net-offline'),
         sub:'Anche senza connessione vedi l’ultimo calendario scaricato.',
         steps:['Quando manca la rete in basso compare la scritta <b>Senza rete</b>.',
