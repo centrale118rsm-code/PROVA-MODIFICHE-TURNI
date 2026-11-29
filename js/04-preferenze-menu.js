@@ -164,7 +164,6 @@
                 { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
                 { id:'share', icon:'share', label:'Condividi l’app con un collega', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
                 ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Condividi con un familiare', desc:'Crei il codice e lo mandi su WhatsApp: vedrà solo i tuoi turni', color:'#16a34a', run: () => famOpen() }] : []),
-                { id:'reload', icon:'refresh', label:'Aggiorna', desc:'Ricarica per avere l’ultima versione', color: MN_COLORS.imp, run: () => { vibrate(); location.reload(); } },
                 { id:'riserv', icon:'lock', label:'Area coordinatore', desc:'Con la password del coordinatore', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
                 { id:'user', icon: ACCT_ENABLED ? 'logout' : 'switch_account', label: ACCT_ENABLED ? 'Esci' : 'Cambia utente', desc: userIdentity ? 'Ora sei ' + userIdentity : 'Scegli chi sei', color:'#94a3b8', run: () => requestChangeIdentity() }
             ] }
