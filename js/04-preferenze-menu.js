@@ -133,7 +133,8 @@
         // della mia pagina) e "Vai al {anno dopo}" (al suo posto "Vai a un mese", visto che sul telefono Mesi non è più nella barra).
         return [
             // 28/11/2026 notte (critica): "La mia pagina" sta già nella barra in basso, qui non si ripete
-            { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
+            { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Chat, ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
+                { id:'chat', icon:'forum', label:'Chat e note', desc:'Scrivi a un collega, al coordinatore o a un gruppo', color:'#7c3aed', run: () => openChat() },
                 { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
