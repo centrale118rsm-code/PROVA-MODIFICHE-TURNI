@@ -917,7 +917,8 @@
     // "20-00<br>BIANCHI") vanno su una riga sola, così la casella è alta poco più del testo.
     // Reperibile del giorno: al posto della scritta REPERIBILE (non ci sta più) una R rossa
     // grande subito dopo il nome del turno ("MATTINA R").
-    const FLAT_ABBR = { 'CONGEDO ORD.':'CONGEDO', 'CONGEDO ORDINARIO':'CONGEDO', 'PERMESSO':'PERM.', 'FESTIVO':'FEST.', 'NON GOD.':'N.G.', 'NON LAV.':'N.L.', 'DISTACCO':'DIST.', 'SPECIALE':'SPEC.', 'CONGEDO':'CONG.', 'MALATTIA':'MALAT.', 'SINDACALE':'SIND.', 'MATERNITÀ':'MATERN.', 'STRAORDINARIO':'STRAORD.' };
+    // 29/11/2026 (Mat): scritte intere quando possibile, niente più PERM. / MALAT. / FEST.
+    const FLAT_ABBR = { 'CONGEDO ORD.':'CONGEDO', 'CONGEDO ORDINARIO':'CONGEDO', 'NON GOD.':'NON GODUTO', 'NON LAV.':'NON LAVORATO' };
     const FLAT_ABBR_RE = new RegExp('\\b(' + Object.keys(FLAT_ABBR).map(k => k.replace(/\./g, '\\.')).join('|') + ')(?![A-ZÀ-Ü])', 'g');
     function flatCellHtml(h) {
         if(typeof h !== 'string') return h;

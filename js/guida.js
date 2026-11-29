@@ -71,9 +71,9 @@
     T(cIn, { id:'menu', t:'Il menu con le tre lineette', icon:'menu',
         sub:'Tutte le funzioni dell’app partono da qui.',
         steps:['Tocca <b>☰</b> (sul telefono è <b>Menu</b> nella barra in basso).',
-            'Compaiono solo le categorie: <b>Ferie e conteggi</b>, <b>Calendario</b>, <b>Squadra</b>, <b>Tempo libero</b> e <b>App</b>.',
+            'Compaiono solo le categorie: <b>Ferie e conteggi</b>, <b>Calendario</b>, <b>Squadra</b>, <b>Tempo libero</b> e <b>Opzioni App</b>.',
             'Tocca una categoria per vedere le sue voci a tessere; con la freccia in alto torni alle categorie.',
-            'In <b>App</b> trovi <b>Opzioni</b>, <b>Guida</b> (questa pagina) e l’<b>Area riservata</b> per coordinatore e admin.'],
+            'In <b>Opzioni App</b> trovi <b>Opzioni</b>, <b>Guida</b> (questa pagina) e l’<b>Area coordinatore</b>.'],
         anim:[MENU(['svago'], 0), SCR({ st:1, say:'Le categorie si aprono dentro il menu', hold:200, menuAt:['svago'] })],
         try:{ label:'Apri il menu', run:() => toggleMenu() } });
     T(cIn, { id:'installa', t:'Installare l’app sul telefono', icon:'install_mobile',
@@ -504,7 +504,7 @@
             'Scegli lo strumento e tocca le caselle; le modifiche restano <b>evidenziate</b> e in sospeso.',
             'Tocca <b>Salva</b> per renderle valide per tutti (gli interessati ricevono l’avviso), <b>Esci</b> per uscire.'],
         anim:[CAL({ wheel:true, st:1, say:'La ruota strumenti, in basso a destra', hold:2400 }), CAL({ wheel:true, hit:'c0-3', st:2, say:'Scegli lo strumento e tocca la casella' }), CAL({ wheel:true, st:3, pend:true, say:'Poi Salva', hold:2000 })] });
-    T(cGe, { id:'admin', t:'Area admin', icon:'admin_panel_settings', when:() => has('openAdminLoginModal'),
+    T(cGe, { id:'admin', t:'Area admin', icon:'admin_panel_settings', when:() => false,   // 29/11/2026: l'admin è nel Gestionale, non più nell'app
         sub:'Riservata all’amministratore: impostazioni dell’app per tutti.',
         steps:['<b>' + mp('riserv') + '</b> e la password dell’admin.',
             'Le sezioni sono elencate qui sotto.'],
