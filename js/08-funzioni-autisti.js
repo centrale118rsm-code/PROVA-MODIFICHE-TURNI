@@ -1209,8 +1209,8 @@
         { k: 'tutto', label: 'Panoramica', icon: 'dashboard', desc: 'Tutte le voci dell’equità a confronto con la media della squadra' },
         { k: 'pesanti', label: 'Notti e weekend', icon: 'dark_mode', cols: ['notti', 'we', 'sab', 'dom', 'fest'], desc: 'Notti, sabati, domeniche e festivi lavorati' },
         { k: 'rep', label: 'Reperibilità', icon: 'phone_in_talk', cols: ['repT', 'repF', 'repH', 'repC'], desc: 'Turni da titolare, festivi, ore di fascia e ore coperte per i colleghi' },
-        { k: 'coppie', label: 'Chi lavora con chi', icon: 'groups', desc: 'Quanti turni ognuno ha fatto con ogni collega' },
-        { k: 'ruolo', label: 'Diurnisti e turnisti', icon: 'swap_horiz', desc: 'Quanti giorni ognuno ha fatto da diurnista e da turnista' }
+        { k: 'coppie', label: 'Coppie', icon: 'groups', desc: 'Quanti turni ognuno ha fatto con ogni collega' },
+        { k: 'ruolo', label: 'Ruoli', icon: 'swap_horiz', desc: 'Quanti giorni ognuno ha fatto da diurnista e da turnista' }
     ];
     let eqCat = 'tutto', rtSort = null;
     function eqSetCat(k) { vibrate(); eqCat = k; eqSort = null; rtSort = null; renderEquity(); const b = document.querySelector('#eq-modal .modal-body'); const c = document.getElementById('eq-cats'); if(b && c && b.scrollTop > c.offsetTop) b.scrollTop = c.offsetTop - 8; }

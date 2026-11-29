@@ -148,7 +148,14 @@ function chatHead(title, sub, back, extra) {
         <button class="ch-ib" onclick="closeChat()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>`;
 }
 function chatWhen(iso) { try { return meWhen(iso); } catch(e) { return ''; } }
+// 29/11/2026 (critica): le persone con le iniziali colorate, come nella schermata di accesso
+function chatMono(key, sm) {
+    const n = String(chatName(key) || key || '?').toUpperCase(); let h = 0; for(const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const hues = [214, 199, 168, 262, 330, 24, 4, 142, 228, 286];
+    return `<span class="ch-av ch-ini${sm ? ' sm' : ''}" style="background:hsl(${hues[h % hues.length]} 62% 42%)">${esc(n.substring(0, 2))}</span>`;
+}
 function chatAvatar(c) {
+    if(c && !chatIsSelf(c) && !chatIsGroup(c)) { const o = c.members.find(m => !chatIsMe(m)); if(o && o !== 'COORD') return chatMono(o); }
     const ic = chatIsSelf(c) ? 'edit_note' : chatIsGroup(c) ? 'groups' : c.members.includes('COORD') && !chatIsMe('COORD') ? 'support_agent' : 'person';
     return `<span class="ch-av ${chatIsSelf(c) ? 'self' : chatIsGroup(c) ? 'grp' : ''}"><span class="material-icons-round">${ic}</span></span>`;
 }
@@ -233,7 +240,7 @@ function chatNew() { chatPick = {}; chatView = 'new'; chatRender(); }
 function chatAddPeople() { chatPick = {}; chatMenu = false; chatView = 'add'; chatRender(); }
 function chatPeople() {
     const seen = new Set(), out = [];
-    (drivers || []).forEach(d => { const k = String(d.originalName || d.name || '').toUpperCase(); if(!k || seen.has(k) || k === 'OSPITE') return; seen.add(k); out.push({ k, n: d.name || k }); });
+    (drivers || []).forEach(d => { const k = String(d.originalName || d.name || '').toUpperCase(); if(!k || d.hidden || seen.has(k) || k === 'OSPITE' || k === 'TEST' || (typeof TEST_OP !== 'undefined' && k === String(TEST_OP).toUpperCase())) return; seen.add(k); out.push({ k, n: d.name || k }); });
     out.sort((a, b) => a.n.localeCompare(b.n, 'it'));
     out.unshift({ k: 'COORD', n: 'Coordinatore' });
     return out;
@@ -246,7 +253,7 @@ function chatPickHtml() {
     const grp = add || sel.length > 1;
     return chatHead(add ? 'Aggiungi persone' : 'Nuova chat', add ? 'Scegli chi aggiungere' : 'Una persona, o più di una per un gruppo', true) + `
         <div class="ch-pickbar"><span class="material-icons-round">search</span><input id="ch-search" type="search" placeholder="Cerca un nome" oninput="chatFilter(this.value)" autocomplete="off"></div>
-        <div class="ch-scroll" id="ch-pick">${list.map(p => `<label class="ch-pick" data-n="${esc(p.n.toLowerCase())}"><input type="checkbox" ${chatPick[p.k] ? 'checked' : ''} onchange="chatPickSet('${esc(p.k)}',this.checked)"><span class="ch-av sm ${p.k === 'COORD' ? 'coord' : ''}"><span class="material-icons-round">${p.k === 'COORD' ? 'support_agent' : 'person'}</span></span><span>${esc(p.n)}</span></label>`).join('')}</div>
+        <div class="ch-scroll" id="ch-pick">${list.map(p => `<label class="ch-pick" data-n="${esc(p.n.toLowerCase())}"><input type="checkbox" ${chatPick[p.k] ? 'checked' : ''} onchange="chatPickSet('${esc(p.k)}',this.checked)">${p.k === 'COORD' ? '<span class="ch-av sm coord"><span class="material-icons-round">support_agent</span></span>' : chatMono(p.k, true)}<span>${esc(p.n)}</span></label>`).join('')}</div>
         <div class="ch-pickfoot">${!add && grp ? `<input id="ch-gname" maxlength="40" placeholder="Nome del gruppo (facoltativo)" value="${esc(chatPick._name || '')}" oninput="chatPick._name=this.value">` : ''}
         <button class="ch-btn" ${sel.length ? '' : 'disabled'} onclick="chatPickGo()"><span class="material-icons-round">${add ? 'person_add' : grp ? 'group_add' : 'chat'}</span>${add ? 'Aggiungi' + (sel.length ? ' (' + sel.length + ')' : '') : grp ? 'Crea il gruppo (' + (sel.length + 1) + ')' : 'Inizia la chat'}</button></div>`;
 }

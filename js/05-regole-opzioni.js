@@ -251,7 +251,7 @@
         const lastUp = (() => { try { const d = new Date(document.lastModified); return d.toLocaleDateString('it-IT', { day:'2-digit', month:'short', year:'numeric' }) + ' - ' + d.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }); } catch(e) { return ''; } })();
         document.getElementById('opt-sub').textContent = named ? 'Le preferenze di ' + nm : 'Preferenze di questo dispositivo';
         body.innerHTML = `
-            <div class="opt-hero">
+            <div class="opt-hero${named ? ' opt-hero-named' : ''}">
                 <div class="opt-av">${esc(named ? nm.slice(0, 2).toUpperCase() : '?')}</div>
                 <div class="opt-hero-txt"><b>${esc(nm)}</b><small>${named ? 'Queste scelte valgono solo per te e le ritrovi su ogni dispositivo in cui scegli il tuo nome.' : 'Scegli chi sei per avere preferenze tutte tue, anche su altri dispositivi.'}</small></div>
                 <button onclick="closeOptionsModal();setTimeout(requestChangeIdentityDirect,220)"><span class="material-icons-round">switch_account</span>${named ? 'Cambia' : 'Scegli'}</button>
@@ -520,7 +520,7 @@
     }
     function ddSegHtml() {
         const cur = (prefs && prefs.calView) || 'normale';
-        return CAL_VIEWS.map(([v, l, ic]) => `<button class="${cur === v ? 'on' : ''}" onclick="calViewSet('${v}')"><span class="material-icons-round">${ic}</span>${v === 'giorni' ? 'Giorni' : l}</button>`).join('');
+        return CAL_VIEWS.map(([v, l, ic]) => `<button class="${cur === v ? 'on' : ''}" onclick="calViewSet('${v}')"><span class="material-icons-round">${ic}</span>${v === 'giorni' ? 'Giorni' : v === 'excel' ? 'Excel' : l}</button>`).join('');
     }
     function ddRender() {
         const box = document.getElementById('dd-body'); if(!box) return;

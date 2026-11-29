@@ -133,15 +133,14 @@
         // della mia pagina) e "Vai al {anno dopo}" (al suo posto "Vai a un mese", visto che sul telefono Mesi non è più nella barra).
         return [
             // 28/11/2026 notte (critica): "La mia pagina" sta già nella barra in basso, qui non si ripete
-            { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Chat, ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
-                { id:'chat', icon:'forum', label:'Chat e note', desc:'Scrivi a un collega, al coordinatore o a un gruppo', color:'#7c3aed', run: () => openChat() },
+            { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
                 { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
             ] },
             { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
                 { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
-                { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
+                { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero', excel:'come l’Excel' })[vw] || 'tabella' + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
                 { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
                 { id:'replist', icon:'phone_in_talk', label:'Reperibili del mese', desc:'Chi è reperibile in ogni fascia, cessioni comprese', color:'#dc2626', run: () => openRepList() },
                 { id:'print', icon:'print', label:'Stampa del mese', desc:'PDF dei turni per la bacheca', color: MN_COLORS.cal, run: () => printMonthPick() },
@@ -213,7 +212,7 @@
         } else {
             const trail = menuPath.map((id, i) => (menuNodeAt(menuPath.slice(0, i + 1)) || {}).node).filter(Boolean);
             const crumbs = ['Menu'].concat(trail.slice(0, -1).map(n => n.label)).join(' \u203a ');
-            head.innerHTML = `<button class="mn-back" onclick="menuBack()" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><span class="mn-title"><b>${esc(cur.node.label)}</b><small>${esc(crumbs)}</small></span><button class="mn-x" onclick="closeMenu()" aria-label="Chiudi"><span class="material-icons-round">close</span></button>`;
+            head.innerHTML = `<button class="mn-back" onclick="menuBack()" aria-label="Indietro"><span class="material-icons-round">arrow_back</span></button><span class="mn-title"><b>${esc(cur.node.label)}</b><small>${esc(cur.node.desc || crumbs)}</small></span><button class="mn-x" onclick="closeMenu()" aria-label="Chiudi"><span class="material-icons-round">close</span></button>`;
         }
         if(!menuPath.length) {
             // radice: solo le categorie, una tessera grande per ognuna
