@@ -92,6 +92,14 @@
         return repCache;
     }
     function repData() { return (repCache && repCache.raw === rawFinalData && repCache.drv === drivers) ? repCache : repBuild(); }
+    // Fasce come le ha messe il coordinatore (sempre del titolare del turno): servono per i
+    // CONTEGGI, che restano fissi. I cambi e le cessioni tra colleghi non li toccano.
+    function repBaseDays(R) {
+        if(R.base) return R.base;
+        const b = {}, put = (date, slot, name) => { (b[date] = b[date] || ['', '', '', ''])[slot] = name; };
+        Object.keys(R.tit).forEach(x => { const t = R.tit[x], n = repDateAdd(x, 1); put(x, 2, t); put(x, 3, t); put(n, 0, t); put(n, 1, t); });
+        R.base = b; return b;
+    }
     function repInvalidate() { repCache = null; }
     // Titolare del turno a cui appartiene una fascia fisica.
     function repTitolareOfSlot(R, date, slot) { return slot >= 2 ? (R.tit[date] || '') : (R.tit[repDateAdd(date, -1)] || ''); }
@@ -520,14 +528,14 @@
     // Griglia del mese: una riga per OGNI infermiere (ordine del calendario), una colonna per
     // giorno con le ore di reperibilità fatte in quel giorno, e il totale del mese in fondo.
     function repMonthReport(monthIdx) {
-        const R = repData();
+        const R = repData(), B = repBaseDays(R);   // ore inserite dal coordinatore: i cambi tra colleghi non contano
         const nDays = new Date(SHIFT_YEAR, monthIdx + 1, 0).getDate();
         const dates = []; for(let d = 1; d <= nDays; d++) dates.push(ymd(new Date(SHIFT_YEAR, monthIdx, d)));
         const per = {};
         const row = o => per[o] = per[o] || { days:{}, total:0, list:{} };
         drivers.forEach(d => { if(!d.test) row(d.originalName); });
         dates.forEach((dt, i) => {
-            const f = R.days[dt]; if(!f) return;
+            const f = B[dt]; if(!f) return;
             f.forEach((who, s) => {
                 if(!who) return;
                 const p = row(who), m = REP_SLOTS[s].minutes;
@@ -561,7 +569,7 @@
                 </div>
                 <button class="cc-btn sm" onclick="ccRepNav(0)">Questo mese</button>
                 <div class="cc-spacer"></div>
-                <span class="cc-hint">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b></span>
+                <span class="cc-hint" title="Ore delle reperibilità inserite dal coordinatore: i cambi e le cessioni tra colleghi non cambiano questi numeri">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b> · i cambi tra colleghi non contano</span>
             </div>
             <div class="cc-table-wrap">
                 <table class="cc-table rr-table">

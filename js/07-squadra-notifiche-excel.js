@@ -314,7 +314,7 @@
                 }
                 const iso = ymd(dd.date);
                 if(R.tit[iso] === d.originalName) r.repT++;
-                (R.days[iso] || []).forEach((who, s) => { if(who === d.originalName) r.repH += REP_SLOTS[s].minutes; });
+                (repBaseDays(R)[iso] || []).forEach((who, s) => { if(who === d.originalName) r.repH += REP_SLOTS[s].minutes; });
             });
             r.saldo = r.worked - contractMinutesFor(getContractHours(d.idx), days.map(dd => dd.date), d.idx);
             return r;

@@ -1172,7 +1172,7 @@
         const fut = Object.keys(R.tit).filter(k => R.tit[k] === me && repDateObj(k) >= today).sort().slice(0, 8);
         const until = dt => { const n = Math.round((dt - today) / 864e5); return n === 0 ? 'oggi' : n === 1 ? 'domani' : 'tra ' + n + ' giorni'; };
         const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0; let repMin = 0;
-        buildDaysIndex().filter(dd => dd.monthIdx === mi).forEach(dd => (R.days[ymd(dd.date)] || []).forEach((w, s) => { if(w === me) repMin += REP_SLOTS[s].minutes; }));
+        buildDaysIndex().filter(dd => dd.monthIdx === mi).forEach(dd => (repBaseDays(R)[ymd(dd.date)] || []).forEach((w, s) => { if(w === me) repMin += REP_SLOTS[s].minutes; }));
         return `<div class="me3-kpi"><b>${repHours(repMin)} h</b><small>di reperibilità a ${MONTH_NAMES_IT[mi]}</small></div>
             ${fut.length ? fut.map(k => { const dt = repDateObj(k); return `<div class="me3-li"><span class="dd"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small></span><span>${esc(dt.toLocaleDateString('it-IT', { weekday: 'long' }))}</span><em>${until(dt)}</em></div>`; }).join('') : '<div class="me3-empty">Nessuna reperibilità in calendario.</div>'}`;
     }
