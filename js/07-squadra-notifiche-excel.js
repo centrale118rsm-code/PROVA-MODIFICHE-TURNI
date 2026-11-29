@@ -592,7 +592,7 @@
             <small class="cal-help"><b>Google Calendar</b>: dal computer apri calendar.google.com › Altri calendari › + › Da URL e incolla il link copiato. <b>iPhone</b>: tocca il pulsante e conferma “Iscriviti”; se non si apre niente, copia il link e vai in Impostazioni › Calendario › Account › Aggiungi account › Altro › Aggiungi calendario sottoscritto, poi incollalo. “Scarica ora” importa una copia che non si aggiorna.</small></div>`;
     }
 
-    function openOptionsCal() { openOptionsModal(); setTimeout(() => { const el = document.getElementById('opt-cal'); if(el) el.scrollIntoView({ block:'start' }); }, 350); }
+    function openOptionsCal() { window.__optKeepCat = true; optCat = 'Calendario del telefono'; try { openOptionsModal(); } finally { window.__optKeepCat = false; } }
 
     // ── Notifiche Web Push ──
     function b64uToBytes(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); }

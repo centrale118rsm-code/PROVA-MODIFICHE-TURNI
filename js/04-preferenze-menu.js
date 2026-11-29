@@ -138,8 +138,7 @@
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
             ] },
-            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, colleghi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
-                { id:'colleghi', icon:'groups', label:'Scegli i colleghi', desc:'Quali colonne vedere nel calendario', color: MN_COLORS.cal, run: () => toggleDriverFilterDropdown() },
+            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
                 { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
                 { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
                 { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
@@ -151,7 +150,6 @@
             { id:'team', icon:'groups', label:'Squadra', desc:'Richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [
                 { id:'req', icon:'assignment', label:'Richieste', desc:'Ferie, permessi, cambi turno, cessioni', color: MN_COLORS.link, run: () => window.openRichiestePanel && window.openRichiestePanel() },
                 { id:'reqwin', icon:'open_in_new', label:'Richieste a parte', desc:'In una finestra accanto ai turni (sul computer)', color: MN_COLORS.link, run: () => window.openRichiesteWindow && window.openRichiesteWindow() },
-                ...(window.toggleEsempioPanel ? [{ id:'esempio', icon:'science', label:'Esempio richieste', desc:'Prova le richieste: non arrivano a nessuno', color: MN_COLORS.link, run: () => window.toggleEsempioPanel() }] : []),
                 { id:'area', icon:'badge', label:'Area A.S.', desc:'Area riservata degli autisti', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Area-riservata-A.S.-118/', '_blank') },
                 { id:'veicoli', icon:'local_shipping', label:'Veicoli 118', desc:'Appuntamenti e stato dei mezzi', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Veicoli-118/', '_blank') }
             ] },
@@ -160,13 +158,13 @@
                 { id:'wheel', icon:'casino', label:'La ruota della sfiga', desc:'Estrai a sorte chi tocca', color: MN_COLORS.svago, run: () => openWheelModal() },
                 { id:'race', icon:'sports_score', label:'Gara di ambulanze', desc:'Scommetti su chi arriva primo', color: MN_COLORS.svago, run: () => openRaceModal() }
             ] },
-            { id:'app', icon:'tune', label:'App', desc:'Opzioni, guida, aggiorna, esci', color: MN_COLORS.imp, children: [
+            { id:'app', icon:'tune', label:'Opzioni App', desc:'Opzioni, guida, aggiorna, esci', color: MN_COLORS.imp, children: [
                 { id:'opts', icon:'settings', label:'Opzioni', desc:'Le tue preferenze: aspetto, calendario, notifiche', color: MN_COLORS.imp, run: () => openOptionsModal() },
                 { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
-                { id:'share', icon:'share', label:'Condividi l’app', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
-                ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Per un familiare', desc:'Fai vedere i tuoi turni a un parente', color: MN_COLORS.imp, run: () => famOpen() }] : []),
+                { id:'share', icon:'share', label:'Condividi l’app con un collega', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
+                ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Condividi con un familiare', desc:'Crei il codice e lo mandi su WhatsApp: vedrà solo i tuoi turni', color:'#16a34a', run: () => famOpen() }] : []),
                 { id:'reload', icon:'refresh', label:'Aggiorna', desc:'Ricarica per avere l’ultima versione', color: MN_COLORS.imp, run: () => { vibrate(); location.reload(); } },
-                { id:'riserv', icon:'lock', label:'Area riservata', desc:'Coordinatore e admin', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
+                { id:'riserv', icon:'lock', label:'Area coordinatore', desc:'Con la password del coordinatore', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
                 { id:'user', icon: ACCT_ENABLED ? 'logout' : 'switch_account', label: ACCT_ENABLED ? 'Esci' : 'Cambia utente', desc: userIdentity ? 'Ora sei ' + userIdentity : 'Scegli chi sei', color:'#94a3b8', run: () => requestChangeIdentity() }
             ] }
         ];
@@ -247,7 +245,7 @@
     function toggleActions() {}
 
     function openOptionsModal() {
-        closeMenu(); prefsEnsureOwner(); renderOptions();
+        closeMenu(); prefsEnsureOwner(); if(typeof optCat !== 'undefined' && !window.__optKeepCat) optCat = null; renderOptions();
         let m = document.getElementById('options-modal'); m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
         setCurrentView("Opzioni");
     }
