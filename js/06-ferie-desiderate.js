@@ -1195,6 +1195,7 @@
         box.innerHTML = `<table class="ov-table" id="ov-table"><thead>${head}</thead><tbody>${html}</tbody></table>`;
         ovFitCells(active.length);
         document.getElementById('ov-sub').textContent = `${active.length} operatori · anno ${SHIFT_YEAR}`;
+        { const tb = document.querySelector('#ov-view .ov-title b'); if(tb) tb.textContent = ovAdvice ? 'Quando fare ferie' : 'Vista d’insieme'; }
         renderOvAdvice();
         if(keepScroll) sc.scrollTop = top;
     }

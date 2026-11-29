@@ -45,7 +45,7 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,done_all,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=32">
+    <link rel="stylesheet" href="css/app.css?v=34">
 </head>
 <body>
 <div id="acct-gate" role="dialog" aria-modal="true" aria-label="Accesso">
@@ -304,11 +304,10 @@
 
 <div id="admin-login-modal" onclick="closeAdminLoginModal(event)">
     <div class="alert-card" onclick="event.stopPropagation()">
-        <div class="alert-header" style="background:#0f172a;border-bottom:1px solid #1e293b;">
-            <div class="alert-icon-box" style="color:#60a5fa;border-color:#334155;background:#1e293b;">
-                <span class="material-icons-round" style="font-size:28px;">lock</span>
-            </div>
-            <div class="alert-title" style="color:#fff;">AREA COORDINATORE</div>
+        <div class="alert-header al-light">
+            <div class="alert-icon-box"><span class="material-icons-round">lock</span></div>
+            <div class="alert-title">Area coordinatore<small>Solo con la password del coordinatore</small></div>
+            <button type="button" class="al-x" onclick="closeAdminLoginModal()" aria-label="Chiudi"><span class="material-icons-round">close</span></button>
         </div>
         <div class="alert-body">
             <div style="margin-bottom:14px;color:var(--text-sec);font-size:0.9rem;">Scrivi la password del coordinatore.</div>
@@ -317,7 +316,7 @@
             <div class="admin-login-error" id="admin-pw-error"></div>
         </div>
         <div class="alert-footer">
-            <button class="btn-alert-ok" style="background:#0f172a;box-shadow:0 4px 12px rgba(15,23,42,0.3);" onclick="checkAdminPassword()">
+            <button class="btn-alert-ok" style="background:var(--primary);box-shadow:0 4px 12px rgba(29,78,216,0.25);" onclick="checkAdminPassword()">
                 <span class="material-icons-round">login</span> ACCEDI
             </button>
         </div>
@@ -1319,24 +1318,24 @@
 <script src="js/01-avvio.js?v=2"></script>
 <script src="js/02-autisti.js?v=5"></script>
 <script src="js/03-admin.js?v=2"></script>
-<script src="js/04-preferenze-menu.js?v=13"></script>
-<script src="js/05-regole-opzioni.js?v=5"></script>
-<script src="js/06-ferie-desiderate.js?v=2"></script>
+<script src="js/04-preferenze-menu.js?v=15"></script>
+<script src="js/05-regole-opzioni.js?v=6"></script>
+<script src="js/06-ferie-desiderate.js?v=3"></script>
 <script src="js/07-squadra-notifiche-excel.js?v=3"></script>
-<script src="js/08-funzioni-autisti.js?v=4"></script>
-<script src="js/09-note-mia-pagina-stampa.js?v=7"></script>
+<script src="js/08-funzioni-autisti.js?v=5"></script>
+<script src="js/09-note-mia-pagina-stampa.js?v=8"></script>
 <script src="js/10-coordinatore.js?v=1"></script>
 <script src="js/11-modifica-calendario.js?v=1"></script>
-<script src="js/12-reperibilita.js?v=11"></script>
+<script src="js/12-reperibilita.js?v=13"></script>
 <script src="js/13-leggera-e-avvio-finale.js?v=6"></script>
 <script src="js/14-equita-nuova.js?v=2"></script>
-<script src="js/15-ritocchi.js?v=1"></script>
-<script src="js/17-vista-excel.js?v=1"></script>
+<script src="js/15-ritocchi.js?v=3"></script>
+<script src="js/17-vista-excel.js?v=2"></script>
 <!-- ══════════════ GUIDA DELL'APP (menu ☰ › Guida) ══════════════
      Blocco autonomo: stile, finestra e codice. Le animazioni sono piccole scene finte
      (un telefono disegnato) ma le voci dei menu vengono lette dal menu VERO dell'app,
      e ogni argomento compare solo se la funzione esiste in questa versione dell'app. -->
-<link rel="stylesheet" href="css/guida.css?v=1">
+<link rel="stylesheet" href="css/guida.css?v=2">
 <div id="guide-view" role="dialog" aria-modal="true" aria-labelledby="gd-title">
     <div class="gd-bar">
         <button onclick="guideBack()" aria-label="Indietro" id="gd-back"><span class="material-icons-round">arrow_back</span></button>
