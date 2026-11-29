@@ -40,3 +40,14 @@
 @media (max-width: 640px) { .mo-cc-k { width: 100%; } .mo-cc-add { grid-template-columns: 1fr 1fr; } .mo-cc-add .cc-btn { grid-column: 1 / -1; justify-content: center; } }
 .me3-tabs:has(.mo-tab) { grid-template-columns: repeat(4, 1fr) !important; }
 .mo-cf b.nw { white-space: nowrap; font-weight: 800; }
+/* Fasce libere per coprire i colleghi (29/11/2026) */
+.mo-lib { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--border); }
+.mo-lib-h { display: flex; align-items: center; gap: 6px; font-size: .86rem; color: #15803d; margin-bottom: 2px; }
+.mo-lib-h .material-icons-round { font-size: 19px; } .mo-lib-h b { font-weight: 900; }
+.mo-lib-h i { font-style: normal; background: #16a34a; color: #fff; border-radius: 10px; min-width: 20px; height: 20px; display: grid; place-items: center; font-size: .72rem; padding: 0 5px; }
+.mo-c.lib.on { background: #16a34a; border-color: #16a34a; color: #fff; }
+.mo-c.lib.off { opacity: .45; background: var(--bg-main, #eee); }
+.mo-free { display: flex; align-items: center; gap: 5px; margin: -2px 0 4px 92px; font-size: .74rem; font-weight: 700; color: #15803d; }
+.mo-free .material-icons-round { font-size: 15px; } .mo-free b { font-weight: 900; }
+.mo-lib .mo-chips { flex-wrap: nowrap; gap: 4px; } .mo-lib .mo-c { padding: 5px 6px; font-size: .74rem; flex-direction: column; align-items: center; gap: 0; line-height: 1.15; }
+.mo-lib .mo-c small { font-size: .58rem; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mo-lib .mo-dl { width: 72px; }

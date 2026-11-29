@@ -1183,7 +1183,8 @@
                 }
                 const iso = ymd(dd.date);
                 if(R.tit[iso] === d.originalName) { r.repT++; if(repIsFestive(iso)) r.repF++; }
-                (R.days[iso] || []).forEach((who, s) => { if(who !== d.originalName) return; r.repH += REP_SLOTS[s].minutes;
+                (repBaseDays(R)[iso] || []).forEach((who, s) => { if(who === d.originalName) r.repH += REP_SLOTS[s].minutes; });   // ore inserite dal coordinatore
+                (R.days[iso] || []).forEach((who, s) => { if(who !== d.originalName) return;   // in più: fasce coperte per i colleghi (non entrano nelle ore)
                     const tit = repTitolareOfSlot(R, iso, s); if(tit && tit !== who) r.repC += REP_SLOTS[s].minutes; });
             });
             r.we = r.sab + r.dom;
@@ -1208,7 +1209,7 @@
     const EQ_CATS = [
         { k: 'tutto', label: 'Panoramica', icon: 'dashboard', desc: 'Tutte le voci dell’equità a confronto con la media della squadra' },
         { k: 'pesanti', label: 'Notti e weekend', icon: 'dark_mode', cols: ['notti', 'we', 'sab', 'dom', 'fest'], desc: 'Notti, sabati, domeniche e festivi lavorati' },
-        { k: 'rep', label: 'Reperibilità', icon: 'phone_in_talk', cols: ['repT', 'repF', 'repH', 'repC'], desc: 'Turni da titolare, festivi, ore di fascia e ore coperte per i colleghi' },
+        { k: 'rep', label: 'Reperibilità', icon: 'phone_in_talk', cols: ['repT', 'repF', 'repH', 'repC'], desc: 'Turni da titolare, festivi e ore come le inserisce il coordinatore (i cambi tra colleghi non contano); a parte le ore coperte per i colleghi' },
         { k: 'coppie', label: 'Coppie', icon: 'groups', desc: 'Quanti turni ognuno ha fatto con ogni collega' },
         { k: 'ruolo', label: 'Ruoli', icon: 'swap_horiz', desc: 'Quanti giorni ognuno ha fatto da diurnista e da turnista' }
     ];
