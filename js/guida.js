@@ -166,7 +166,7 @@
             'Tocca <b>DATA</b> per rivedere tutti. Vale solo su quello schermo.'],
         anim:[CAL({ hit:'h2', st:0, say:'Tocca un nome in alto' }), CAL({ focus:[2], hit:'h3', st:1, say:'Tocca un altro nome per affiancarlo' }),
             CAL({ focus:[2, 3], hit:'h-1', st:2, say:'DATA per rivedere tutti', hold:900 }), CAL({ st:2, say:'Di nuovo tutte le colonne', hold:1400 })] });
-    T(cCal, { id:'domani', t:'Il tuo turno di domani', icon:'event', when:() => has('tmShow'),
+    T(cCal, { id:'domani', t:'Il tuo turno di domani', icon:'event', when:() => false,
         sub:'Una striscia in basso, all’apertura, con il turno di domani.',
         steps:['Se hai scelto il tuo nome, all’apertura compare in basso una striscia: <b>Domani</b>, il tuo turno, con chi lo fai e se sei reperibile.',
             'Toccala per aprire il dettaglio di quel giorno. Sparisce da sola dopo qualche secondo.'],
