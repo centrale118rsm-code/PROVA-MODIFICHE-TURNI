@@ -153,10 +153,10 @@
         try:{ label:'Apri la vista d’insieme', run:() => toggleCalView(), when:() => has('toggleCalView') } });
     T(cCal, { id:'filtra', t:'Vedere solo alcuni colleghi', icon:'groups',
         sub:'Nascondi le colonne che non ti servono.',
-        steps:['<b>☰ › Calendario › Scegli i colleghi</b> (sul computer anche <b>Operatori</b> in alto).',
+        steps:['Il tasto <b>Operatori</b> nella barra in alto (sul computer).',
             'Tocca i nomi da vedere; <b>TUTTI GLI OPERATORI</b> li rimette tutti.',
             'La scelta resta salvata nelle tue preferenze.'],
-        anim:[MENU(['cal', 'colleghi'], 0), SCR({ title:'Filtra Operatori', icon:'groups', col:'#2563eb', st:1, say:'Scegli chi vedere',
+        anim:[CAL({ st:0, say:'Tocca Operatori, in alto', hold:1800 }), SCR({ title:'Filtra Operatori', icon:'groups', col:'#2563eb', st:1, say:'Scegli chi vedere',
                 body:[{ btn:'TUTTI GLI OPERATORI', ic:'select_all', g:true }, { opts:['ANNA', 'LUCA', 'SARA', 'MARCO'], on:[0, 2], sq:true, hit:2 }] })],
         try:{ label:'Filtra operatori', run:() => toggleDriverFilterDropdown(), when:() => has('toggleDriverFilterDropdown') } });
     T(cCal, { id:'evidenzia', t:'Mettere vicini due colleghi', icon:'view_column', when:() => has('toggleColFocus'),
@@ -192,8 +192,8 @@
     T(cMe, { id:'miapagina', t:'La mia pagina', icon:'person',
         sub:'Tutto quello che riguarda te, in una schermata.',
         steps:['Tocca <b>Mia pagina</b> nella barra in basso (sul computer è in alto). Serve aver scelto chi sei.',
-            'In alto quattro cerchi con le tue <b>assenze</b> (ferie, permessi straordinari, permessi notte, permesso legge): il numero grande è quanto ti <b>resta</b>, sotto quante ne hai fatte.',
-            'Sotto ci sono quattro schede: <b>Chat</b> (le conversazioni come su WhatsApp), <b>Turni</b> (i prossimi 14 giorni), <b>Reperibilità</b> e <b>Note</b> (le note per giorno; toccandone una vai al giorno).',
+            'In alto una barra per ognuna delle tue <b>assenze</b> (ferie, permessi straordinari, permessi notte, permesso legge): la parte piena è quanto hai fatto, a destra quanto ti <b>resta</b>.',
+            'Sotto ci sono tre schede: <b>Chat</b> (le conversazioni come su WhatsApp), <b>Reperibilità</b> e <b>Note</b> (le note per giorno; toccandone una vai al giorno).',
             'In Opzioni puoi farla aprire <b>all’avvio</b> al posto del calendario.'],
         anim:[CAL({ st:0, say:'Tocca Mia pagina in basso', hold:1600 }), SCR({ title:'SARA', icon:'person', col:'#1d4ed8', sub:'La mia pagina', st:1, say:'Le mie assenze e le note', hold:2400,
                 body:[{ sec:'Le mie assenze', ic:'beach_access' }, { kv:['Ferie · fatti 12 su 31', 'restano 19'] }, { bar:39 }, { kv:['Permessi straordinari · fatti 2 su 6', 'restano 4'] }, { sec:'Note e messaggi', ic:'forum' }, { kv:['Sarti', 'Mi cambi la notte del 5?'] }] })],

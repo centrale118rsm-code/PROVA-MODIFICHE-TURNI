@@ -1062,18 +1062,18 @@
             { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#166534' },
             { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#92400e', bar: '#b45309', h: true }
         ];
-        // cerchi (modello 1 scelto da Mat): al centro quanti ne restano; il cerchio pieno è quanto resta.
-        // Ferie: giallo, e in arancione la parte messa nell'anno dopo come ferie residue.
-        const absRow = r => { const left = r.m - r.u, res = Math.min(r.res || 0, r.u), deg = v => r.m ? Math.max(0, Math.min(360, v / r.m * 360)) : 0;
-            const used = deg(r.u - res), resD = deg(res), leftD = deg(Math.max(0, left));
-            const ring = `conic-gradient(${r.bar || r.c} 0 ${leftD}deg, #f97316 ${leftD}deg ${leftD + (res ? resD : 0)}deg, color-mix(in srgb, ${r.bar || r.c} 16%, transparent) ${leftD + (res ? resD : 0)}deg 360deg)`;
-            return `<div class="me2-ring"><div class="me2-ring-d" style="background:${ring}"><b style="color:${left < 0 ? '#dc2626' : r.c}">${left < 0 ? '+' + (-left) : left}</b><small>${left < 0 ? 'oltre' : (r.h ? 'ore' : (left === 1 ? 'giorno' : 'giorni'))}</small></div>
-                <span>${r.l}</span><i>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}</i>${res ? `<i class="me2-res">${res} residue nel ${SHIFT_YEAR + 1}</i>` : ''}</div>`; };
+        // barre orizzontali (29/11/2026, richiesta di Mat: niente cerchi). La parte piena è quanto hai fatto,
+        // il resto chiaro è quanto ti resta; nelle ferie la parte arancione sono le residue messe nell'anno dopo.
+        const absRow = r => { const left = r.m - r.u, res = Math.min(r.res || 0, r.u), pc = v => r.m ? Math.max(0, Math.min(100, v / r.m * 100)) : 0;
+            const col = r.bar || r.c, unit = r.h ? 'ore' : (Math.abs(left) === 1 ? 'giorno' : 'giorni');
+            return `<div class="me4-row"><div class="me4-top"><span>${r.l}</span><b style="color:${left < 0 ? '#dc2626' : r.c}">${left < 0 ? '+' + (-left) + ' oltre' : 'restano ' + left + ' ' + unit}</b></div>
+                <div class="me4-bar" style="background:color-mix(in srgb, ${col} 18%, transparent)"><i style="width:${pc(r.u - res)}%;background:${col}"></i>${res ? `<i style="width:${pc(res)}%;background:#f97316"></i>` : ''}</div>
+                <small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}${res ? ` · <em>${res} residue nel ${SHIFT_YEAR + 1}</em>` : ''}</small></div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
-                <div class="me2-rings">${rows.map(absRow).join('')}</div>
+                <div class="me4-list">${rows.map(absRow).join('')}</div>
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
             </div>
             <div id="me-tabs-wrap">${meTabsHtml(d)}</div>`;
@@ -1083,7 +1083,7 @@
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
     let meTab = 'chat', meConv = null;
-    const ME_TABS = [['chat', 'forum', 'Chat'], ['turni', 'event', 'Turni'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];
+    const ME_TABS = [['chat', 'forum', 'Chat'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];   // 29/11/2026: tolta la scheda Turni (Mat)
     function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }

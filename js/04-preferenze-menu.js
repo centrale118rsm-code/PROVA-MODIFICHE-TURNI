@@ -138,8 +138,7 @@
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
             ] },
-            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, colleghi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
-                { id:'colleghi', icon:'groups', label:'Scegli i colleghi', desc:'Quali colonne vedere nel calendario', color: MN_COLORS.cal, run: () => toggleDriverFilterDropdown() },
+            { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
                 { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
                 { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
                 { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },

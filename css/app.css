@@ -4238,8 +4238,8 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
 
 /* ══════════ Ritocchi dopo la critica grafica (28/11/2026 notte) ══════════ */
 /* 2 · bande fra le settimane: sottili e leggere */
-#main-table tbody tr.week-end > td, body.dark-mode #main-table tbody tr.week-end > td { border-bottom-width: 7px !important; background-size: 100% 7px !important; }
-.ov-table tbody tr.week-end > td, body.dark-mode .ov-table tbody tr.week-end > td { border-bottom-width: 7px !important; background-size: 100% 7px !important; }
+#main-table tbody tr.week-end > td, body.dark-mode #main-table tbody tr.week-end > td { border-bottom-width: 14px !important; background-size: 100% 14px !important; }
+.ov-table tbody tr.week-end > td, body.dark-mode .ov-table tbody tr.week-end > td { border-bottom-width: 14px !important; background-size: 100% 14px !important; }
 :root { --wk-gap-a: #c3d3f1; --wk-gap-b: #8eaee6; }
 body.dark-mode { --wk-gap-a: #1e3a8a; --wk-gap-b: #2b55b8; }
 /* 1 · velo del weekend più leggero: il riposo del sabato non diventa rosa come il pomeriggio */
@@ -4292,3 +4292,23 @@ body:not(.cal-compact) #main-table tr.today .td-date .day-staff-counts { display
 #notif-center-modal .hc-header-badge .header-text h3 .material-icons-round { width:40px; height:40px; border-radius:12px; background:rgba(29,78,216,.1); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:22px; margin:0 !important; }
 #notif-center-modal .hc-header-badge .header-text > span { color:var(--text-sec); font-size:0.84rem; }
 #notif-center-modal .hc-header-badge .btn-close-modal { background:var(--bg); color:var(--text-sec); border-radius:10px; }
+
+/* ══ 29/11/2026 (Mat) ══ */
+/* diurnisti: mattina e pomeriggio dello stesso colore */
+.d-P { background: var(--c-dM); color: var(--t-dM); border-color: var(--b-dM); }
+/* sabato e domenica: rosa solo sulla colonna data, le caselle dei turni restano normali */
+#main-table tbody tr.we-sat > td[data-col]::after, #main-table tbody tr.we-sun > td[data-col]::after { background: none !important; }
+/* colonna data sempre piena (le righe di fine settimana perdevano il fondo e i turni ci scorrevano sotto) */
+#main-table tbody tr.week-end > td.td-date { background-color: var(--date-col-bg) !important; }
+#main-table tbody tr.today > td.td-date, #main-table tbody tr.today.week-end > td.td-date { background-color: #ea580c !important; }
+#main-table tbody tr.today.week-end > td.td-date { background-image: linear-gradient(180deg, #fb923c, #ea580c), linear-gradient(180deg, var(--wk-gap-a), var(--wk-gap-b)) !important; background-size: 100% calc(100% - 14px), 100% 14px !important; background-position: top, bottom !important; background-repeat: no-repeat !important; }
+#main-table tbody tr.we-fest.week-end > td.td-date { background-color: #dc2626 !important; }
+/* Mia pagina: assenze come barre orizzontali */
+.me4-list { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.me4-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.me4-top span { font-weight: 800; font-size: .92rem; color: var(--text-main); }
+.me4-top b { font-size: .9rem; font-weight: 900; white-space: nowrap; }
+.me4-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 5px 0 3px; }
+.me4-bar i { display: block; height: 100%; }
+.me4-row small { font-size: .76rem; color: var(--text-sec); }
+.me4-row small em { font-style: normal; color: #ea580c; font-weight: 700; }

@@ -953,7 +953,7 @@
         blocks.forEach((b, bi) => {
             if(lite && (bi < liteFrom || bi > liteTo)) return;   // modalità leggera: solo i mesi della finestra
             let mh = document.createElement('tr'); mh.className = 'month-header'; mh.id = 'm-' + b.start;
-            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name.charAt(0)}${b.name.slice(1).toLowerCase()} ${shiftRowYear(b.start)}</span><span class="live-clock"></span>${(shiftRowYear(b.start) === today.getFullYear() && Object.keys(MONTH_MAP).indexOf(b.name) === today.getMonth()) ? '<span class="rep-now-pill"></span>' : ''}</div></td>`;   // "Reperibile ora" solo sul mese in corso (28/11/2026)
+            mh.innerHTML = `<td colspan="${rtCols.length+1}"><div class="sticky-month-text"><span class="month-label">${b.name.charAt(0)}${b.name.slice(1).toLowerCase()} ${shiftRowYear(b.start)}</span><span class="live-clock"></span><span class="rep-now-pill"></span></div></td>`;   // "Reperibile ora" su tutti i mesi (29/11/2026, Mat)
             frag.appendChild(mh);
             for(let i = b.start; i <= b.end; i++) frag.appendChild(buildDayRow(i, today));
         });
