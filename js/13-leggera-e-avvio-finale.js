@@ -88,12 +88,14 @@
         // prima la larghezza (contenuto più largo), poi l'altezza con le copie larghe quanto
         // la casella vera: misurate strette andavano a capo e la casella veniva più alta del dovuto
         const measure = list => {
-            list.forEach(c => { const r = c.getBoundingClientRect(); if(r.width > w) w = r.width; });
+            // 29/11/2026: le assenze (spec-*) hanno le scritte intere e vanno a capo da sole: la larghezza la decidono i turni
+            let wx = 0; list.forEach(c => { const r = c.getBoundingClientRect(); if(/\bspec-/.test(c.className)) { if(r.width > wx) wx = r.width; } else if(r.width > w) w = r.width; });
+            if(!w) w = wx;
             const cw = Math.max(Math.ceil(w), onlyRows ? cellFit.w : 0) + 4;
             list.forEach(c => { c.style.setProperty('width', cw + 'px', 'important'); c.querySelectorAll('.rep-bar').forEach(b => b.style.setProperty('width', '100%', 'important')); });
             // permesso legge e congedo con la riga sotto (+ RIPOSO, ore) si stringono bene da soli:
             // non decidono l'altezza, così tutte le caselle restano basse come la domenica (28/11/2026)
-            let hx = 0; list.forEach(c => { const r = c.getBoundingClientRect(); if(/\bspec-(pl|cong)\b/.test(c.className)) { if(r.height > hx) hx = r.height; } else if(r.height > h) h = r.height; });
+            let hx = 0; list.forEach(c => { const r = c.getBoundingClientRect(); if(/\bspec-/.test(c.className)) { if(r.height > hx) hx = r.height; } else if(r.height > h) h = r.height; });
             if(!h) h = hx;
         };
         // si misurano copie fuori dalla tabella (una per ogni casella diversa), senza ricalcolare tutto il calendario

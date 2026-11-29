@@ -691,10 +691,17 @@
             + (code ? `<p>Ecco il codice. Mandalo al tuo familiare: nella schermata d’accesso tocca <b>Sono un familiare</b>, sceglie <b>${esc(a.name)}</b> e scrive questo codice.</p><div class="fam-code">${esc(code)}</div><div class="acct-info">Vedrà solo i tuoi turni, senza poter cambiare nulla. Il codice si vede solo adesso: se lo perdi, ne crei uno nuovo.</div>`
                 : f ? `<p>Il codice per i familiari è <b>attivo</b> dal ${esc(when)}.</p><div class="acct-info">Per sicurezza il codice non si può rivedere. Se l’hai perso, creane uno nuovo: quello vecchio smette di funzionare e chi lo usava esce.</div>`
                 : `<p>Un parente può vedere i tuoi turni sul suo telefono, <b>in sola lettura</b> e senza vedere quelli dei colleghi. Crea un codice e mandaglielo.</p>`)
-            + `<div class="fam-acts">${code ? '' : `<button class="acct-ok" onclick="famCreate()"><span class="material-icons-round">key</span><span>${f ? 'Crea un nuovo codice' : 'Crea il codice'}</span></button>`}
+            + `<div class="fam-acts">${code ? `<button class="acct-ok" style="background:#16a34a" onclick="famShareWhatsApp('${esc(code)}')"><span class="material-icons-round">share</span><span>Manda su WhatsApp</span></button>` : `<button class="acct-ok" onclick="famCreate()"><span class="material-icons-round">key</span><span>${f ? 'Crea un nuovo codice' : 'Crea il codice'}</span></button>`}
                 ${f && !code ? `<button class="acct-ok sec" onclick="famRemove()"><span class="material-icons-round">link_off</span><span>Disattiva l’accesso familiare</span></button>` : ''}
                 <button class="acct-ok sec" onclick="famClose()"><span>Chiudi</span></button></div>`;
         document.getElementById('fam-modal').style.display = 'flex';
+    }
+    // 29/11/2026 (Mat): il codice appena creato si manda su WhatsApp insieme al link dell'app
+    function famShareWhatsApp(code) {
+        const a = acctMine(); if(!a) return; vibrate();
+        const url = location.origin + location.pathname.replace(/index\.html$/, '');
+        const msg = `Ciao! Così vedi i miei turni del 118 sul tuo telefono: ${url}\n\n1. Apri il link\n2. Tocca “Sono un familiare”\n3. Scegli ${a.name}\n4. Scrivi il codice: ${code}\n\nVedrai solo i miei turni, senza poter cambiare nulla.`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
     }
     function famClose() { document.getElementById('fam-modal').style.display = 'none'; }
     async function famCreate() {
@@ -1292,9 +1299,9 @@
     async function checkAdminPassword() {
         vibrate();
         const val = document.getElementById('admin-pw-input').value;
+        // 29/11/2026 (Mat): niente più area admin nell'app, c'è il Gestionale Turni 118 a parte; resta solo il coordinatore
         if(await pwMatch(val, ADMIN_PW_H)) {
-            closeAdminLoginModal();
-            setTimeout(openAdminPanel, 250);
+            document.getElementById('admin-pw-error').innerText = "L’area admin ora è nel Gestionale Turni 118, non più nell’app.";
         } else if(typeof COORD_PW_H !== 'undefined' && (await pwMatch(val.trim(), COORD_PW_H) || await pwMatch(val.trim().toLowerCase(), COORD_PW_H))) {
             coordSessionSet(true);
             closeAdminLoginModal();

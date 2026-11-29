@@ -245,7 +245,9 @@
         // interruttore acceso se la preferenza non è stata spenta (per le voci nuove senza valore salvato)
         const swOff = (key, title, sub) => `<div class="option-item"><div class="opt-txt"><span>${title}</span><small>${sub}</small></div><label class="switch"><input type="checkbox" ${prefs[key] !== false ? 'checked' : ''} onchange="optSet('${key}', this.checked)"><span class="slider"></span></label></div>`;
         // riquadro di una sezione (27/11/2026): titolo con icona e le sue voci dentro una scheda
-        const card = (ic, t, sub, inner, id) => `<section class="opt-card"${id ? ` id="${id}"` : ''}><div class="opt-card-h"><span class="material-icons-round">${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>${inner}</section>`;
+        // 29/11/2026 (Mat): le opzioni a categorie. Prima si vede l'elenco delle categorie, toccandone una si apre solo quella.
+        const cards = [];
+        const card = (ic, t, sub, inner, id) => { cards.push({ ic, t, sub, id, html: `<section class="opt-card"${id ? ` id="${id}"` : ''}><div class="opt-card-h"><span class="material-icons-round">${ic}</span><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</div></div>${inner}</section>` }); return ''; };
         const lastUp = (() => { try { const d = new Date(document.lastModified); return d.toLocaleDateString('it-IT', { day:'2-digit', month:'short', year:'numeric' }) + ' - ' + d.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }); } catch(e) { return ''; } })();
         document.getElementById('opt-sub').textContent = named ? 'Le preferenze di ' + nm : 'Preferenze di questo dispositivo';
         body.innerHTML = `
@@ -269,8 +271,8 @@
             ${card('calendar_month', 'Calendario', 'Come si apre e cosa mostra', `
             <div class="opt-block"><div class="opt-txt"><span>All’apertura mostra</span><small>La schermata con cui parte l’app.</small></div>
                 ${seg('startPage', [['calendario', 'Calendario', 'view_agenda'], ['me', 'La mia pagina', 'person']])}</div>
-            <div class="opt-block"><div class="opt-txt"><span>Come vedere il calendario</span><small>Tabella: come sempre. Compatta: caselle piccole con la sigla. Giorni: una scheda per giorno, comoda sul telefono.</small></div>
-                ${seg('calView', [['normale', 'Tabella', 'table_chart'], ['compatta', 'Compatta', 'view_compact'], ['giorni', 'Giorni', 'view_day']])}</div>
+            <div class="opt-block"><div class="opt-txt"><span>Come vedere il calendario</span><small>Tabella: come sempre. Compatta: caselle piccole con la sigla. Giorni: una scheda per giorno, comoda sul telefono. Excel: come il file Autisti 2026.</small></div>
+                ${seg('calView', [['normale', 'Tabella', 'table_chart'], ['compatta', 'Compatta', 'view_compact'], ['giorni', 'Giorni', 'view_day'], ['excel', 'Excel', 'grid_on']])}</div>
             ${sw('startToday', 'Parti dal giorno di oggi', 'All’apertura il calendario scorre fino a oggi.')}
             <div class="option-item"><div class="opt-txt"><span>Colleghi visibili</span><small>${nSel ? `Ne vedi ${nSel} su ${drivers.filter(d => !d.hidden).length}` : 'Vedi tutti i colleghi'}</small></div>
                 <button class="btn-change-identity" onclick="closeOptionsModal();setTimeout(() => toggleDriverFilterDropdown(), 240)"><span class="material-icons-round" style="font-size:16px">groups</span> SCEGLI</button></div>`)}
@@ -299,17 +301,14 @@
                 <button class="btn-install" id="btn-install-pwa" onclick="installPWA()"><span class="material-icons-round">install_mobile</span> INSTALLA</button></div>
             <div class="option-item"><div class="opt-txt"><span>Aggiorna</span><small>Ricarica l’ultima versione dei turni</small></div>
                 <button class="btn-change-identity" onclick="vibrate();location.reload()"><span class="material-icons-round" style="font-size:16px">refresh</span> RICARICA</button></div>
-            <div class="opt-reset"><button onclick="optReset()"><span class="material-icons-round">restart_alt</span>Ripristina le mie preferenze</button></div>`)}
-
-            ${card('info', 'Info', '', `
-            <div class="info-clock-card">
-                <div class="live-clock-date" id="options-live-date">—</div>
-                <div class="live-clock-time"><span id="options-live-hm">--:--</span><span class="clock-seconds" id="options-live-s">:--</span></div>
-            </div>
-            <div class="info-update-card"><span class="material-icons-round">update</span>
-                <div><div style="font-weight:800;font-size:0.85rem;color:var(--text-main);">Ultimo aggiornamento dell’app</div>
-                <div style="font-size:0.78rem;color:var(--text-sec);" id="options-last-update">${esc(lastUp)}</div></div></div>`)}`;
+            <div class="opt-reset"><button onclick="optReset()"><span class="material-icons-round">restart_alt</span>Ripristina le mie preferenze</button></div>`)}`;
+        const hero = body.innerHTML;
+        const cur = cards.find(c => c.t === optCat);
+        if(cur) body.innerHTML = `<button class="opt-back" onclick="optOpenCat(null)"><span class="material-icons-round">arrow_back</span>Tutte le opzioni</button>${cur.html}`;
+        else body.innerHTML = hero + `<div class="opt-cats">${cards.map(c => `<button class="opt-cat" onclick="optOpenCat(${esc(JSON.stringify(c.t))})"><span class="material-icons-round">${c.ic}</span><span class="opt-cat-t"><b>${c.t}</b><small>${c.sub || ''}</small></span><span class="material-icons-round opt-go">chevron_right</span></button>`).join('')}</div>`;
     }
+    let optCat = null;
+    function optOpenCat(t) { vibrate(); optCat = t; renderOptions(); const b = document.getElementById('opt-body'); if(b) b.scrollTop = 0; const mc = b && b.closest('.modal-content'); if(mc) mc.scrollTop = 0; }
     function optSet(k, v) {
         vibrate();
         if(k === 'myColFirst' && v && !prefMe()) { ccToast('Scegli prima chi sei', true); renderOptions(); return; }
