@@ -114,10 +114,11 @@ self.addEventListener('notificationclick', (event) => {
   const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
     // una notifica di nota apre la sua chat: all'app già aperta lo dice con un messaggio, altrimenti ?nota=ID
-    let nota = null; try { nota = new URL(url).searchParams.get('nota'); } catch (e) {}
+    let nota = null, mi = null; try { nota = new URL(url).searchParams.get('nota'); mi = new URL(url).searchParams.get('mi'); } catch (e) {}
     for (const c of list) {
       if (c.url.startsWith(self.registration.scope) && 'focus' in c) {
         if (nota) c.postMessage({ type: 'open-nota', id: nota });
+        if (mi) c.postMessage({ type: 'open-mi' });
         return c.focus();
       }
     }
