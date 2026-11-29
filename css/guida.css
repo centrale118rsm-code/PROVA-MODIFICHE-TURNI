@@ -215,3 +215,8 @@
     .gd-mwheel b { width:52px; height:52px; border-radius:50%; background:#0f172a; color:#fff; display:flex; align-items:center; justify-content:center; font-size:8px; font-weight:800; text-align:center; animation:gd-spin 6s linear infinite reverse; }
     @keyframes gd-spin { to { transform:rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { .gd-hero-ico, .gd-mwheel, .gd-mwheel b, .gd-b-req.pend { animation:none !important; } }
+    /* 29/11/2026: intestazione chiara come le altre finestre */
+    .gd-bar { background:var(--bg-card); color:var(--text-main); border-bottom:1px solid var(--border); }
+    .gd-bar button { background:var(--bg); color:var(--text-sec); }
+    .gd-bar button:active { background:var(--border); }
+    .gd-bar .gd-bt small { opacity:1; color:var(--text-sec); }

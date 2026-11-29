@@ -16,3 +16,12 @@
     }
     setInterval(bnavOn, 400); setTimeout(bnavOn, 1500);
 })();
+// 29/11/2026 (critica): le tabelle che scorrono di lato (ore, assenze) mostrano un'ombra a destra
+// finché c'è ancora qualcosa da vedere; sparisce quando si arriva in fondo.
+(function() {
+    function xgMore(el) { el.classList.toggle('xg-more', el.scrollLeft + el.clientWidth < el.scrollWidth - 4); }
+    function xgAll() { document.querySelectorAll('.xg-scroll').forEach(el => { if(el.offsetParent) xgMore(el); }); }
+    document.addEventListener('scroll', e => { const t = e.target; if(t && t.classList && t.classList.contains('xg-scroll')) xgMore(t); }, true);
+    window.addEventListener('resize', xgAll);
+    setInterval(xgAll, 700);
+})();

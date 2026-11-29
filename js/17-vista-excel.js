@@ -52,7 +52,7 @@
         });
         box.innerHTML = h + '</tbody></table>';
     }
-    function xlToday() { const sc = document.getElementById('xl-scroll'), r = document.querySelector('#xl-body tr.xl-today'); if(sc && r) sc.scrollTop = Math.max(0, r.offsetTop - 130); }
+    function xlToday() { const sc = document.getElementById('xl-scroll'), r = document.querySelector('#xl-body tr.xl-today'); if(sc && r) { const th = document.querySelector('#xl-body thead'); sc.scrollTop = Math.max(0, r.offsetTop - (th ? th.offsetHeight : 74) - 2 * r.offsetHeight); } }
     function xlSync() {
         const v = document.getElementById('xl-view'); if(!v) return;
         const on = xlOn(), was = v.classList.contains('open');

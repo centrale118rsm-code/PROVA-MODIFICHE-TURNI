@@ -76,3 +76,9 @@ body.dark-mode .ch-btn.danger, body.dark-mode .ch-del { background:rgba(239,68,6
 .hdr-chat .ch-badge { top:-4px; left:auto; right:-4px; margin:0; border-color:var(--bg-card); }
 .ch-badge.visible { display:block; }
 html.acct-ro #bnav .bn-chat, html.acct-fam #bnav .bn-chat, html.acct-ro .hdr-chat, html.acct-fam .hdr-chat { display:none; }
+/* 29/11/2026 (critica): iniziali colorate e tasti col blu dell'app */
+.ch-av.ch-ini { color:#fff !important; font:800 .95rem 'Plus Jakarta Sans', sans-serif; letter-spacing:.02em; }
+.ch-av.ch-ini.sm { font-size:.78rem; }
+.ch-fab, .ch-send, .ch-btn:not(.soft):not(.danger) { background:var(--primary) !important; }
+.ch-pick input { accent-color:var(--primary); }
+.ch-msg.sel { outline-color:var(--primary); }

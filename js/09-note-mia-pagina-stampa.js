@@ -1083,7 +1083,7 @@
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
     let meTab = 'chat', meConv = null;
-    const ME_TABS = [['chat', 'forum', 'Chat'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];   // 29/11/2026: tolta la scheda Turni (Mat)
+    const ME_TABS = [['chat', 'forum', 'Messaggi'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];   // 29/11/2026: tolta la scheda Turni (Mat)
     function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
@@ -1126,7 +1126,7 @@
     }
     function meConvListHtml() {
         const c = meConvs();
-        if(!c.length) return `<div class="me3-empty"><span class="material-icons-round">forum</span>Nessuna conversazione.<small>Per scrivere a un collega o al coordinatore tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>`;
+        if(!c.length) return `<div class="me3-empty"><span class="material-icons-round">forum</span>Nessun messaggio sui giorni.<small>Qui trovi le note scritte su un giorno del calendario e le risposte. Per scriverne una tocca un giorno e poi “Scrivi una nota”.</small></div>`;
         return `<div class="me3-list">${c.map(x => `<div class="me3-conv" onclick="meOpenConv('${esc(x.k)}')">
             <span class="me3-ic ${x.k === 'ALL' ? 'all' : x.k === 'COORD' ? 'coord' : ''}"><span class="material-icons-round">${x.k === 'ALL' ? 'groups' : x.k === 'COORD' ? 'support_agent' : 'person'}</span></span>
             <div class="me3-c"><div class="me3-r1"><b>${esc(meConvName(x.k))}</b><small class="${x.unread ? 'new' : ''}">${esc(meWhen(x.last && x.last.at))}</small></div>
