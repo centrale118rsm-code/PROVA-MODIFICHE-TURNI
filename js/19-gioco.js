@@ -11,7 +11,9 @@
 //   { w: { 'AAAA-MM-GG' (lunedì): { 'A_NOME': { n, t:'A'|'I', s, at } } } }
 // Si legge una volta quando si apre il gioco (e una dopo un record), si scrive SOLO quando
 // batti il tuo record della settimana. Si tengono le ultime 10 settimane (albo d'oro).
-// L'app infermieri potrà usare lo stesso file con window.GIOCO_SQUADRA = 'I'.
+// L'app infermieri usa lo stesso file con window.GIOCO_SQUADRA = 'I' e window.GIOCO_REF:
+// una funzione (anche async) che restituisce il documento prova_gioco del Firebase AUTISTI,
+// così le due squadre stanno sullo stesso tabellone.
 const GK_SECS = 45, GK_TOP = 5, GK_WEEKS = 10, GK_MAX = 9000;
 const GK_TYPES = {
     R: { e:'🚨', l:'ROSSO',   pts:30, miss:-15, life:[1250, 800],  w:[2, 3],   cls:'r' },
@@ -46,21 +48,23 @@ function gkBoard(week) {
 }
 
 // ── Firebase ─────────────────────────────────────────────────────────────
+function gkReady() { return !!window.GIOCO_REF || (typeof fbReady !== 'undefined' && fbReady); }
+async function gkRef() { return window.GIOCO_REF ? await window.GIOCO_REF() : cfgRef('gioco'); }
 async function gkLoad() {
-    if(typeof fbReady === 'undefined' || !fbReady) return;
-    try { const s = await cfgRef('gioco').get(); gkData = s.exists ? (s.data() || {}) : {}; if(!gkData.w) gkData.w = {}; gkLoaded = true; }
+    if(!gkReady()) return;
+    try { const s = await (await gkRef()).get(); gkData = s.exists ? (s.data() || {}) : {}; if(!gkData.w) gkData.w = {}; gkLoaded = true; }
     catch(e) { console.warn('Derby: lettura non riuscita', e && (e.code || e.message)); }
 }
 async function gkSave(score) {
     const me = gkMe(), wk = gkWeekKey();
-    if(!me || typeof fbReady === 'undefined' || !fbReady) return false;
+    if(!me || !gkReady()) return false;
     const entry = { n: me.name, t: gkTeam(), s: Math.min(GK_MAX, Math.round(score)), at: new Date().toISOString() };
     const patch = { w: { [wk]: { [me.key]: entry } } };
     // via le settimane troppo vecchie (restano le ultime GK_WEEKS)
     const old = Object.keys(gkData.w || {}).sort().reverse().slice(GK_WEEKS);
     if(old.length) { const del = firebase.firestore.FieldValue.delete(); old.forEach(k => { patch.w[k] = del; delete gkData.w[k]; }); }
     (gkData.w[wk] = gkData.w[wk] || {})[me.key] = entry;
-    try { await cfgRef('gioco').set(patch, { merge: true }); return true; }
+    try { await (await gkRef()).set(patch, { merge: true }); return true; }
     catch(e) { console.error(e); try { ccToast('Punteggio non salvato: ' + (e.code || e.message), true); } catch(x) {} return false; }
 }
 
