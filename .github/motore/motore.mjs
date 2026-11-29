@@ -106,11 +106,36 @@ function buildMessages(X, old) {
       else out.push({ owner: '*coord*', title: 'Nuova richiesta dal portale', body: `${r.name || '—'}: ${r.type}${r.swapWith ? ' con ' + r.swapWith : ''}${when}`, tag: 'req-' + r.id });
     }
   }
+  // 4. messaggi preparati dall'app (Mi offro, note e risposte): chiave = una volta sola,
+  // "*all*" = tutti, "*coord*" = i coordinatori, exclude = chi l'ha scritto; quelli dello
+  // stesso gruppo per la stessa persona arrivano insieme. Solo degli ultimi 3 giorni; al primo
+  // giro con questa funzione si segnano come già mandati senza inviarli (niente arretrati).
+  const extra = [].concat(X.moMsgs || [], X.noteMsgs || []);
+  const recent = Date.now() - 3 * 86400000, groups = new Map();
+  for (const m of extra) {
+    if (!m || !m.key || sent[m.key] || (m.at && Date.parse(m.at) < recent)) continue;
+    if (!old.msgInit) { m.skip = true; }
+    const ex = new Set((m.exclude || []).map(x => String(x).toUpperCase()));
+    const to = new Set();
+    for (const t of m.to || []) { if (t === '*all*') people.forEach(p => to.add(p.orig)); else to.add(t); }
+    for (const t of to) {
+      if (ex.has(String(t).toUpperCase())) continue;
+      const g = (m.group || m.key) + '|' + t;
+      if (!groups.has(g)) groups.set(g, { owner: t, title: m.title, lines: [], tag: m.tag || m.group || 'msg', keys: [], url: m.url, skip: true });
+      const G = groups.get(g); G.lines.push(m.line || m.body || ''); G.keys.push(m.key); if (!m.skip) G.skip = false;
+    }
+  }
+  for (const G of groups.values()) {
+    const body = G.lines.slice(0, 4).join('\n') + (G.lines.length > 4 ? `\ne altre ${G.lines.length - 4}` : '');
+    out.push({ owner: G.owner, title: G.title, body, tag: G.tag, url: G.url, keys: G.keys, skip: G.skip });
+  }
   return out;
 }
 
 async function sendAll(X, messages, state) {
   const subs = Object.entries(X.subs || {});
+  // primo giro con i messaggi dell'app: si segnano come mandati, senza inviarli
+  messages = messages.filter(m => { if (!m.skip) return true; (m.keys || []).forEach(k => { state.sent[k] = Date.now(); }); return false; });
   if (!messages.length) { log('nessuna notifica da mandare'); return []; }
   if (!VAPID_PRIVATE) { log(`${messages.length} notifiche pronte ma manca il secret VAPID_PRIVATE: non mandate`); state.problem = 'Manca il secret VAPID_PRIVATE: le notifiche non partono.'; return []; }
   // una chiave sbagliata non deve fermare tutto: i calendari si salvano lo stesso e il problema resta scritto
@@ -126,7 +151,7 @@ async function sendAll(X, messages, state) {
     for (const [id, s] of targets) {
       if (dead.has(id)) continue;
       try {
-        await webpush.sendNotification(s.sub, JSON.stringify({ title: m.title, body: m.body, tag: m.tag, url: X.url }), { TTL: 6 * 3600, urgency: 'normal' });
+        await webpush.sendNotification(s.sub, JSON.stringify({ title: m.title, body: m.body, tag: m.tag, url: m.url || X.url }), { TTL: 6 * 3600, urgency: 'normal' });
         ok++;
       } catch (e) {
         if (e.statusCode === 404 || e.statusCode === 410) dead.add(id);
@@ -134,6 +159,7 @@ async function sendAll(X, messages, state) {
       }
     }
     if (m.key) state.sent[m.key] = Date.now();
+    (m.keys || []).forEach(k => { state.sent[k] = Date.now(); });
   }
   log(`notifiche: ${messages.length} messaggi, ${ok} consegnate, ${dead.size} telefoni da togliere`);
   return [...dead];
@@ -148,7 +174,7 @@ async function main() {
     if (!X || !X.people || X.people.length < 3) throw new Error('dati incompleti: non tocco niente');
     log(`${X.team}: ${X.people.length} persone, oggi ${X.today}`);
     writeCalendars(X);
-    const state = { schedule: X.schedule, reqIds: X.requests.map(r => r.id), sent: {} };
+    const state = { schedule: X.schedule, reqIds: X.requests.map(r => r.id), sent: {}, msgInit: 1 };
     const limit = Date.now() - 4 * 86400000;
     Object.entries(old.sent || {}).forEach(([k, t]) => { if (t > limit) state.sent[k] = t; });
     let dead = [];

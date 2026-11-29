@@ -90,7 +90,6 @@ function moWrite(patch) {
 function moAfterChange() {
     moNavCount();
     if(document.getElementById('me-tabs-wrap') && meTab === 'rep' && document.getElementById('me-modal')?.classList.contains('open')) meRefreshTabs();
-    if(moPick && document.getElementById('mo-pick')) moPickRender();
     if(typeof ccSection !== 'undefined' && ccSection === 'offerte') ccRefreshIfOpen();
 }
 // avvisi sul telefono (una volta sola per ogni novità, ricordata su questo telefono)
@@ -98,16 +97,14 @@ function moSeen() { try { return JSON.parse(localStorage.getItem('mo_seen_v1') |
 function moAnnounce() {
     const me = moMe(); if(!me) return;
     const seen = moSeen(), first = !seen._v, msgs = []; seen._v = 1;
-    Object.keys(moData.asg).forEach(k => { const a = moData.asg[k]; if(!a || a.to !== me || !moAlive(k)) return;
-        const id = 'a|' + k + '|' + a.at; if(seen[id]) return; seen[id] = 1; msgs.push(`📞 Ti è stata assegnata la reperibilità di ${moSlotLabel(k, true)}`); });
-    moCercaKeys().forEach(k => { const c = moData.cerca[k]; if(!c || c.by !== me) return;
-        moOfferersFor(k).forEach(n => { const id = 'o|' + k + '|' + n; if(seen[id]) return; seen[id] = 1; if(!first) msgs.push(`🙋 ${repDisplayName(n)} si offre per la tua fascia di ${moSlotLabel(k)}`); }); });
     const d = myCalDriver();
-    moCercaKeys().forEach(k => { const c = moData.cerca[k]; if(!c || c.by === me || moTitOf(k) === me) return;
-        const id = 'c|' + k; if(seen[id]) return; seen[id] = 1; const [date, s] = moSplit(k);
-        if(!first && d && !moBlock(d, date, s)) msgs.push(`📣 Cercasi qualcuno per la reperibilità di ${moSlotLabel(k)}: guarda in Mia pagina`); });
-    // pulizia: si tengono solo le voci delle fasce ancora da venire
-    Object.keys(seen).forEach(id => { const k = id.split('|')[1]; if(k && !moAlive(k)) delete seen[id]; });   // _v resta: segna che il telefono ha già visto la lista
+    Object.keys(moData.asg).forEach(k => { const a = moData.asg[k]; if(!a || a.to !== me || !moAlive(k)) return;
+        const id = 'a|' + k + '|' + a.at; if(seen[id]) return; seen[id] = 1; msgs.push(`📞 Confermata: la reperibilità di ${moSlotLabel(k, true)} è tua`); });
+    moToConfirm(me).forEach(k => moOfferersFor(k).forEach(n => { const id = 'o|' + k + '|' + n; if(seen[id]) return; seen[id] = 1;
+        msgs.push(`🙋 ${repDisplayName(n)} prende la tua reperibilità di ${moSlotLabel(k)}: conferma in Mia pagina › Reperibilità`); }));
+    if(d) moAvailable(d).forEach(k => { const id = 'c|' + k; if(seen[id]) return; seen[id] = 1;
+        if(!first && !moBlock(d, ...moSplit(k))) msgs.push(`📣 Reperibilità ceduta: ${moSlotLabel(k)}. Guarda in Mia pagina › Reperibilità`); });
+    Object.keys(seen).forEach(id => { const k = id.split('|')[1]; if(k && !moAlive(k)) delete seen[id]; });   // _v resta: il telefono ha già visto la lista
     try { localStorage.setItem('mo_seen_v1', JSON.stringify(seen)); } catch(e) {}
     if(!msgs.length) return;
     try { if(navigator.vibrate && !(prefs && prefs.haptics === false)) navigator.vibrate([20, 60, 20]); } catch(e) {}
@@ -139,193 +136,184 @@ function moTake(k) {
     const d = myCalDriver(); if(!d) { ccToast('Scegli prima chi sei.', true); return; }
     const [date, s] = moSplit(k), why = moBlock(d, date, s);
     if(why) { ccToast(`Non puoi: ${why}.`, true); return; }
-    if(moSetOffers([k], [])) { ccToast('Ti sei offerto: il coordinatore vede il tuo nome.'); moAfterChange(); }
+    if(moSetOffers([k], [])) { ccToast('Fatto: al collega arriva la notifica, il cambio entra nei turni quando conferma.'); moAfterChange(); }
 }
-function moDrop(k) { vibrate(); if(moSetOffers([], [k])) { ccToast('Offerta ritirata.'); moAfterChange(); } }
+function moDrop(k) { vibrate(); if(moSetOffers([], [k])) { ccToast('Ritirata.'); moAfterChange(); } }
 
 // il titolare segna (o toglie) le sue fasce per cui cerca un sostituto
 function moCercaToggle(k) {
     vibrate();
     const me = moMe(); if(!me) return;
-    const del = firebase.firestore.FieldValue.delete(), on = !!moData.cerca[k];
-    if(on) { delete moData.cerca[k]; moWrite({ cerca: { [k]: del } }); ccToast('Non cerchi più un sostituto per questa fascia.'); }
-    else { moData.cerca[k] = { by: me, at: new Date().toISOString() }; moWrite({ cerca: { [k]: moData.cerca[k] } }); ccToast('Fatto: i colleghi vedono la fascia in “Cercasi”.'); }
+    const del = firebase.firestore.FieldValue.delete(), on = !!moData.cerca[k], who = moWhoHas(k);
+    if(on) { delete moData.cerca[k]; moWrite({ cerca: { [k]: del } }); ccToast('Cessione annullata.'); }
+    else { moData.cerca[k] = { by: me, at: new Date().toISOString() }; moWrite({ cerca: { [k]: moData.cerca[k] } }); ccToast('Ceduta: ai colleghi arriva la notifica.'); }
     moAfterChange();
 }
 
-// ── Mia pagina, scheda Reperibilità ──────────────────────────────────────
-const moMeRepOrig = meRepHtml;
-meRepHtml = function(d) { return moMeRepOrig(d) + moPanelHtml(d); };
+// ── Mia pagina, scheda Reperibilità: due tasti, CEDI e DISPONIBILITÀ ────────
+// Schema di Mat (29/11/2026):
+//  • CEDI: tutte le mie fasce di reperibilità; tocco "Cedi" su quelle che voglio lasciare.
+//    Quando un collega le accetta mi arriva la notifica e con "Conferma" il cambio entra
+//    da solo nei turni (cessione, come dal portale Richieste).
+//  • DISPONIBILITÀ: le fasce cedute dai colleghi; "Accetto" → al collega arriva la notifica.
+// 29/11/2026 (Mat): tutto nella scheda Reperibilità, il più compatto possibile: una riga di
+// riepilogo, i due tasti CEDI / DISPONIBILITÀ e sotto l'elenco stretto di quello scelto.
+let moMode = null, moAll = false;
+meRepHtml = function(d) { return moRepTabHtml(d); };
 function moDoneIn(orig, month) {   // fasce coperte al posto del titolare nel mese ("YYYY-MM")
     const R = repData(); let n = 0;
     Object.keys(R.days).forEach(date => { if(date.slice(0, 7) !== month) return;
         R.days[date].forEach((w, s) => { if(w === orig && repTitolareOfSlot(R, date, s) !== orig) n++; }); });
     return n;
 }
-function moPanelHtml(d) {
-    const me = d.originalName, R = repData(), month = ymd(new Date()).slice(0, 7);
-    const offered = ((moData.cnt[me] || {})[month]) || 0, done = moDoneIn(me, month);
-    const mine = moOffersOf(me), cerca = moCercaKeys();
-    // Cercasi: fasce di altri ancora da coprire
-    const others = cerca.filter(k => moTitOf(k) !== me && moWhoHas(k) !== me);
-    const cercaHtml = others.length ? `<div class="mo-cerca">${others.map(k => {
-            const [date, s] = moSplit(k), why = moBlock(d, date, s), off = !!(moData.off[me] || {})[k], tit = moTitOf(k);
-            return `<div class="mo-c-row"><span class="mo-c-ic material-icons-round">campaign</span><div class="mo-c-t"><b>${esc(moSlotLabel(k))}</b><small>${tit ? 'al posto di ' + esc(repDisplayName(tit)) : 'fascia senza reperibile'}</small></div>
-                ${off ? `<button class="mo-btn done" onclick="moDrop('${k}')"><span class="material-icons-round">check</span>Ti sei offerto</button>` : why ? `<span class="mo-no">${esc(why)}</span>` : `<button class="mo-btn" onclick="moTake('${k}')">Me la prendo io</button>`}</div>`; }).join('')}</div>` : '';
-    // le mie reperibilità: posso chiedere un sostituto per una o più fasce
-    const today = ymd(new Date());
-    const myTurns = Object.keys(R.tit).filter(x => R.tit[x] === me && repDateAdd(x, 1) >= today).sort().slice(0, 3);
-    const turnHtml = myTurns.map(x => { const n = repDateAdd(x, 1);
-        const keys = [moKey(x, 2), moKey(x, 3), moKey(n, 0), moKey(n, 1)].filter(moAlive); if(!keys.length) return '';
-        return `<div class="mo-t-row"><span class="mo-t-d">${esc(repDateObj(x).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><div class="mo-t-s">${keys.map(k => { const [, s] = moSplit(k), on = !!moData.cerca[k], who = moWhoHas(k), ced = who && who !== me;
-            const nOff = on ? moOfferersFor(k).length : 0;
-            return `<button class="mo-chip ${on ? 'on' : ''} ${ced ? 'ced' : ''}" ${ced ? 'disabled' : ''} onclick="moCercaToggle('${k}')" title="${ced ? 'ceduta a ' + esc(repDisplayName(who)) : ''}">${REP_SLOTS[s].label}${nOff ? `<i>${nOff}</i>` : ''}</button>`; }).join('')}</div></div>`; }).join('');
-    const myCerca = cerca.filter(k => moData.cerca[k].by === me && moOfferersFor(k).length);
-    const listMine = mine.length ? moGroupByDay(mine).map(([date, ks]) => `<div class="mo-m-row"><span class="mo-t-d">${esc(repDateObj(date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><div class="mo-t-s">${ks.map(k => { const [, s] = moSplit(k), a = moData.asg[k], got = moWhoHas(k) === me;
-            return `<span class="mo-chip mine ${got ? 'got' : ''}">${REP_SLOTS[s].label}${got || (a && a.to === me) ? ' <small>assegnata</small>' : `<button onclick="moDrop('${k}')" aria-label="Ritira"><span class="material-icons-round">close</span></button>`}</span>`; }).join('')}</div></div>`).join('') : '';
-    return `<div class="mo-box">
-        <div class="mo-head"><span class="material-icons-round">volunteer_activism</span><div><b>Mi offro</b><small>Segna quando sei libero per una reperibilità</small></div></div>
-        <div class="mo-kpi"><div><b>${offered}</b><small>fasce offerte a ${esc(MONTH_NAMES_IT[+month.slice(5) - 1] || '')}</small></div><div><b>${done}</b><small>fasce coperte per un collega</small></div></div>
-        <button class="mo-main" onclick="moPickOpen()"><span class="material-icons-round">event_available</span>Segna quando sono libero</button>
-        ${others.length ? `<h5 class="mo-h5"><span class="material-icons-round">campaign</span>Cercasi</h5>${cercaHtml}` : ''}
-        ${mine.length ? `<h5 class="mo-h5">Le mie offerte</h5>${listMine}` : ''}
-        ${turnHtml ? `<h5 class="mo-h5">Cerchi un sostituto?</h5><p class="mo-hint">Tocca le fasce della tua reperibilità che vuoi lasciare: i colleghi le vedono in “Cercasi” e il coordinatore sceglie chi le copre.</p>${turnHtml}` : ''}
-        ${myCerca.length ? `<div class="mo-hint ok">${myCerca.map(k => `<b>${esc(moSlotLabel(k))}</b>: si offre ${moOfferersFor(k).map(n => esc(repDisplayName(n))).join(', ')}`).join('<br>')}</div>` : ''}
-    </div>`;
-}
 function moGroupByDay(keys) { const g = {}; keys.forEach(k => { const [d] = moSplit(k); (g[d] = g[d] || []).push(k); }); return Object.keys(g).sort().map(d => [d, g[d].sort()]); }
-
-// ── Finestra "Segna quando sono libero" ─────────────────────────────────
-function moPickOpen() {
-    vibrate();
-    const d = myCalDriver(); if(!d) { ccToast('Scegli prima chi sei.', true); return; }
-    moPickFor = d.originalName;
-    moPick = new Set(moOffersOf(d.originalName));
-    let el = document.getElementById('mo-pick');
-    if(!el) { el = document.createElement('div'); el.id = 'mo-pick'; el.onclick = e => { if(e.target === el) moPickClose(); }; document.body.appendChild(el); }
-    moPickRender(); el.style.display = 'flex'; requestAnimationFrame(() => el.classList.add('open'));
+// le mie fasce future (quelle che copro io adesso)
+function moMySlots(me) {
+    const R = repData(), today = ymd(new Date()), out = [];
+    Object.keys(R.days).forEach(date => { if(date < today) return; (R.days[date] || []).forEach((w, s) => { const k = moKey(date, s); if(w === me && moAlive(k)) out.push(k); }); });
+    return out.sort();
 }
-function moPickClose() { const el = document.getElementById('mo-pick'); if(!el) return; el.classList.remove('open'); setTimeout(() => { if(!el.classList.contains('open')) el.style.display = 'none'; }, 250); moPick = null; }
-function moPickDays() {
-    const out = [], t = new Date(); t.setHours(0, 0, 0, 0);
-    for(let i = 0; i < MO_DAYS; i++) { const dt = new Date(t); dt.setDate(t.getDate() + i); const iso = ymd(dt); if(repRowOfDate(iso)) out.push(iso); }
-    return out;
-}
-function moPickRender() {
-    const el = document.getElementById('mo-pick'); if(!el || !moPick) return;
-    const d = drivers.find(x => x.originalName === moPickFor); if(!d) return;
-    const R = repData(), sc = el.querySelector('.mo-p-list'), top = sc ? sc.scrollTop : 0;
-    const rows = moPickDays().map(date => {
-        const info = moDayInfo(d, date), meta = info ? ccCodeMeta(info) : { short: '' }, dt = repDateObj(date);
-        const fest = repIsFestive(date), slots = [0, 1, 2, 3].map(s => { const k = moKey(date, s); return { k, s, why: moAlive(k) ? moBlock(d, date, s, R) : 'passata', on: moPick.has(k), cerca: !!moData.cerca[k] }; });
-        const free = slots.filter(x => !x.why), all = free.length && free.every(x => x.on);
-        return `<div class="mo-p-row ${fest ? 'fest' : ''}"><div class="mo-p-day"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { weekday: 'short' }))}</small>${meta.short ? `<span class="chip" style="${swatchStyle(meta.colors)}">${esc(meta.short)}</span>` : ''}</div>
-            <div class="mo-p-slots">${slots.map(x => `<button class="mo-p-s ${x.on ? 'on' : ''} ${x.why ? 'no' : ''} ${x.cerca ? 'cerca' : ''}" ${x.why ? 'disabled' : ''} onclick="moPickToggle('${x.k}')"><b>${REP_SLOTS[x.s].label}</b><small>${esc(x.why || (x.cerca ? 'cercasi' : MO_SLOT_NAMES[x.s]))}</small></button>`).join('')}
-            <button class="mo-p-all ${all ? 'on' : ''}" ${free.length ? '' : 'disabled'} onclick="moPickDay('${date}')" aria-label="Tutto il giorno"><span class="material-icons-round">${all ? 'check_circle' : 'select_all'}</span><small>tutto</small></button></div></div>`;
-    }).join('');
-    const before = new Set(moOffersOf(moPickFor)), changed = [...moPick].filter(k => !before.has(k)).length + [...before].filter(k => !moPick.has(k)).length;
-    el.innerHTML = `<div class="mo-p-box"><div class="mo-p-top"><div><b>Quando sono libero</b><small>Tocca le fasce in cui puoi fare la reperibilità</small></div><button class="btn-close-modal" onclick="moPickClose()"><span class="material-icons-round">close</span></button></div>
-        <div class="mo-p-leg"><span><i class="on"></i>mi offro</span><span><i class="cerca"></i>qualcuno cerca un sostituto</span><span><i class="no"></i>non puoi</span></div>
-        <div class="mo-p-list">${rows || '<div class="me3-empty">Nessun giorno nel calendario.</div>'}</div>
-        <div class="mo-p-foot"><span>${moPick.size} ${moPick.size === 1 ? 'fascia scelta' : 'fasce scelte'}</span><button class="mo-main" ${changed ? '' : 'disabled'} onclick="moPickSave()"><span class="material-icons-round">check</span>Salva</button></div></div>`;
-    const ns = el.querySelector('.mo-p-list'); if(ns) ns.scrollTop = top;
-}
-function moPickToggle(k) { vibrate(); if(moPick.has(k)) moPick.delete(k); else moPick.add(k); moPickRender(); }
-function moPickDay(date) {
-    vibrate();
-    const d = drivers.find(x => x.originalName === moPickFor), R = repData();
-    const free = [0, 1, 2, 3].map(s => moKey(date, s)).filter(k => { const [, s] = moSplit(k); return moAlive(k) && !moBlock(d, date, s, R); });
-    const all = free.every(k => moPick.has(k));
-    free.forEach(k => all ? moPick.delete(k) : moPick.add(k)); moPickRender();
-}
-function moPickSave() {
-    const before = new Set(moOffersOf(moPickFor));
-    const add = [...moPick].filter(k => !before.has(k)), rem = [...before].filter(k => !moPick.has(k));
-    if(moSetOffers(add, rem)) {
-        ccToast(add.length && !rem.length ? `Grazie! Ti sei offerto per ${add.length} ${add.length === 1 ? 'fascia' : 'fasce'}.` : 'Disponibilità aggiornata.');
-        moPickClose(); moAfterChange();
+// fasce che cedo io e che qualcuno ha accettato: da confermare
+function moToConfirm(me) { return moCercaKeys().filter(k => moWhoHas(k) === me && moOfferersFor(k).length); }
+// fasce cedute dai colleghi che posso prendere
+function moAvailable(d) { return moCercaKeys().filter(k => { const w = moWhoHas(k); return w !== d.originalName && moData.cerca[k].by !== d.originalName; }); }
+function moRepTabHtml(d) {
+    const me = d.originalName, R = repData(), today = new Date(); today.setHours(0, 0, 0, 0);
+    const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : 0; let repMin = 0;
+    buildDaysIndex().filter(dd => dd.monthIdx === mi).forEach(dd => (R.days[ymd(dd.date)] || []).forEach((w, s) => { if(w === me) repMin += REP_SLOTS[s].minutes; }));
+    const conf = moToConfirm(me), avail = moAvailable(d).filter(k => !moBlock(d, ...moSplit(k)) && !(moData.off[me] || {})[k]);
+    const mode = moMode || (conf.length || !avail.length ? 'cedi' : 'disp');
+    const next = moMySlots(me)[0];
+    const btn = (m, ic, l, n) => `<button class="mo-seg ${m} ${mode === m ? 'on' : ''}" onclick="moSetMode('${m}')"><span class="material-icons-round">${ic}</span>${l}${n ? `<i>${n}</i>` : ''}</button>`;
+    // conferme da dare: in cima, sempre visibili
+    const confHtml = conf.map(k => moOfferersFor(k).map(n => `<div class="mo-cf"><span><b>${esc(repDisplayName(n))}</b> prende <b class="nw">${esc(moSlotLabel(k))}</b></span><button class="mo-btn ok" onclick="moAccept('${k}','${esc(n)}')">Conferma</button></div>`).join('')).join('');
+    let list;
+    if(mode === 'cedi') {
+        const keys = moMySlots(me).filter(k => !moData.cerca[k] || !moOfferersFor(k).length);
+        const g = moGroupByDay(keys), more = g.length - 6;
+        list = keys.length ? `<p class="mo-hint">Tocca le fasce che vuoi cedere (di nuovo per annullare).</p>` + g.slice(0, moAll ? g.length : 6).map(([date, ks]) => `<div class="mo-line"><span class="mo-dl ${repIsFestive(date) ? 'fest' : ''}">${esc(moDayShort(date))}</span><div class="mo-chips">${ks.map(k => { const on = !!moData.cerca[k];
+            return `<button class="mo-c ${on ? 'on' : ''}" onclick="moCercaToggle('${k}')">${REP_SLOTS[moSplit(k)[1]].label}${on ? '<small>ceduta</small>' : ''}</button>`; }).join('')}</div></div>`).join('') + (more > 0 ? `<button class="mo-more" onclick="moAll=!moAll;meRefreshTabs()">${moAll ? 'Mostra meno' : 'Altri ' + more + ' giorni'}</button>` : '') : '<p class="mo-empty">Non hai reperibilità in calendario.</p>';
+    } else {
+        const keys = moAvailable(d);
+        list = keys.length ? keys.map(k => { const w = moWhoHas(k), why = moBlock(d, ...moSplit(k)), mine = !!(moData.off[me] || {})[k];
+            return `<div class="mo-line ${why && !mine ? 'no' : ''}"><span class="mo-dl">${esc(moDayShort(moSplit(k)[0]))}</span><span class="mo-fx"><b>${REP_SLOTS[moSplit(k)[1]].label}</b> <small>${w ? esc(repDisplayName(w)) : 'scoperta'}${mine ? ' · aspetti la conferma' : ''}</small></span>${mine ? `<button class="mo-btn ghost" onclick="moDrop('${k}')">Ritira</button>` : why ? `<span class="mo-no">${esc(why)}</span>` : `<button class="mo-btn ok" onclick="moTake('${k}')">Accetto</button>`}</div>`; }).join('') : '<p class="mo-empty">Nessun collega sta cedendo una reperibilità.</p>';
     }
+    return `<div class="mo-tab-wrap">
+        <div class="mo-kline"><b>${repHours(repMin)} h</b> a ${esc(MONTH_NAMES_IT[mi])}${next ? ` · prossima <b>${esc(moDayShort(moSplit(next)[0]))}</b>` : ''}</div>
+        <div class="mo-segs">${btn('cedi', 'output', 'Cedi', conf.length)}${btn('disp', 'volunteer_activism', 'Disponibilità', avail.length)}</div>
+        ${confHtml}
+        <div class="mo-list">${list}</div></div>`;
 }
+function moDayShort(date) { return repDateObj(date).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function moSetMode(m) { vibrate(); moMode = m; meRefreshTabs(); }
 
 // ── Area Coordinatore: "Chi si offre" ────────────────────────────────────
-CC_SECTIONS.offerte = { title: 'Chi si offre', sub: 'Fasce di reperibilità per cui si cerca qualcuno e colleghi che si sono offerti: con Assegna la fascia passa a loro.' };
+// 29/11/2026 (Mat): un solo elenco, giorno per giorno: la fascia, chi la copre ora e chi si offre.
+CC_SECTIONS.offerte = { title: 'Reperibilità cedute', sub: 'Fasce cedute dagli autisti e chi le prende. Di solito confermano loro; con Assegna decidi tu e il cambio entra subito nei turni.' };
 const moCcRenderOrig = ccRenderSection;
 ccRenderSection = function() {
     if(ccSection !== 'offerte' || !finalData.length) return moCcRenderOrig();
     renderCcOfferte(); ccUpdateNavCounts();
 };
-function moNavCount() { const el = document.getElementById('cc-count-offerte'); if(el) { const n = moCercaKeys().filter(k => moOfferersFor(k).length).length; el.textContent = n ? n : ''; } }
+function moAllOffers() {   // { chiave: [nomi] } delle offerte ancora valide, senza quelle già assegnate a chi si è offerto
+    const all = {};
+    Object.keys(moData.off).forEach(n => Object.keys(moData.off[n] || {}).forEach(k => { if(moAlive(k) && moWhoHas(k) !== n) (all[k] = all[k] || []).push(n); }));
+    return all;
+}
+function moNavCount() { const el = document.getElementById('cc-count-offerte'); if(el) { const n = moCercaKeys().length; el.textContent = n ? n : ''; } }
 (function moInstall() {
     const rb = document.querySelector('#cc-nav button[data-sec="reperibilita"]');
     if(rb && !document.querySelector('#cc-nav button[data-sec="offerte"]')) {
         const b = document.createElement('button'); b.dataset.sec = 'offerte'; b.setAttribute('onclick', "ccGo('offerte')");
-        b.innerHTML = '<span class="material-icons-round" style="font-size:20px">volunteer_activism</span><span>Chi si offre</span><span class="cc-count" id="cc-count-offerte"></span>';
+        b.innerHTML = '<span class="material-icons-round" style="font-size:20px">volunteer_activism</span><span>Reperibilità cedute</span><span class="cc-count" id="cc-count-offerte"></span>';
         rb.insertAdjacentElement('afterend', b);
     }
     const t = setInterval(() => { if(typeof fbReady !== 'undefined' && fbReady && !SERVER_MODE) { clearInterval(t); listenOfferte(); } }, 1500);
     setTimeout(() => clearInterval(t), 120000);
 })();
-function moCcPeople(k, R) {
-    const [date, s] = moSplit(k), who = moWhoHas(k);
-    return moOfferersFor(k).map(n => { const d = drivers.find(x => x.originalName === n); const why = d ? moBlock(d, date, s, R).replace(/^sei /, 'è ') : '';
-        return `<span class="mo-cc-p ${n === who ? 'got' : ''}"><b>${esc(repDisplayName(n))}</b>${n === who ? '<small>assegnata</small>' : why ? `<small class="no">${esc(why)}</small><button class="cc-btn sm" onclick="moAssign('${k}','${esc(n)}')">Assegna</button>` : `<button class="cc-btn sm primary" onclick="moAssign('${k}','${esc(n)}')">Assegna</button>`}</span>`; }).join('') || '<span class="cc-note">Ancora nessuno si è offerto.</span>';
-}
 function renderCcOfferte() {
-    const main = document.getElementById('cc-main'), R = repData();
-    const cerca = moCercaKeys(), all = {};
-    Object.keys(moData.off).forEach(n => Object.keys(moData.off[n] || {}).filter(moAlive).forEach(k => { (all[k] = all[k] || []).push(n); }));
-    const freeKeys = Object.keys(all).filter(k => !moData.cerca[k]).sort();
-    const cRows = cerca.map(k => { const c = moData.cerca[k], tit = moTitOf(k);
-        return `<div class="mo-cc-row"><div class="mo-cc-k"><b>${esc(moSlotLabel(k, true))}</b><small>${tit ? 'titolare ' + esc(repDisplayName(tit)) : 'nessun titolare'} · ${c.by === 'COORD' ? 'chiesta dal coordinatore' : 'chiesta da ' + esc(moName(c.by))}</small></div>
-            <div class="mo-cc-ps">${moCcPeople(k, R)}</div><button class="cc-btn sm ghost" onclick="moCcCercaDel('${k}')" title="Togli dalla lista">Togli</button></div>`; }).join('');
-    const fRows = moGroupByDay(freeKeys).map(([date, ks]) => `<div class="mo-cc-day"><h4>${esc(repDateLabel(date, true))}</h4>${ks.map(k => { const [, s] = moSplit(k);
-        return `<div class="mo-cc-row"><div class="mo-cc-k"><b>${REP_SLOTS[s].long}</b><small>ora: ${esc(repDisplayName(moWhoHas(k)) || 'nessuno')}</small></div><div class="mo-cc-ps">${moCcPeople(k, R)}</div></div>`; }).join('')}</div>`).join('');
-    const days = moPickDays();
-    main.innerHTML = `
-        <div class="cc-panel"><div class="cc-panel-head"><h3>Cercasi</h3><span class="cc-hint">${cerca.length} ${cerca.length === 1 ? 'fascia' : 'fasce'}</span></div><div class="cc-panel-body">
-            ${cRows || '<p class="cc-note">Nessuna fascia da coprire. I titolari le segnano dalla loro Mia pagina, oppure aggiungila tu qui sotto.</p>'}
-            <div class="mo-cc-add"><select class="cc-input" id="mo-cc-d">${days.map(x => `<option value="${x}">${esc(repDateLabel(x, true))}</option>`).join('')}</select>
-                <select class="cc-input" id="mo-cc-s">${REP_SLOTS.map((x, i) => `<option value="${i}">${x.long}</option>`).join('')}</select>
-                <button class="cc-btn" onclick="moCcCercaAdd()"><span class="material-icons-round" style="font-size:18px">campaign</span>Cerca qualcuno</button></div>
-        </div></div>
-        <div class="cc-panel"><div class="cc-panel-head"><h3>Disponibili nei prossimi giorni</h3><span class="cc-hint">offerte libere</span></div><div class="cc-panel-body">
-            ${fRows || '<p class="cc-note">Nessuno si è offerto per altre fasce.</p>'}
-            <p class="cc-note" style="margin-top:12px">Assegna = la fascia passa al collega come una cessione: la trovi nel calendario e nello Storico dei cambi, dove puoi anche annullarla. Le offerte scadono da sole a fascia passata.</p>
-        </div></div>`;
+    const main = document.getElementById('cc-main'), R = repData(), all = moAllOffers();
+    const keys = moCercaKeys();
+    const rows = moGroupByDay(keys).map(([date, ks]) => `<div class="mo-cc-day"><h4>${esc(repDateLabel(date, true))}</h4>${ks.map(k => { const s = moSplit(k)[1], who = moWhoHas(k);
+        const ppl = (all[k] || []).map(n => { const d = drivers.find(x => x.originalName === n), why = d ? moBlock(d, date, s, R).replace(/^sei /, 'è ') : '';
+            return `<span class="mo-cc-p"><b>${esc(repDisplayName(n))}</b>${why ? `<small class="no" title="${esc(why)}">⚠ ${esc(why)}</small>` : ''}<button class="cc-btn sm ${why ? '' : 'primary'}" onclick="moAssign('${k}','${esc(n)}')">Assegna</button></span>`; }).join('') || '<span class="cc-note">nessuno l’ha ancora presa</span>';
+        return `<div class="mo-cc-row"><div class="mo-cc-k"><b>${REP_SLOTS[s].long}</b><small>la cede ${esc(repDisplayName(who) || 'nessuno')}</small></div><div class="mo-cc-ps">${ppl}</div></div>`; }).join('')}</div>`).join('');
+    main.innerHTML = `<div class="cc-panel"><div class="cc-panel-body">
+        ${rows || '<div class="cc-empty"><span class="material-icons-round">volunteer_activism</span>Nessuna reperibilità ceduta in questo momento.</div>'}
+        <p class="cc-note" style="margin-top:14px">Quando un collega prende una fascia, chi la cede conferma dalla sua Mia pagina e il cambio entra da solo nei turni (ti arriva la notifica). Ogni cambio è nello Storico dei cambi, dove si può annullare.</p>
+    </div></div>`;
 }
-function moCcCercaAdd() {
-    const date = document.getElementById('mo-cc-d').value, s = +document.getElementById('mo-cc-s').value, k = moKey(date, s);
-    if(!moAlive(k)) { ccToast('Quella fascia è già passata.', true); return; }
-    if(moData.cerca[k]) { ccToast('La fascia è già nella lista.'); return; }
-    moData.cerca[k] = { by: 'COORD', at: new Date().toISOString() };
-    if(moWrite({ cerca: { [k]: moData.cerca[k] } })) { ccToast('Aggiunta: gli autisti la vedono in “Cercasi”.'); renderCcOfferte(); }
-}
-async function moCcCercaDel(k) {
-    if(!(await ccConfirm('Togliere la fascia dalla lista?', moSlotLabel(k, true) + ': nessuno la vedrà più in “Cercasi”. Le offerte restano.', 'Togli'))) return;
-    delete moData.cerca[k]; moWrite({ cerca: { [k]: firebase.firestore.FieldValue.delete() } }); renderCcOfferte(); moNavCount();
-}
-async function moAssign(k, orig) {
+// Il reperibile accetta chi si offre per una sua fascia
+function moAccept(k, orig) { vibrate(); const me = moMe(); if(!me || moWhoHas(k) !== me) { ccToast('Questa fascia non è più tua.', true); return; } moAssign(k, orig, me); }
+// Assegna (coordinatore) o Accetta (reperibile): la fascia passa a "orig" come una cessione
+async function moAssign(k, orig, by) {
+    by = by || 'COORD';
     const [date, s] = moSplit(k), R = repData(), tit = repTitolareOfSlot(R, date, s), who = moWhoHas(k);
     if(typeof isViewingArchive === 'function' && isViewingArchive()) { ccToast('Anno archiviato: sola lettura.', true); return; }
     if(!fbReady) { ccToast('Firebase non disponibile.', true); return; }
-    if(typeof repCessioniEdits !== 'undefined' && repHas(repCessioniEdits, k)) { ccToast('Su questa fascia hai una modifica non salvata in Modifica turni: salvala o annullala prima.', true); return; }
-    const txt = `${repDisplayName(orig)} coprirà ${REP_SLOTS[s].long} di ${repDateLabel(date, true)}` + (who && who !== orig ? ` al posto di ${repDisplayName(who)}.` : '.');
-    if(!(await ccConfirm('Assegnare la fascia?', txt, 'Assegna'))) return;
+    if(typeof repCessioniEdits !== 'undefined' && repHas(repCessioniEdits, k)) { ccToast('Su questa fascia c’è una modifica non salvata in Modifica turni: salvala o annullala prima.', true); return; }
+    const txt = `${repDisplayName(orig)} coprirà ${REP_SLOTS[s].long} di ${repDateLabel(date, true)}` + (who && who !== orig ? ` al posto di ${by === who ? 'te' : repDisplayName(who)}.` : '.') + ' Il cambio compare subito nel calendario.';
+    if(!(await ccConfirm(by === 'COORD' ? 'Assegnare la fascia?' : 'Confermi il cambio?', txt, by === 'COORD' ? 'Assegna' : 'Conferma'))) return;
     const now = new Date().toISOString(), del = firebase.firestore.FieldValue.delete(), batch = db.batch();
     const prev = R.ces[k] ? repToOrig(R.ces[k].newDriver) : '';
     const ces = orig === tit ? del : { date, slotIndex: s, timeSlot: REP_SLOTS[s].long.replace('–', '-'), originalDriver: repDisplayName(tit) || null, newDriver: repDisplayName(orig), requestId: 'mi-offro', updatedAt: now };
     batch.set(repDocRef(), { cessioni: { [k]: ces }, updatedAt: now }, { merge: true });
     const offDel = {}; Object.keys(moData.off).forEach(n => { if((moData.off[n] || {})[k]) offDel[n] = { [k]: del }; });
     if(offDel[orig]) offDel[orig][k] = now;   // l'offerta di chi la riceve resta, segnata come assegnata
-    batch.set(moRef(), { asg: { [k]: { to: orig, by: 'COORD', at: now } }, cerca: { [k]: del }, off: offDel }, { merge: true });
-    addLogWrite(batch, [{ k: 'repc', key: k, prev: prev || null, next: orig === tit ? null : orig }], 'Mi offro');
-    vibrate(); ccToast('Assegnazione in corso…');
+    const asg = { to: orig, from: who || '', by, at: now };
+    batch.set(moRef(), { asg: { [k]: asg }, cerca: { [k]: del }, off: offDel }, { merge: true });
+    addLogWrite(batch, [{ k: 'repc', key: k, prev: prev || null, next: orig === tit ? null : orig }], 'Mi offro' + (by === 'COORD' ? '' : ' (accettata da ' + repDisplayName(by) + ')'));
+    vibrate(); ccToast('Un attimo…');
     const res = await commitWithConfirm(batch);
     if(res && res.error) { ccToast('Non riuscito (' + (res.error.code || 'errore') + '): riprova.', true); return; }
     // copia locale subito (poi arriva la conferma dall'ascolto)
     if(orig === tit) delete repCessioniSaved[k]; else repCessioniSaved[k] = { newDriver: ces.newDriver, originalDriver: ces.originalDriver, requestId: 'mi-offro', id: k };
-    repInvalidate(); moData.asg[k] = { to: orig, by: 'COORD', at: now }; delete moData.cerca[k];
+    repInvalidate(); moData.asg[k] = asg; delete moData.cerca[k];
     Object.keys(offDel).forEach(n => { if(n !== orig && moData.off[n]) delete moData.off[n][k]; });
-    repAfterRemoteChange(); renderCcOfferte(); moNavCount();
-    ccToast(`Fatto: ${repDisplayName(orig)} copre ${REP_SLOTS[s].label} di ${repDateLabel(date)}.`);
+    repAfterRemoteChange(); moAfterChange(); if(ccSection === 'offerte') renderCcOfferte(); moNavCount();
+    ccToast(`Fatto: ${repDisplayName(orig)} copre ${REP_SLOTS[s].label} di ${repDateLabel(date)}. Gli arriva la notifica.`);
 }
+
+// ── Notifiche sul telefono (anche ad app chiusa) ─────────────────────────
+// Il motore su GitHub (ogni 15 minuti) chiama serverExport(): qui si aggiungono i messaggi di
+// "Mi offro". Ogni messaggio ha una chiave, così parte una volta sola; quelli dello stesso tipo
+// per la stessa persona arrivano insieme in una notifica.
+//   • qualcuno si offre → a chi copre ora quella fascia (e al coordinatore se era cercata)
+//   • qualcuno cerca un sostituto → a tutti quelli che sono liberi in quella fascia
+//   • fascia assegnata/accettata → a chi la riceve e a chi la lascia
+function moServerMsgs() {
+    const out = [], url = appBaseUrl() + '?mi=offro', recent = Date.now() - 3 * 864e5;
+    const fresh = at => at && Date.parse(at) > recent, name = repDisplayName;
+    // un collega accetta una fascia ceduta → a chi la cede, che deve confermare
+    Object.keys(moData.off).forEach(n => Object.keys(moData.off[n] || {}).forEach(k => {
+        const at = moData.off[n][k]; if(!moAlive(k) || !fresh(at) || !moData.cerca[k]) return;
+        const who = moWhoHas(k); if(!who || who === n) return;
+        out.push({ key: 'mo-o|' + k + '|' + n, at, to: [who], group: 'mo-o', title: 'Un collega prende la tua reperibilità', line: `${name(n)}: ${moSlotLabel(k)}. Apri l’app e conferma.`, url, tag: 'mi-offro' });
+    }));
+    // una fascia ceduta → a tutti quelli liberi in quella fascia
+    moCercaKeys().forEach(k => { const c = moData.cerca[k]; if(!c || !fresh(c.at)) return;
+        const [date, s] = moSplit(k), who = moWhoHas(k);
+        const to = drivers.filter(d => !d.hidden && !d.test && d.originalName !== who && d.originalName !== c.by && !moBlock(d, date, s)).map(d => d.originalName);
+        if(to.length) out.push({ key: 'mo-c|' + k + '|' + c.at, at: c.at, to, group: 'mo-c', title: 'Reperibilità ceduta', line: `${moSlotLabel(k)}${who ? ': la cede ' + name(who) : ''}`, url, tag: 'mi-offro-cerca' }); });
+    // cambio confermato (inserito nei turni) → a chi la prende, al coordinatore e, se l'ha deciso il coordinatore, a chi la lascia
+    Object.keys(moData.asg).forEach(k => { const a = moData.asg[k]; if(!a || !moAlive(k) || !fresh(a.at)) return;
+        out.push({ key: 'mo-a|' + k + '|' + a.at, at: a.at, to: [a.to], group: 'mo-a', title: 'Reperibilità confermata: è tua', line: `${moSlotLabel(k)} (${a.by === 'COORD' ? 'dal coordinatore' : 'confermata da ' + name(a.by)}). È già nei turni.`, url, tag: 'mi-offro-a' });
+        if(a.by !== 'COORD') out.push({ key: 'mo-ac|' + k + '|' + a.at, at: a.at, to: ['*coord*'], exclude: [a.to, a.by], group: 'mo-ac', title: 'Cambio di reperibilità inserito', line: `${moSlotLabel(k)}: ${name(a.from || a.by)} → ${name(a.to)}`, url, tag: 'mi-offro-ac' });
+        else if(a.from && a.from !== a.to) out.push({ key: 'mo-f|' + k + '|' + a.at, at: a.at, to: [a.from], group: 'mo-f', title: 'Fascia passata a un collega', line: `${moSlotLabel(k)}: la copre ${name(a.to)} (dal coordinatore)`, url, tag: 'mi-offro-f' }); });
+    return out;
+}
+const moSrvOrig = serverExport;
+serverExport = async function() {
+    const X = await moSrvOrig();
+    try { const doc = await moRef().get(); const x = doc.exists ? (doc.data() || {}) : {}, obj = v => (v && typeof v === 'object') ? v : {};
+        moData = { off: obj(x.off), cerca: obj(x.cerca), asg: obj(x.asg), cnt: obj(x.cnt) }; X.moMsgs = moServerMsgs(); }
+    catch(e) { console.error('Mi offro (motore):', e); X.moMsgs = []; }
+    return X;
+};
+
+// Tocco sulla notifica: si apre la Mia pagina sulla scheda Reperibilità (?mi=offro o messaggio dal service worker)
+function moOpenFromPush() { const go = () => { if(!finalData.length || !myCalDriver()) return setTimeout(go, 800); moMode = null; meTab = 'rep'; openMyPage(); }; go(); }
+(function moPushOpen() {
+    try { if(new URLSearchParams(location.search).get('mi') && !SERVER_MODE) moOpenFromPush(); } catch(e) {}
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', e => { if(e.data && e.data.type === 'open-mi') moOpenFromPush(); }); } catch(e) {}
+})();
