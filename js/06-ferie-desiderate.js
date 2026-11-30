@@ -31,7 +31,11 @@
     function desMe() { return desIsPS() ? desDriverOf(desPSOperator()) : prefMe(); }
     function desMyName() { return userIdentity && userIdentity !== 'Ospite' ? userIdentity : null; }
     // PC Pronto Soccorso: all'apertura chiede "Opero a nome di?" e scrive nella colonna di quella persona
-    function desIsPS() { return userIdentity === PS_NAME; }
+    // Anche la CENTRALE (e il coordinatore senza colonna sua) opera così: sceglie il collega e scrive
+    // nella sua colonna, anche se quel collega ha già il suo nome "in uso" su un altro telefono.
+    function desIsCentrale() { return userIdentity === 'CENTRALE' || (typeof isCoordinator !== 'undefined' && isCoordinator && userIdentity !== PS_NAME && !prefMe()); }
+    function desIsPS() { return userIdentity === PS_NAME || desIsCentrale(); }
+    function desPSTag(long) { return desIsCentrale() ? (userIdentity === 'CENTRALE' ? 'CENTRALE' : 'COORDINATORE') : long ? 'PC PRONTO SOCCORSO' : 'PC PS'; }
     function desAll() { return desAdmin; }
     function desDKey(d) { return desKeyName(d.originalName || d.name); }
     function desDaysOf(d) { return (d && desData[desDKey(d)]) || {}; }
@@ -286,7 +290,7 @@
         const res = who ? desResolve(desDaysOf(who), y) : {}, notes = who ? desNotesOf(who) : {};
         const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0 };
         const MN = Object.keys(MONTH_MAP), WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
-        let html = `<div class="yg-who">Calendario di <select onchange="desYgWho = +this.value; desRenderYearGrid()">${cols.map(d => `<option value="${d.idx}"${d === who ? ' selected' : ''}>${esc(d.name)}${d === me ? ' (tu)' : ''}</option>`).join('')}</select>${mine ? (desAdmin && who !== me ? '<span class="des-adm-tag">ADMIN</span>' : desIsPS() ? '<span class="des-ps-tag">PC PS</span>' : '') : '<span>solo da vedere</span>'}</div>`;
+        let html = `<div class="yg-who">Calendario di <select onchange="desYgWho = +this.value; desRenderYearGrid()">${cols.map(d => `<option value="${d.idx}"${d === who ? ' selected' : ''}>${esc(d.name)}${d === me ? ' (tu)' : ''}</option>`).join('')}</select>${mine ? (desAdmin && who !== me ? '<span class="des-adm-tag">ADMIN</span>' : desIsPS() ? '<span class="des-ps-tag">' + desPSTag() + '</span>' : '') : '<span>solo da vedere</span>'}</div>`;
         html += `<div class="yg-legend"><span><i style="background:var(--bg-cong)"></i>Ferie ${c.f}</span><span><i style="background:var(--bg-perm)"></i>Permessi ${c.p}</span><span><i style="background:var(--c-R)"></i>Riposo al 5° giorno ${c.auto}</span>${mine ? '<span>Tocca un giorno: usa lo strumento della ruota</span>' : ''}</div>`;
         for(let m = 0; m < 12; m++) {
             const first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
@@ -314,7 +318,7 @@
         if(desAdmin && !me) { el.innerHTML = `<span class="des-pill"><b class="des-adm-tag">ADMIN</b> tocca o trascina nelle colonne di tutti</span>`; return; }
         if(desIsPS() && !me) {
             const op = desPSOperator(), save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Senza rete'] }[desSaveState] || ['cloud_done', 'Salvato'];
-            el.innerHTML = `<span class="des-pill"><b class="des-ps-tag">PC PRONTO SOCCORSO</b> scegli a nome di chi operi</span>`
+            el.innerHTML = `<span class="des-pill"><b class="des-ps-tag">${desPSTag(true)}</b> scegli a nome di chi operi</span>`
                 + `<span class="des-who"><button onclick="desPSPick()">Opero a nome di…</button> · <button onclick="desLogOpen()">Storico</button></span>`
                 + `<span class="des-save${desSaveState === 'err' || desSaveState === 'offline' ? ' err' : ''}" title="${save[1]}"><span class="material-icons-round">${save[0]}</span><span class="des-save-t">${save[1]}</span></span>`;
             return;
@@ -322,7 +326,7 @@
         if(!me) { el.innerHTML = `<span>Per scrivere le tue ferie desiderate scegli chi sei.</span><span class="des-who"><button onclick="requestChangeIdentityDirect()">Scegli chi sei</button></span>`; return; }
         const c = desCount(desDaysOf(me), desYear), al = desAllow(me);
         const save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Solo su questo telefono'] }[desSaveState] || ['cloud_done', 'Salvato'];
-        el.innerHTML = (desIsPS() ? `<span class="des-pill"><b class="des-ps-tag">PC PS</b> a nome di <b>${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span>` : '')
+        el.innerHTML = (desIsPS() ? `<span class="des-pill"><b class="des-ps-tag">${desPSTag()}</b> a nome di <b>${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span>` : '')
             + `<span class="des-pill${c.f > al.co ? ' over' : ''}"><i style="background:var(--bg-cong)"></i>Ferie <b>${c.f}</b>/${al.co}</span>`
             + `<span class="des-pill${c.p > al.sp ? ' over' : ''}"><i style="background:var(--bg-perm)"></i>Permessi <b>${c.p}</b>/${al.sp}</span>`
             + (c.auto ? `<span class="des-pill"><i style="background:var(--c-R)"></i>Riposi al 5° giorno <b>${c.auto}</b></span>` : '')
@@ -551,7 +555,7 @@
                 const payload = { ns: DATA_NS, year: y, name, days, byUid: fbAuth.currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
                 if(Object.keys(notes).length) payload.notes = notes;
                 if(Object.keys(ok).length) payload.ok = ok;
-                if(!mine) payload.adminBy = desIsPS() ? (PS_NAME + ' · ' + (desPSLastOp[k] || desPSOp || '?')).slice(0, 60) : (myName || 'admin');
+                if(!mine) payload.adminBy = desIsPS() ? ((desIsCentrale() ? userIdentity : PS_NAME) + ' · ' + (desPSLastOp[k] || desPSOp || '?')).slice(0, 60) : (myName || 'admin');
                 const ref = db.collection(DES_COLL).doc(desDocId(name, y));
                 // lo storico si scrive insieme ai giorni: dal PC Pronto Soccorso o vanno tutti e due o nessuno
                 const batch = db.batch(); batch.set(ref, payload);
@@ -586,12 +590,14 @@
         desPSPending = fn || null; desPSPick(d);
         return true;
     }
-    function desPSSubHtml() { const op = desPSOperator(); return `<b class="des-ps-tag">PC PS</b> ${op ? 'a nome di <b>' + esc(op) + '</b>' : 'nessuno scelto'} · <button onclick="desPSPick()">${op ? 'cambia' : 'scegli'}</button>`; }
+    function desPSSubHtml() { const op = desPSOperator(); return `<b class="des-ps-tag">${desPSTag()}</b> ${op ? 'a nome di <b>' + esc(op) + '</b>' : 'nessuno scelto'} · <button onclick="desPSPick()">${op ? 'cambia' : 'scegli'}</button>`; }
     function desPSPick(d) {
         const m = document.getElementById('des-op'); if(m.classList.contains('open')) return;
         document.getElementById('des-wheel').classList.add('collapsed');
         const cur = desPSOperator(), sel = cur || (d ? d.name : '');
         const names = drivers.filter(x => !x.hidden).map(x => x.name);
+        const sub = document.getElementById('dop-sub');
+        if(sub) sub.textContent = (desIsCentrale() ? (userIdentity === 'CENTRALE' ? 'Centrale' : 'Coordinatore') + ': scrivi le ferie di questo collega, anche se ha già il suo nome in uso sul telefono.' : 'PC Pronto Soccorso: scrivi nella colonna di questa persona.') + ' Il nome resta nello storico con data e ora';
         document.getElementById('dop-list').innerHTML = names.map(n => `<button class="${n === sel ? 'on' : ''}" onclick="desPSChoose(this.dataset.n)" data-n="${esc(n)}">${esc(n)}</button>`).join('');
         m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
     }
