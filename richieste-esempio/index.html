@@ -300,7 +300,7 @@
         .pad-riposo .material-icons-round { background: linear-gradient(135deg, #14b8a6, #0f766e); }
         .pad-ferie .material-icons-round { background: linear-gradient(135deg, #fb923c, #ea580c); }
         .pad-altro .material-icons-round { background: #e2e8f0; color: #334155; }
-        .pad-altro { background: #f8fafc; box-shadow: none; border: 1px dashed #cbd5e1; grid-column: span 2; min-height: 44px; justify-content: center; }
+        .pad-altro { background: #f8fafc; box-shadow: none; border: 1px dashed #cbd5e1; min-height: 44px; justify-content: center; }
         .pad-altro .material-icons-round { width: 28px; height: 28px; font-size: 18px; }
 
         /* Lista */
@@ -390,7 +390,6 @@
     <section class="quick" id="quickPads">
         <button type="button" class="pad pad-rep" data-type="copertura_reperibilita"><span class="material-icons-round">shield</span><b>Cessione reperibilità</b></button>
         <button type="button" class="pad pad-turno" data-type="cambio_turno"><span class="material-icons-round">swap_horiz</span><b>Cambio turno</b></button>
-        <button type="button" class="pad pad-riposo" data-type="cambio_riposo"><span class="material-icons-round">event_repeat</span><b>Cambio riposo</b></button>
         <button type="button" class="pad pad-ferie" data-type="ferie"><span class="material-icons-round">beach_access</span><b>Congedo ordinario</b></button>
         <button type="button" class="pad pad-altro" data-type=""><span class="material-icons-round">more_horiz</span><b>Altre richieste</b></button>
     </section>
@@ -455,12 +454,12 @@
                    4. Clicca su <strong>INVIA RICHIESTA</strong>.</p>
             </details>
             <details>
-                <summary>Cambio riposo (scambiare i giorni di riposo)</summary>
-                <p>Se tu riposi un giorno e un collega riposa un altro giorno, potete scambiarvi i riposi.<br>
-                   1. Tocca <strong>+</strong> e scegli <strong>Cambio riposo</strong>.<br>
-                   2. Scegli il collega, poi il <strong>tuo giorno di riposo</strong> e quello <strong>del collega</strong> (l'elenco mostra solo i riposi che risultano nei turni).<br>
-                   3. Nel tuo giorno di riposo lavori tu, con il turno del collega, e lui riposa. Nel suo giorno di riposo riposi tu e lui fa il tuo turno.<br>
-                   Il portale controlla che i giorni corrispondano ai turni. Mettetevi d'accordo prima di inviare.</p>
+                <summary>Cambio riposo (dentro Cambio turno)</summary>
+                <p>Il riposo si scambia come un turno.<br>
+                   1. Tocca <strong>Cambio turno</strong>, scegli il giorno e il collega.<br>
+                   2. Fra i turni scegli <strong>Riposo</strong> per chi quel giorno riposa (tu o il collega) e il turno dell'altro.<br>
+                   3. Se il riposo viene restituito in un altro giorno, sceglilo in <strong>Restituzione del riposo</strong>: l'elenco mostra solo i giorni adatti secondo i turni. Si può anche lasciare vuoto.<br>
+                   Il portale controlla che i turni corrispondano. Mettetevi d'accordo prima di inviare.</p>
             </details>
             <details>
                 <summary>Trovare le tue richieste</summary>
@@ -519,7 +518,6 @@
                         <!-- ⚠️ I value corrispondono ESATTAMENTE alle chiavi in LABELS/ICONS/COLORS -->
                         <optgroup label="🔄 CAMBI E COPERTURE" data-tab="Cambi">
                             <option value="cambio_turno">Cambio Turno</option>
-                            <option value="cambio_riposo">Cambio Riposo (scambio dei giorni di riposo)</option>
                             <option value="copertura_reperibilita">Cessione reperibilità</option>
                         </optgroup>
 
@@ -616,6 +614,7 @@
                                 <option value="M">Mattina</option>
                                 <option value="P">Pomeriggio</option>
                                 <option value="N">Notte</option>
+                                <option value="R">Riposo</option>
                             </select>
                         </div>
                         <div style="flex:1;">
@@ -625,30 +624,24 @@
                                 <option value="M">Mattina</option>
                                 <option value="P">Pomeriggio</option>
                                 <option value="N">Notte</option>
+                                <option value="R">Riposo</option>
                             </select>
                         </div>
                     </div>
                     <div style="color:#64748b; font-size:0.72rem; font-weight:500; margin-top:8px;">
-                        Indica il turno di ciascuno prima dello scambio: verrà controllato che corrisponda davvero al programma turni, altrimenti la richiesta non verrà accettata.
+                        Indica il turno di ciascuno prima dello scambio (anche <b>Riposo</b>, per scambiare un riposo): verrà controllato che corrisponda davvero al programma turni, altrimenti la richiesta non verrà accettata.
                     </div>
                 </div>
 
-                <!-- Cambio riposo: io lavoro nel mio giorno di riposo al posto del collega, lui
-                     riposa quel giorno; poi io riposo nel suo giorno di riposo e lui lavora al
-                     posto mio. I giorni si scelgono fra i riposi che risultano nel programma turni. -->
+                <!-- Cambio turno con un Riposo: chi riposava lavora al posto dell'altro, che riposa.
+                     Facoltativo: il giorno in cui il riposo viene restituito (lo scambio al contrario),
+                     scelto fra i riposi che risultano nel programma turni. -->
                 <div class="form-group riposo-box" id="riposo-group" style="display:none;">
-                    <div class="form-group" style="margin-bottom:10px;">
-                        <label id="labelMyRest">Il tuo giorno di riposo (in cui andrai a lavorare)</label>
-                        <select id="reqMyRestSel" class="form-control"><option value="">Seleziona prima l'operatore...</option></select>
-                        <input type="date" id="reqMyRestDate" class="form-control" style="display:none;">
-                    </div>
-                    <div class="form-group" style="margin-bottom:0;">
-                        <label id="labelOtherRest">Giorno di riposo del collega (in cui riposerai tu)</label>
-                        <select id="reqOtherRestSel" class="form-control"><option value="">Seleziona prima il collega...</option></select>
-                        <input type="date" id="reqOtherRestDate" class="form-control" style="display:none;">
-                    </div>
+                    <label id="labelReturnRest">Restituzione del riposo (facoltativa)</label>
+                    <select id="reqReturnSel" class="form-control"><option value="">Nessuna restituzione</option></select>
+                    <input type="date" id="reqReturnDate" class="form-control" style="display:none;">
                     <div class="riposo-preview" id="riposoPreview"></div>
-                    <div class="riposo-hint">Vale tra diurnisti o tra turnisti. Nel tuo giorno di riposo lavori tu al posto del collega (con il suo turno) e lui riposa; nel suo giorno di riposo riposi tu e lui lavora al posto tuo. Il collega deve essere d'accordo prima dell'invio.</div>
+                    <div class="riposo-hint">Se il riposo viene restituito in un altro giorno, sceglilo qui: quel giorno lo scambio si fa al contrario, nella stessa richiesta. Vale tra diurnisti o tra turnisti.</div>
                 </div>
 
                 <!-- Avviso approvazione -->
@@ -1108,70 +1101,87 @@
             });
             sel.value = keepValue && list.some(d => d.iso === keepValue) ? keepValue : "";
         }
-        // Valori scelti (dal menu con i riposi, oppure dal calendario se il file turni non si legge).
-        function getRiposoValues() {
-            const mySel = document.getElementById('reqMyRestSel'), otSel = document.getElementById('reqOtherRestSel');
-            const my = mySel.style.display !== 'none' ? mySel.value : document.getElementById('reqMyRestDate').value;
-            const other = otSel.style.display !== 'none' ? otSel.value : document.getElementById('reqOtherRestDate').value;
-            return { my, other };
-        }
-        let riposoPrefill = null; // { my, other } in modifica
-        async function populateRiposoSelects() {
+        // Cambio turno con un Riposo. Il giorno X uno dei due riposa e l'altro lavora: si
+        // scambiano la casella. Se c'è la restituzione (giorno Y), quel giorno chi lavorava il
+        // giorno X riposa e l'altro lavora al posto suo: altra casella scambiata.
+        function riposoRoles() {
             const me = document.getElementById('reqName').value || currentUser;
             const other = document.getElementById('reqNameSwap').value;
-            const mySel = document.getElementById('reqMyRestSel'), otSel = document.getElementById('reqOtherRestSel');
-            const myDate = document.getElementById('reqMyRestDate'), otDate = document.getElementById('reqOtherRestDate');
-            const cur = getRiposoValues();
-            const keepMy = (riposoPrefill && riposoPrefill.my) || cur.my;
-            const keepOther = (riposoPrefill && riposoPrefill.other) || cur.other;
-            document.getElementById('labelMyRest').textContent = (me && me !== 'Centrale 118' ? 'Giorno di riposo di ' + me : 'Il tuo giorno di riposo') + ' (in cui lavorerà)';
-            document.getElementById('labelOtherRest').textContent = other ? ('Giorno di riposo di ' + other + ' (in cui riposerà ' + (me && me !== 'Centrale 118' ? me : 'tu') + ')') : 'Giorno di riposo del collega';
-            mySel.innerHTML = '<option value="">Caricamento turni...</option>';
+            const my = document.getElementById('reqMyShift').value, ot = document.getElementById('reqOtherShift').value;
+            const isR = my === 'R' || ot === 'R';
+            // rester = chi riposava il giorno X (lavorerà), worker = chi lavorava (riposerà)
+            return { me, other, my, ot, isR, both: my === 'R' && ot === 'R',
+                     rester: my === 'R' ? me : other, worker: my === 'R' ? other : me };
+        }
+        function getReturnValue() {
+            const sel = document.getElementById('reqReturnSel');
+            return sel.style.display !== 'none' ? sel.value : document.getElementById('reqReturnDate').value;
+        }
+        let riposoPrefill = null; // data della restituzione in modifica
+        function updateRiposoVisibility() {
+            const t = document.getElementById('reqType').value;
+            const ro = riposoRoles();
+            const show = t === 'cambio_turno' && ro.isR && !ro.both;
+            const box = document.getElementById('riposo-group');
+            const was = box.style.display === 'block';
+            box.style.display = show ? 'block' : 'none';
+            if (show) populateRiposoSelects(); else if (was) { document.getElementById('reqReturnSel').value = ''; document.getElementById('reqReturnDate').value = ''; }
+        }
+        async function populateRiposoSelects() {
+            const ro = riposoRoles();
+            const sel = document.getElementById('reqReturnSel'), inp = document.getElementById('reqReturnDate');
+            const keep = riposoPrefill || getReturnValue();
+            const valid = ro.me && ro.me !== 'Centrale 118' && ro.other;
+            document.getElementById('labelReturnRest').textContent = valid
+                ? `Restituzione del riposo (facoltativa): giorno in cui riposa ${ro.worker} e lavora ${ro.rester}` : 'Restituzione del riposo (facoltativa)';
+            sel.innerHTML = '<option value="">Caricamento turni...</option>';
             await loadReperibilitaData();
             if (!repDataLoaded) {
-                // File turni non raggiungibile: si scelgono le date a mano dal calendario.
-                mySel.style.display = 'none'; otSel.style.display = 'none';
-                myDate.style.display = 'block'; otDate.style.display = 'block';
-                if (keepMy) myDate.value = keepMy;
-                if (keepOther) otDate.value = keepOther;
+                sel.style.display = 'none'; inp.style.display = 'block';
+                if (keep) inp.value = keep;
             } else {
-                mySel.style.display = 'block'; otSel.style.display = 'block';
-                myDate.style.display = 'none'; otDate.style.display = 'none';
-                if (!me || me === 'Centrale 118') mySel.innerHTML = '<option value="">Seleziona prima l\'operatore...</option>';
-                else fillRestSelect(mySel, getRestDates(me), keepMy, 'Scegli il giorno...');
-                if (!other) otSel.innerHTML = '<option value="">Seleziona prima il collega...</option>';
-                else fillRestSelect(otSel, getRestDates(other), keepOther, 'Scegli il giorno...');
+                sel.style.display = 'block'; inp.style.display = 'none';
+                const x = document.getElementById('reqDateFrom').value;
+                const list = valid ? getRestDates(ro.worker).filter(d => d.iso !== x && isWorkCode(shiftOn(ro.rester, d.iso).code)) : [];
+                fillRestSelect(sel, list, keep, 'Nessuna restituzione');
+                if (!list.length && !keep) sel.options[0].textContent = valid ? 'Nessuna restituzione (nessun giorno adatto nei turni)' : 'Nessuna restituzione';
             }
             riposoPrefill = null;
             updateRiposoPreview();
         }
-        // Spiega in parole cosa succede nei due giorni, prima dell'invio.
-        function riposoPlanHtml(me, other, x, y) {
-            const shOtherX = shiftOn(other, x), shMeY = shiftOn(me, y);
-            const workX = shiftLabel(shOtherX), workY = shiftLabel(shMeY);
-            return `<div>📅 <b>${esc(formatDateIt(x))}</b>: lavora <b>${esc(me)}</b>${workX ? ' (' + esc(workX) + ')' : ''} al posto di ${esc(other)}, che riposa.</div>
-                    <div>📅 <b>${esc(formatDateIt(y))}</b>: riposa <b>${esc(me)}</b>, lavora <b>${esc(other)}</b>${workY ? ' (' + esc(workY) + ')' : ''} al posto suo.</div>`;
+        // Spiega in parole cosa succede, prima dell'invio.
+        function riposoPlanHtml(rester, worker, x, y) {
+            const workX = shiftLabel(shiftOn(worker, x));
+            let h = `<div>📅 <b>${esc(formatDateIt(x))}</b>: lavora <b>${esc(rester)}</b>${workX ? ' (' + esc(workX) + ')' : ''} al posto di ${esc(worker)}, che riposa.</div>`;
+            if (y) {
+                const workY = shiftLabel(shiftOn(rester, y));
+                h += `<div>📅 <b>${esc(formatDateIt(y))}</b>: riposa <b>${esc(rester)}</b>, lavora <b>${esc(worker)}</b>${workY ? ' (' + esc(workY) + ')' : ''} al posto suo.</div>`;
+            }
+            return h;
         }
+        // Chi riposava/lavorava il giorno X in una richiesta salvata (anche i vecchi "Cambio Riposo",
+        // dove il giorno X era sempre il riposo di chi chiedeva).
+        function riposoPlanOf(r) {
+            const resterIsMe = r.type === 'cambio_riposo' || r.myShift === 'R';
+            return riposoPlanHtml(resterIsMe ? r.name : r.swapWith, resterIsMe ? r.swapWith : r.name, r.dateFrom, r.restDateOther);
+        }
+        const hasRiposo = (r) => r.type === 'cambio_riposo' || (r.type === 'cambio_turno' && (r.myShift === 'R' || r.otherShift === 'R'));
         function updateRiposoPreview() {
             const box = document.getElementById('riposoPreview');
-            const me = document.getElementById('reqName').value || currentUser;
-            const other = document.getElementById('reqNameSwap').value;
-            const v = getRiposoValues();
-            if (!me || !other || !v.my || !v.other) { box.style.display = 'none'; return; }
-            box.innerHTML = riposoPlanHtml(me, other, v.my, v.other);
+            const ro = riposoRoles(), x = document.getElementById('reqDateFrom').value;
+            if (!ro.me || !ro.other || !x || !ro.isR || ro.both) { box.style.display = 'none'; return; }
+            box.innerHTML = riposoPlanHtml(ro.rester, ro.worker, x, getReturnValue());
             box.style.display = 'block';
         }
-        // Controlla sul programma turni che i due riposi siano veri e che nell'altro giorno
-        // ciascuno stia davvero lavorando. Ritorna l'elenco dei problemi (vuoto = tutto ok).
-        function checkRiposoSwap(me, other, x, y) {
+        // Controlla sul programma turni il giorno della restituzione: chi lavorava il giorno X
+        // deve riposare e l'altro deve lavorare. Ritorna l'elenco dei problemi (vuoto = ok).
+        function checkReturnDay(rester, worker, y) {
             const out = [];
-            if (!repDataLoaded) return out; // file non leggibile: la richiesta passa come testo
+            if (!repDataLoaded || !y) return out;
             const pretty = (sh) => sh.code ? (SHIFT_NAMES_R[sh.code] || sh.raw) : (sh.raw ? '"' + sh.raw + '"' : 'vuoto');
-            const meX = shiftOn(me, x), otX = shiftOn(other, x), meY = shiftOn(me, y), otY = shiftOn(other, y);
-            if (meX.code !== 'R') out.push(`Il ${formatDateIt(x)} ${me} non risulta di riposo (risulta: ${pretty(meX)}).`);
-            if (!isWorkCode(otX.code)) out.push(`Il ${formatDateIt(x)} ${other} non risulta in servizio (risulta: ${pretty(otX)}): non c'è un turno da prendere.`);
-            if (otY.code !== 'R') out.push(`Il ${formatDateIt(y)} ${other} non risulta di riposo (risulta: ${pretty(otY)}).`);
-            if (!isWorkCode(meY.code)) out.push(`Il ${formatDateIt(y)} ${me} non risulta in servizio (risulta: ${pretty(meY)}): non c'è un turno da cedere.`);
+            const wY = shiftOn(worker, y), rY = shiftOn(rester, y);
+            if (wY.code !== 'R') out.push(`Il ${formatDateIt(y)} ${worker} non risulta di riposo (risulta: ${pretty(wY)}).`);
+            if (!isWorkCode(rY.code)) out.push(`Il ${formatDateIt(y)} ${rester} non risulta in servizio (risulta: ${pretty(rY)}): non c'è un turno da cedere.`);
             return out;
         }
 
@@ -1196,7 +1206,7 @@
                 nameSel.addEventListener('change', function() {
                     const t = document.getElementById('reqType').value;
                     if (t === 'copertura_reperibilita') populateRepDateSelect();
-                    if (t === 'cambio_riposo') populateRiposoSelects();
+                    if (t === 'cambio_turno') updateRiposoVisibility();
                 });
             }
             const allSlotCb = document.getElementById('reqTimeSlotAll');
@@ -1209,17 +1219,15 @@
                     allSlotCb.checked = Array.from(document.querySelectorAll('input[name="reqTimeSlot"]')).every(x => x.checked);
                 }));
             }
-            ['reqMyRestSel', 'reqOtherRestSel', 'reqMyRestDate', 'reqOtherRestDate'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) el.addEventListener('change', updateRiposoPreview);
-            });
+            ['reqReturnSel', 'reqReturnDate'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoPreview));
+            ['reqMyShift', 'reqOtherShift', 'reqDateFrom'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoVisibility));
             renderTypePicker();
             const swapSel = document.getElementById('reqNameSwap');
             if (swapSel) {
                 swapSel.addEventListener('change', function() {
                     const lbl = document.getElementById('reqOtherShiftLabel');
                     if (lbl) lbl.textContent = this.value ? ('Turno di ' + this.value) : 'Il suo turno';
-                    if (document.getElementById('reqType').value === 'cambio_riposo') populateRiposoSelects();
+                    if (document.getElementById('reqType').value === 'cambio_turno') updateRiposoVisibility();
                 });
             }
             applyBibbiaRequestTypes(); // nasconde i tipi di richiesta disattivati dall'Area Admin
@@ -1525,7 +1533,7 @@
         // SCELTA DEL TIPO: schede per categoria (Cambi, Ferie, Permessi, Speciali) e
         // riquadri, costruiti dal menu nascosto #reqType (che resta l'unica fonte).
         // ============================================================
-        const QUICK_TYPES = ['cambio_turno', 'cambio_riposo', 'copertura_reperibilita', 'ferie'];
+        const QUICK_TYPES = ['cambio_turno', 'copertura_reperibilita', 'ferie'];
         const typeEnabled = (t) => { const o = document.querySelector('#reqType option[value="' + t + '"]'); return !!o && !o.disabled; };
         function renderTypePicker() {
             const sel = document.getElementById('reqType');
@@ -1590,17 +1598,9 @@
             labelDateFrom.textContent = "Dal Giorno";
             document.getElementById('reqDateFrom').required = true;
 
-            if (val === 'cambio_turno' || val === 'copertura_reperibilita' || val === 'cambio_riposo') {
+            if (val === 'cambio_turno' || val === 'copertura_reperibilita') {
                 swapGroup.style.display = 'block';
                 swapInput.required = true;
-            }
-            if (val === 'cambio_riposo') {
-                riposoGroup.style.display = 'block';
-                dateFromGroup.style.display = 'none';
-                dateToGroup.style.display = 'none';
-                daysGroup.style.display = 'none';
-                document.getElementById('reqDateFrom').required = false;
-                populateRiposoSelects();
             }
             if (val === 'cambio_turno') {
                 cambioInfo.style.display = 'block';
@@ -1608,6 +1608,8 @@
                 myShiftSel.required = true; otherShiftSel.required = true;
                 dateToGroup.style.display = 'none';
                 daysGroup.style.display = 'none';
+                labelDateFrom.textContent = "Il Giorno (Data)";
+                updateRiposoVisibility();
             }
             if (val === 'copertura_reperibilita') {
                 timeSlotGroup.style.display = 'block';
@@ -1689,8 +1691,8 @@
             document.getElementById('requestForm').reset();
             nameSelect.value = r.name;
             if (r.swapWith) document.getElementById('reqNameSwap').value = r.swapWith;
-            if (r.type === 'cambio_riposo') riposoPrefill = { my: r.dateFrom, other: r.restDateOther };
-            document.getElementById('reqType').value = r.type;
+            const editType = r.type === 'cambio_riposo' ? 'cambio_turno' : r.type;
+            document.getElementById('reqType').value = editType;
             document.getElementById('reqType').dispatchEvent(new Event('change'));
 
             if (r.swapWith) document.getElementById('reqNameSwap').value = r.swapWith;
@@ -1701,11 +1703,15 @@
             if (r.notes) document.getElementById('reqNotes').value = r.notes;
             document.getElementById('reqHourFrom').value = r.hourFrom || ''; document.getElementById('reqHourTo').value = r.hourTo || ''; updateHoursHint();
 
-            if (r.type === 'cambio_turno') {
-                if (r.myShift) document.getElementById('reqMyShift').value = r.myShift;
+            if (editType === 'cambio_turno') {
+                // i vecchi "Cambio Riposo": il giorno X era il riposo di chi chiedeva
+                const myS = r.type === 'cambio_riposo' ? 'R' : r.myShift;
+                if (myS) document.getElementById('reqMyShift').value = myS;
                 if (r.otherShift) document.getElementById('reqOtherShift').value = r.otherShift;
                 const lbl = document.getElementById('reqOtherShiftLabel');
                 if (lbl && r.swapWith) lbl.textContent = 'Turno di ' + r.swapWith;
+                riposoPrefill = r.restDateOther || null;
+                updateRiposoVisibility();
             }
 
             if (r.type === 'copertura_reperibilita' && r.timeSlot) {
@@ -1856,7 +1862,7 @@
             if (!reqType) { alert("Scegli cosa vuoi chiedere (tocca uno dei riquadri)."); return; }
             const dFrom   = document.getElementById('reqDateFrom').value;
             const dToRaw  = document.getElementById('reqDateTo').value;
-            const isSwap  = (reqType === 'cambio_turno' || reqType === 'copertura_reperibilita' || reqType === 'cambio_riposo');
+            const isSwap  = (reqType === 'cambio_turno' || reqType === 'copertura_reperibilita');
             const myNameV = document.getElementById('reqName').value;
             const swapV   = document.getElementById('reqNameSwap').value;
             if (!myNameV) { alert("Seleziona l'operatore."); return; }
@@ -1870,23 +1876,7 @@
                 return;
             }
 
-            let restDateOther = null, riposoDate = null;
-            if (reqType === 'cambio_riposo') {
-                const v = getRiposoValues();
-                if (!v.my || !v.other) { alert("Scegli i due giorni di riposo da scambiare."); return; }
-                if (v.my === v.other) { alert("I due giorni di riposo devono essere diversi."); return; }
-                const btn = document.getElementById('btnSubmit');
-                const prevBtnText = btn.textContent;
-                btn.textContent = "Controllo turni...";
-                await loadReperibilitaData();
-                btn.textContent = prevBtnText;
-                const problems = checkRiposoSwap(myNameV, swapV, v.my, v.other);
-                if (problems.length) {
-                    alert("⚠️ Il cambio riposo non corrisponde al programma turni:\n\n" + problems.join("\n") + "\n\nScegli giorni in cui uno riposa e l'altro lavora.");
-                    return;
-                }
-                riposoDate = v.my; restDateOther = v.other;
-            }
+            let restDateOther = null;
 
             let selectedTimeSlots = null;
             if (reqType === 'copertura_reperibilita') {
@@ -1943,19 +1933,27 @@
                 // Se i dati turni non sono disponibili (file non raggiungibile), la richiesta
                 // procede comunque come testo semplice: solo il controllo automatico salta,
                 // non l'invio della richiesta in sé.
+                if (myShift === 'R' && otherShift === 'R') { alert("Siete tutti e due a riposo: non c'è niente da scambiare."); return; }
+                if (myShift === 'R' || otherShift === 'R') {
+                    const y = getReturnValue();
+                    if (y) {
+                        if (y === dFrom) { alert("Il giorno della restituzione deve essere diverso dal giorno del cambio."); return; }
+                        const rester = myShift === 'R' ? myName : otherName, worker = myShift === 'R' ? otherName : myName;
+                        const problems = checkReturnDay(rester, worker, y);
+                        if (problems.length) {
+                            alert("⚠️ La restituzione del riposo non corrisponde al programma turni:\n\n" + problems.join("\n") + "\n\nScegli un giorno in cui " + worker + " riposa e " + rester + " lavora, oppure lascia vuoto.");
+                            return;
+                        }
+                        restDateOther = y;
+                    }
+                }
             }
 
-            if (reqType === 'cambio_riposo') {
-                // turno che ciascuno va a fare: io il turno del collega nel mio riposo,
-                // il collega il mio turno nel suo riposo (solo informativo).
-                myShift    = normalizeShiftCodeR(shiftOn(myNameV, restDateOther).raw) || null;
-                otherShift = normalizeShiftCodeR(shiftOn(swapV, riposoDate).raw) || null;
-            }
             const isHours = HOUR_TYPES.includes(reqType);
             const hFrom = isHours ? document.getElementById('reqHourFrom').value : '', hTo = isHours ? document.getElementById('reqHourTo').value : '';
             if (isHours && (!hFrom || !hTo || !hoursMinutes(hFrom, hTo))) { alert("Indica l'orario del permesso: dalle e alle."); return; }
-            const noDays = (reqType === 'copertura_reperibilita' || reqType === 'cambio_riposo' || isHours);
-            const dateMain = reqType === 'cambio_riposo' ? riposoDate : dFrom;
+            const noDays = (reqType === 'copertura_reperibilita' || isHours);
+            const dateMain = dFrom;
 
             const payload = {
                 name:             myNameV,
@@ -2012,14 +2010,13 @@
             html += row('Operatore', esc(payload.name));
             html += row('Tipo di richiesta', LABELS[payload.type] || payload.type);
             if (payload.swapWith) html += row('Con chi', esc(payload.swapWith));
-            if (payload.type === 'cambio_riposo') {
-                html += `<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px;font-size:0.85rem;line-height:1.6;">${riposoPlanHtml(payload.name, payload.swapWith, payload.dateFrom, payload.restDateOther)}</div>`;
-            } else {
-                html += row(payload.type === 'copertura_reperibilita' ? 'Data reperibilità' : 'Giorni', dateLabel);
+            html += row(payload.type === 'copertura_reperibilita' ? 'Data reperibilità' : 'Giorni', dateLabel);
+            if (hasRiposo(payload)) {
+                html += `<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px;margin-top:8px;font-size:0.85rem;line-height:1.6;">${riposoPlanOf(payload)}</div>`;
             }
             if (payload.timeSlot) html += row('Fasce cedute', payload.timeSlot);
             if (payload.hourFrom) html += row('Orario', esc(hoursText(payload)));
-            const SHIFT_NAMES_SUMMARY = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte' };
+            const SHIFT_NAMES_SUMMARY = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte', R: 'Riposo' };
             if (payload.type === 'cambio_turno') {
                 if (payload.myShift) html += row('Il tuo turno', SHIFT_NAMES_SUMMARY[payload.myShift] || payload.myShift);
                 if (payload.otherShift) html += row('Turno di ' + esc(payload.swapWith || 'collega'), SHIFT_NAMES_SUMMARY[payload.otherShift] || payload.otherShift);
@@ -2063,7 +2060,7 @@
             }
             const base = { driverA: r.name, driverB: r.swapWith, requestId: requestId, kind: r.type, updatedAt: new Date().toISOString() };
             await setDoc(doc(db, "turno_overrides", requestId), { ...base, date: r.dateFrom });
-            if (r.type === 'cambio_riposo') {
+            if (r.restDateOther) {
                 await setDoc(doc(db, "turno_overrides", requestId + "_riposo"), { ...base, date: r.restDateOther });
             } else {
                 await deleteDoc(doc(db, "turno_overrides", requestId + "_riposo")).catch(() => {});
@@ -2296,7 +2293,7 @@
         };
         // Periodo in breve per la riga della lista.
         function periodText(r) {
-            if (r.type === 'cambio_riposo') return `riposo ${formatDateShort(r.dateFrom)} ⇄ ${formatDateShort(r.restDateOther)}`;
+            if (r.restDateOther) return `${r.type === 'cambio_riposo' || hasRiposo(r) ? 'riposo ' : ''}${formatDateShort(r.dateFrom)} ⇄ ${formatDateShort(r.restDateOther)}`;
             const dFrom = formatDateIt(r.dateFrom), dTo = formatDateIt(r.dateTo || r.dateFrom);
             let t = dFrom === dTo ? dFrom : `${dFrom} - ${dTo}`;
             if (r.type === 'copertura_reperibilita' && r.timeSlot) t += ` (${r.timeSlot})`;
@@ -2471,16 +2468,16 @@
             if (r.swapWith) html += `<div class="detail-item"><div class="detail-label">Cambio/Copertura con</div><div class="detail-value" style="color:var(--primary)">${esc(r.swapWith)}</div></div>`;
             if (r.timeSlot) html += `<div class="detail-item"><div class="detail-label">Fasce Orarie Scelte</div><div class="detail-value">${esc(r.timeSlot)}</div></div>`;
             if (r.type === 'cambio_turno' && (r.myShift || r.otherShift)) {
-                const SN = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte' };
+                const SN = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte', R: 'Riposo' };
                 html += `<div class="detail-item"><div class="detail-label">Turni scambiati</div><div class="detail-value">${esc(r.name)}: ${SN[r.myShift] || esc(r.myShift || '?')} ⇄ ${esc(r.swapWith)}: ${SN[r.otherShift] || esc(r.otherShift || '?')}</div></div>`;
             }
-            if (r.type === 'cambio_riposo') {
-                html += `<div class="detail-item"><div class="detail-label">Cosa cambia</div><div class="detail-value" style="font-weight:500;font-size:0.88rem;line-height:1.6;">${riposoPlanHtml(r.name, r.swapWith, r.dateFrom, r.restDateOther)}</div></div>`;
+            if (hasRiposo(r)) {
+                html += `<div class="detail-item"><div class="detail-label">Cosa cambia</div><div class="detail-value" style="font-weight:500;font-size:0.88rem;line-height:1.6;">${riposoPlanOf(r)}</div></div>`;
             }
 
             const dFrom   = formatDateIt(r.dateFrom);
             const dTo     = formatDateIt(r.dateTo || r.dateFrom);
-            const periodStr = r.type === 'cambio_riposo' ? 'Il ' + dFrom + ' e il ' + formatDateIt(r.restDateOther)
+            const periodStr = r.restDateOther ? 'Il ' + dFrom + ' e il ' + formatDateIt(r.restDateOther)
                 : ((r.type === 'copertura_reperibilita' || dFrom === dTo) ? 'Il ' + dFrom : 'Dal ' + dFrom + ' al ' + dTo) + (r.hourFrom ? ', ' + hoursText(r) : '');
             const urlTurni  = `https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/?date=${r.dateFrom}#${r.dateFrom}`;
 
