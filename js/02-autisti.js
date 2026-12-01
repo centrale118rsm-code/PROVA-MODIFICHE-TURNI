@@ -384,7 +384,7 @@
     const ACCT_FB_CONFIG = { apiKey: "AIzaSyDCycpsVJus8Mwd-AqaPORZIrFUIyo00VQ", authDomain: "creazione-turni-118.firebaseapp.com", projectId: "creazione-turni-118", storageBucket: "creazione-turni-118.firebasestorage.app", messagingSenderId: "389097635025", appId: "1:389097635025:web:331564551f0e5190a199f0" };
     let acctFb = null, acctDb = null, acctAuthX = null, acctFbOk = false;
     function acctRegRef() { return acctDb.collection('infermieri26_config').doc('prova_settings'); }
-    function acctRegOk() { return acctFbOk; }
+    function acctRegOk() { return acctFbOk && !!(acctAuthX && acctAuthX.currentUser); }   // dopo l'accesso anonimo
     function acctIdsCol() { return acctDb.collection('infermieri26_identities'); }
     function acctUid() { return acctAuthX && acctAuthX.currentUser ? acctAuthX.currentUser.uid : null; }
     function acctFbInit() {
@@ -1034,6 +1034,12 @@
         try { const a = JSON.parse(localStorage.getItem('infermieri_identity_locked') || 'null'); return Array.isArray(a) ? new Set(a) : null; } catch(e) { return null; }
     }
     async function openIdentityModal() {
+        // con gli account il nome non si sceglie più da "Chi sei?" (sarebbe entrare come un altro senza password)
+        if(ACCT_ENABLED && !SERVER_MODE) {
+            const a = acctMine();
+            if(a && (a.team === 'all' || ACCT_PW_NAMES.includes(a.name))) { ccToast('Con questo accesso non hai una colonna: per scrivere le tue cose entra con il tuo nome.', true); return; }
+            acctAskLogout(); return;
+        }
         const known = identityLockedCache || savedLockedIdentities();
         renderIdentityList(known || new Set(), !known);
         const m = document.getElementById('identity-modal'); m.style.display = 'flex';
