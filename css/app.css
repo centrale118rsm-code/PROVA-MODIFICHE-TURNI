@@ -3242,6 +3242,7 @@
         .fam-code { margin:6px 0 12px; padding:14px; border-radius:8px; background:var(--bg); border:1.5px dashed var(--primary); text-align:center; font:900 2rem 'Plus Jakarta Sans',sans-serif; letter-spacing:.3em; color:var(--text-main); user-select:text; }
         .fam-acts { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
         .fam-acts .acct-ok.sec { background:var(--bg); color:var(--text-main); border:1px solid var(--border); box-shadow:none; }
+        .adm-fam-code { display:inline-block; padding:2px 8px; border-radius:6px; border:1.5px dashed var(--primary); font:900 1rem "Plus Jakarta Sans",sans-serif; letter-spacing:.18em; user-select:text; }
         .adm-dev { display:inline-flex; align-items:center; gap:3px; margin-left:6px; padding:2px 7px; border-radius:999px; background:var(--bg); border:1px solid var(--border); font-size:.68rem; font-weight:800; color:var(--text-sec); cursor:pointer; vertical-align:1px; }
         .adm-dev .material-icons-round { font-size:13px; }
         .adm-dev-list { margin:6px 0 0; padding:0; list-style:none; font-size:.72rem; color:var(--text-sec); }

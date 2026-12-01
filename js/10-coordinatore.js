@@ -1525,6 +1525,19 @@
     function ccConfirm(title, text, okLabel, kind) {
         return ccDialog(title, text, [{ label:'Annulla', kind:'ghost', value:false }, { label: okLabel || 'Conferma', kind: kind || 'primary', value:true }]);
     }
+    // finestra con una casella da scrivere: restituisce il testo, oppure null se si annulla
+    function ccPrompt(title, text, value, okLabel) {
+        const acts = document.getElementById('cc-dialog-actions');
+        const old = document.getElementById('cc-dialog-input'); if(old) old.remove();
+        const inp = document.createElement('input');
+        inp.id = 'cc-dialog-input'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 6; inp.value = value || '';
+        inp.style.cssText = 'display:block;width:calc(100% - 48px);box-sizing:border-box;margin:4px 24px 14px;padding:10px 12px;font:800 1.3rem "Plus Jakarta Sans",sans-serif;letter-spacing:.25em;text-align:center;border:1.5px solid var(--border,#cbd5e1);border-radius:8px;background:var(--bg,#fff);color:var(--text-main,#0f172a)';
+        const p = ccDialog(title, text, [{ label:'Annulla', kind:'ghost', value:null }, { label: okLabel || 'OK', kind:'primary', value:'__ok' }]);
+        const txt = document.getElementById('cc-dialog-text'); txt.parentNode.insertBefore(inp, txt.nextSibling);
+        inp.onkeydown = e => { if(e.key === 'Enter') ccDialogResolve('__ok'); };
+        setTimeout(() => inp.focus(), 60);
+        return p.then(v => { const t = inp.value; inp.remove(); return v === '__ok' ? t : null; });
+    }
     function ccToast(msg, isErr) {
         const t = document.getElementById('cc-toast'); if(!t) return;
         t.innerHTML = `<span class="msym">${isErr ? 'error' : 'check_circle'}</span><span>${esc(msg)}</span>`;
