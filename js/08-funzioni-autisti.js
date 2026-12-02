@@ -1105,7 +1105,7 @@
                 <em>restano ${absFmtQ(left, unit)} su ${absFmtQ(max, unit)} · ${absFmtQ(Math.round(done * 100) / 100, unit)} già fatti</em></div>`; };
         const kc = (k, label, n, sub) => `<div class="ab-kpi2" style="--pc:${typeColor(k)}"><small>${label}</small><b>${n}<span> ${sub}</span></b><em>${year ? 'nell’anno' : 'in ' + MONTH_NAMES_IT[absMonth]}</em></div>`;
         document.getElementById('ab-kpis').innerHTML = (Q.length ? kq('co', 'Ferie (C.O.)', '') + kq('sp', 'Permessi straordinari', '') + kq('pl', 'Permesso legge', 'h') : '')
-            + kc('m', absSeeAllHealth() ? 'Malattia' : 'Malattia (solo la tua)', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
+            + kc('m', 'Malattia', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
             + `<div class="ab-kpi2 today"><small>Assenti oggi</small><b>${absentToday.length}<span> ${absentToday.length === 1 ? 'persona' : 'persone'}</span></b><em>${esc(absentToday.slice(0, 4).join(', ') || 'nessuno')}${absentToday.length > 4 ? '…' : ''}</em></div>`;
         const otherKeys = ABS_OTHER, otherShown = rows.some(r => otherKeys.some(k => r.counts[k])), psShown = rows.some(r => r.hours.ps > 0);
         const headL = `<th class="ab-op">${year ? 'Anno ' + SHIFT_YEAR : mName}</th>`;
@@ -1119,7 +1119,7 @@
                     <td>${year ? absMeter3(q.pn) : absPillN(c('pn'), 'pn')}</td>
                     <td>${year ? absMeter3(q.pl) : absPillN(r.hours.pl, 'pl', 'h')}</td>
                     ${psShown ? `<td>${absPillN(r.hours.ps, 'ps', 'h')}</td>` : ''}
-                    <td>${r.healthHidden ? '<span class="ab-dot ab-lock" title="La malattia la vedono solo l\u2019interessato e il coordinatore"><span class="material-icons-round">lock</span></span>' : absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td><td>${absPillN(c('v'), 'v')}</td>
+                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td><td>${absPillN(c('v'), 'v')}</td>
                     ${otherShown ? `<td>${other ? `<span class="ab-pill" style="--pc:#94a3b8" title="${esc(otherKeys.filter(k => c(k)).map(k => ABS_TYPES[k].label + ' ' + c(k)).join(', '))}">${other}</span>` : '<span class="ab-dot">·</span>'}</td>` : ''}
                     <td><span class="ab-tot">${r.total || '·'}</span></td>` };
         });

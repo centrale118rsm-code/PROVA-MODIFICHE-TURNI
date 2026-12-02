@@ -213,7 +213,6 @@ body.tw-docked.coord-edit-mode .container { padding-bottom: 170px; }
 .me-card .me-bal { margin-top: 2px; font-size: .9rem; }
 .me-card .me-bal b { font-size: 1.15rem; }
 .me4-bar i.plan { opacity: .9; }
-.ab-lock .material-icons-round { font-size: 15px; color: var(--text-sec); opacity: .7; }
 .hg-table .hg-name .hg-mtot { display: none; }
 @media (max-width: 700px) {
   .hg-table .hg-name .hg-mtot { display: block; font-weight: 800; margin-top: 2px; }
