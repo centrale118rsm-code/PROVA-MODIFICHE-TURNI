@@ -2399,46 +2399,6 @@
         .ov-mini-up { flex:none; width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-main); display:flex; align-items:center; justify-content:center; padding:0; cursor:pointer; }
         .ov-mini-up .material-icons-round { font-size:20px; transform:rotate(180deg); }
 
-        /* ══ Ruota strumenti ════════════════════════════════════════════════ */
-        #tool-wheel { position:fixed; left:0; top:0; width:300px; height:300px; z-index:3000; pointer-events:none; display:none; touch-action:none; }
-        #tool-wheel.show { display:block; }
-        body.cc-lock #tool-wheel { display:none; }
-        .tw-ring { position:absolute; inset:0; transform-origin:50% 50%; transition:transform .17s cubic-bezier(.2,.7,.3,1), opacity .12s; }
-        #tool-wheel.collapsed .tw-ring { transform:scale(.3); opacity:0; pointer-events:none; }
-        #tool-wheel:not(.collapsed) .tw-ring { pointer-events:none; }
-        .tw-ring svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; filter:drop-shadow(0 8px 22px rgba(12,18,26,.28)); }
-        #tool-wheel:not(.collapsed) .tw-ring svg path.tw-seg { pointer-events:auto; }
-        .tw-seg { cursor:pointer; stroke:var(--cc-ink); stroke-width:1; transition:filter .1s; }
-        .tw-seg:hover { filter:brightness(1.12); }
-        .tw-seg.act { fill:var(--cc-ink-2); }
-        .tw-seg.act:hover { fill:#2a3b50; filter:none; }
-        .tw-seg.act.on { fill:var(--cc-accent); }
-        .tw-seg.act.off { fill:var(--cc-ink); cursor:default; }
-        .tw-seg.sel { stroke:#ffffff; stroke-width:3; }
-        .tw-back { fill:var(--cc-ink); }
-        .tw-labels { position:absolute; inset:0; pointer-events:none; }
-        .tw-lbl { position:absolute; transform:translate(-50%,-50%); font:600 11px/1 var(--cc-font-c); letter-spacing:.01em; text-align:center; white-space:nowrap; }
-        .tw-lbl.ico { color:var(--cc-ink-text); }
-        .tw-lbl.ico .msym { font-size:20px; }
-        .tw-lbl.ico.off { opacity:.3; }
-        .tw-lbl.ico.on { color:#fff; }
-        .tw-lbl.dashed::after { content:""; display:block; width:12px; margin:2px auto 0; border-top:1.5px dashed currentColor; opacity:.8; }
-        .tw-hub { position:absolute; left:50%; top:50%; width:var(--tw-hub,72px); height:var(--tw-hub,72px); margin:calc(var(--tw-hub,72px) / -2) 0 0 calc(var(--tw-hub,72px) / -2); border-radius:50%; border:3px solid var(--cc-ink); background:var(--cc-surface); color:var(--cc-text); pointer-events:auto; cursor:grab; touch-action:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; box-shadow:0 0 0 1px var(--cc-line), 0 6px 16px rgba(12,18,26,.25); padding:0; transition:width .15s, height .15s, margin .15s; font-family:var(--cc-font); }
-        .tw-hub:active { cursor:grabbing; }
-        #tool-wheel.collapsed .tw-hub { width:60px; height:60px; margin:-30px 0 0 -30px; border-color:var(--cc-ink); }
-        .tw-hub-sw { width:30px; height:18px; border-radius:3px; background:var(--sw, transparent); color:var(--sf, var(--cc-text)); font:600 11px/18px var(--cc-font-c); text-align:center; border:1px solid rgba(0,0,0,.1); display:flex; align-items:center; justify-content:center; }
-        .tw-hub-sw .msym { font-size:18px; }
-        .tw-hub-sw.plain { border:none; background:transparent; }
-        .tw-hub-grip { font-size:10px; color:var(--cc-muted); letter-spacing:.02em; line-height:1; }
-        #tool-wheel.collapsed .tw-hub-grip { display:none; }
-        .tw-badge { position:absolute; left:50%; top:50%; margin:-38px 0 0 14px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#c2410c; color:#fff; font:600 11px/20px var(--cc-font); text-align:center; pointer-events:none; display:none; box-shadow:0 0 0 2px var(--cc-surface); }
-        #tool-wheel.collapsed .tw-badge.has { display:block; }
-        .tw-sat { position:absolute; left:50%; top:50%; width:34px; height:34px; margin:4px 0 0 -62px; border-radius:50%; border:1px solid var(--cc-ink-line); background:var(--cc-ink); color:#fff; display:none; align-items:center; justify-content:center; pointer-events:auto; cursor:pointer; box-shadow:0 4px 10px rgba(12,18,26,.25); padding:0; }
-        .tw-sat .msym { font-size:18px; }
-        .tw-sat:disabled { opacity:.35; cursor:default; }
-        #tool-wheel.collapsed .tw-sat { display:flex; }
-        .tw-sat.tw-sat-view { margin-left:28px; }
-        .tw-sat.on, .tw-bar-btn.tw-view.on { background:var(--cc-accent); border-color:var(--cc-accent); }
         /* vista compatta del calendario (Modifica turni) */
         .cell.mini { justify-content:center; gap:2px; padding:3px 4px; min-width:26px; border-radius:6px; font-size:0.8rem; line-height:1; }
         .cell.mini b { font-weight:900; letter-spacing:0; text-transform:none; white-space:nowrap; }
@@ -2452,10 +2412,6 @@
         body.cal-compact #main-table .day-staff-counts span { font-size:0.42rem; padding:0 2px; }
         body.cal-compact #main-table .day-staff-counts span b { font-size:0.52rem; }
         body.cal-compact .cell.mini { padding:2px 3px; }
-        .tw-caption { position:absolute; left:50%; top:calc(100% + 6px); transform:translateX(-50%); background:var(--cc-ink); color:#fff; font:500 12.5px/1.2 var(--cc-font); padding:7px 11px; border-radius:4px; white-space:nowrap; pointer-events:none; box-shadow:0 4px 12px rgba(12,18,26,.25); }
-        #tool-wheel.caption-top .tw-caption { top:auto; bottom:calc(100% + 6px); }
-        #tool-wheel.collapsed .tw-caption { display:none; }
-        .tw-caption small { color:var(--cc-ink-muted); margin-left:6px; font-weight:400; }
 
         /* ══ Editor della singola cella (strumento Seleziona) ═══════════════ */
         #shift-edit-popup { display:none; position:fixed; inset:0; z-index:9700; background:rgba(12,18,26,.45); align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity .14s; }
@@ -2542,22 +2498,6 @@
         .cell .rep-text { font-size:0.52rem; padding:1px 5px; margin-bottom:1px; border-radius:4px; letter-spacing:0.3px; line-height:1.15; }
         .cell .rep-text + .rep-bar { margin-top:1px; }
 
-        /* ══ Barra della ruota: cambio ruota (frecce) e dimensione ══════════ */
-        .tw-bar { position:absolute; left:50%; bottom:calc(100% + 6px); transform:translateX(-50%); display:flex; align-items:center; gap:2px; background:var(--cc-ink); color:#fff; border-radius:6px; padding:3px; pointer-events:auto; box-shadow:0 4px 12px rgba(12,18,26,.25); white-space:nowrap; font-family:var(--cc-font); }
-        #tool-wheel.collapsed .tw-bar { display:none; }
-        /* vicino al bordo basso la didascalia sparirebbe sotto la striscia: la stessa
-           informazione è già nella striscia "Strumento: …" in fondo allo schermo */
-        #tool-wheel.caption-top .tw-caption { display:none; }
-        .tw-bar-btn { width:32px; height:30px; border:none; border-radius:4px; background:var(--cc-ink-2); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; }
-        .tw-bar-btn:hover { background:var(--cc-accent); }
-        .tw-bar-btn .msym { font-size:20px; }
-        .tw-bar-mode { font:600 12.5px/1 var(--cc-font); padding:0 8px; min-width:92px; text-align:center; }
-        .tw-bar-mode small { display:block; font-size:10px; font-weight:400; color:var(--cc-ink-muted); margin-top:2px; }
-        .tw-bar-sep { width:1px; align-self:stretch; background:var(--cc-ink-line); margin:2px 4px; }
-        .tw-bar-sizes { display:flex; gap:2px; }
-        .tw-bar-sizes button { width:26px; height:30px; border:none; border-radius:4px; background:transparent; color:var(--cc-ink-muted); font:600 12px/1 var(--cc-font); cursor:pointer; padding:0; }
-        .tw-bar-sizes button:hover { background:var(--cc-ink-2); color:#fff; }
-        .tw-bar-sizes button.on { background:#fff; color:var(--cc-ink); }
 
         /* ══ Report reperibilità ═══════════════════════════════════════════ */
         .rr-table th.rr-day, .rr-table td.rr-day { padding:6px 4px; min-width:30px; text-align:center; font-variant-numeric:tabular-nums; }
@@ -4426,3 +4366,10 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
 /* 29/11/2026: niente freccetta finta a destra (sembrava la freccia delle Richieste); resta solo la sfumatura */
 #more-right::after { content: none !important; }
 #tm-strip { display: none !important; }
+
+/* ═══ La mia pagina: Note e messaggi in una scheda (02/12/2026) ═══ */
+.me3-tabs, .me3-tabs:has(.mo-tab) { grid-template-columns: repeat(2, 1fr) !important; }
+.me3-sec { display: flex; align-items: center; gap: 6px; margin: 12px 2px 6px; font: 800 .74rem 'Plus Jakarta Sans', sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--text-sec); }
+.me3-sec:first-child { margin-top: 4px; }
+.me3-sec .material-icons-round { font-size: 17px; color: #128c7e; }
+.me3-sec small { margin-left: auto; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: .7rem; opacity: .8; }

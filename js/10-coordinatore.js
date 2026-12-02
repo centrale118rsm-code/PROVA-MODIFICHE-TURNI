@@ -1444,7 +1444,7 @@
     }
     const CC_SECTIONS = {
         panoramica:   { title:'Panoramica', sub:'Chi è in turno, ore da tenere d\u2019occhio e cose da fare.' },
-        modifica:     { title:'Modifica turni', sub:'Modifica il calendario con la ruota strumenti.' },
+        modifica:     { title:'Modifica turni', sub:'Modifica il calendario con il pannello strumenti.' },
         bozza:        { title:'Bozza del mese', sub:'Prepara in automatico i turni di un mese seguendo la rotazione, da rivedere prima di salvare.' },
         importa:      { title:'Importa da Excel', sub:'Porta nell’app i turni aggiornati dal file Excel, controllando prima cosa cambia.' },
         operatori:    { title:'Operatori', sub:'Aggiungi, rimuovi, riordina le colonne o nascondi temporaneamente un operatore.' },
@@ -1457,7 +1457,7 @@
         riportare:    { title:'Da riportare su Excel', sub:'Modifiche fatte nell\u2019app che vanno inserite anche nel file turni.xlsx.' },
         storico:      { title:'Storico dei cambi', sub:'Chi ha cambiato cosa e quando: turni, reperibilità e impostazioni, con la possibilità di annullare.' },
         dati:         { title:'Dati e backup', sub:'Protezione dei turni: backup, copie automatiche, anni e origine dei dati.' },
-        impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
+        impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, pannello strumenti e sessione.' }
     };
     function ccGo(section) {
         if(!CC_SECTIONS[section]) section = 'panoramica';
@@ -1680,17 +1680,16 @@
     function renderCcEdit() {
         const main = document.getElementById('cc-main');
         const pending = pendingChangesCount();
-        const autoClose = localStorage.getItem(WHEEL_AUTOCLOSE_KEY) !== '0';
-        main.innerHTML = `
+                main.innerHTML = `
             <div class="cc-panel"><div class="cc-panel-body">
                 <div class="cc-edit-intro">
                     <div class="cc-wheel-preview" id="cc-wheel-preview"></div>
                     <div>
                         <ol>
-                            <li><b>Frecce sopra la ruota</b>: cambiano la ruota tra <b>Turni</b> (turni e assenze), <b>Sequenze</b> (+5, +10, +15, turno 5 settimane (7 cicli P\u00b7M\u00b7N\u00b7SM\u00b7R) e +7 per i diurni) e <b>Reperibilit\u00e0</b> (aggiungi, sposta, fasce e cessioni, elimina). P, M e G cambiano la dimensione.</li>
-                            <li><b>Anello esterno</b>: scegli un turno, una sequenza o uno strumento di reperibilit\u00e0, poi tocca le celle del calendario (i turni si possono anche trascinare).</li>
-                            <li><b>Anello interno</b>: Seleziona (apre l\u2019editor della cella; su computer puoi anche trascinare per scambiare o estendere), Scambia (tocca due celle), Gomma, Annulla, Ripeti, Salva, Scarta, Esci.</li>
-                            <li><b>Centro</b>: toccalo per chiudere o riaprire la ruota, trascinalo per spostarla dove non ti copre il calendario.</li>
+                            <li><b>Schede in alto</b>: <b>Turni</b> (turni singoli e sequenze come +5 = P\u00b7M\u00b7N\u00b7SM\u00b7R), <b>Assenze</b> (anche permesso a ore e ore a mano), <b>Reperibilit\u00e0</b> (aggiungi, sposta, elimina) e <b>Operatori</b>.</li>
+                            <li><b>Pulsanti colorati</b>: scegline uno, poi tocca o trascina sulle caselle del calendario. Lo strumento scelto resta in cima al pannello.</li>
+                            <li><b>In fondo</b>: Libero, Scambia (tocca due caselle), Gomma, Annulla, Ripeti, Scarta e Salva con il numero delle modifiche.</li>
+                            <li><b>Da computer</b> trascina la testata per spostare il pannello; <b>dal telefono</b> \u00e8 un foglio in basso che si chiude da solo dopo la scelta (riaprilo dal pulsante tondo).</li>
                         </ol>
                         <p class="cc-note" style="margin-bottom:16px">Le modifiche restano su questo dispositivo finché non premi Salva: da quel momento le vedono tutti.</p>
                         <div class="cc-inline-form">
@@ -1706,11 +1705,9 @@
                 </div>
             </div>
             <div class="cc-panel">
-                <div class="cc-setting"><div><b>Chiudi la ruota dopo aver scelto un turno</b><small>La ruota si riduce a un pulsante e il calendario resta libero. Toccalo per riaprirla.</small></div>
-                    <label class="cc-switch"><input type="checkbox" ${autoClose?'checked':''} onchange="localStorage.setItem('${WHEEL_AUTOCLOSE_KEY}', this.checked?'1':'0')"><span></span></label></div>
-                <div class="cc-setting"><div><b>Dimensione della ruota</b><small>G \u00e8 quella classica. Su telefono la ruota si riduce da sola per stare nello schermo.</small></div>
-                    <div class="cc-seg" role="group" aria-label="Dimensione della ruota">${['P','M','G'].map(k => `<button class="${twPrefSize()===k?'active':''}" onclick="twSetSize('${k}');renderCcEdit()">${{P:'Piccola',M:'Media',G:'Grande'}[k]}</button>`).join('')}</div></div>
-                <div class="cc-setting"><div><b>Posizione della ruota</b><small>Se l\u2019hai spostata in un punto scomodo, riportala in basso a destra.</small></div>
+                <div class="cc-setting"><div><b>Chiudi il pannello dopo aver scelto un turno</b><small>Il pannello si riduce a un pulsante tondo e il calendario resta libero. Di base succede solo sul telefono.</small></div>
+                    <label class="cc-switch"><input type="checkbox" ${twAutoClose()?'checked':''} onchange="localStorage.setItem('${WHEEL_AUTOCLOSE_KEY}', this.checked?'1':'0')"><span></span></label></div>
+                <div class="cc-setting"><div><b>Posizione del pannello strumenti</b><small>Se l\u2019hai spostato in un punto scomodo, riportalo in basso a destra.</small></div>
                     <button class="cc-btn sm" onclick="twResetPosition()">Ripristina</button></div>
             </div>`;
         const prev = document.getElementById('cc-wheel-preview');

@@ -45,10 +45,11 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,done_all,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=35">
+    <link rel="stylesheet" href="css/app.css?v=36">
     <link rel="stylesheet" href="css/chat.css?v=2">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
+    <link rel="stylesheet" href="css/modifica.css?v=1">
 </head>
 <body>
 <div id="acct-gate" role="dialog" aria-modal="true" aria-label="Accesso">
@@ -749,28 +750,20 @@
 </div>
 <div id="cc-toast" class="cc-scope" role="status" aria-live="polite"></div>
 
-<div id="tool-wheel" class="cc-scope collapsed" aria-label="Ruota strumenti">
-    <div class="tw-ring" id="tw-ring"></div>
-    <button class="tw-hub" id="tw-hub" aria-label="Apri o chiudi la ruota strumenti. Trascina per spostarla.">
-        <span class="tw-hub-sw" id="tw-hub-sw"></span>
-        <span class="tw-hub-grip">trascina</span>
+<div id="tool-wheel" class="cc-scope collapsed" aria-label="Strumenti di modifica">
+    <button class="td-fab" id="tw-hub" aria-label="Apri il pannello strumenti. Da computer trascinalo per spostarlo." title="Strumenti (trascina per spostare)">
+        <span class="tw-hub-sw" id="tw-hub-sw"></span><span class="td-fab-l">Strumenti</span><span class="tw-badge" id="tw-badge"></span>
     </button>
-    <button class="tw-sat" id="tw-sat-undo" onclick="coordUndo()" title="Annulla" aria-label="Annulla"><span class="msym">undo</span></button>
-    <button class="tw-sat tw-sat-view" id="tw-sat-view" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
-    <span class="tw-badge" id="tw-badge"></span>
-    <div class="tw-caption" id="tw-caption"></div>
-    <div class="tw-bar" id="tw-bar">
-        <button class="tw-bar-btn" onclick="twSwitchMode(-1)" title="Ruota precedente" aria-label="Ruota precedente"><span class="msym">chevron_left</span></button>
-        <span class="tw-bar-mode" id="tw-bar-mode"></span>
-        <button class="tw-bar-btn" onclick="twSwitchMode(1)" title="Ruota successiva" aria-label="Ruota successiva"><span class="msym">chevron_right</span></button>
-        <span class="tw-bar-sep"></span>
-        <span class="tw-bar-sizes" role="group" aria-label="Dimensione della ruota">
-            <button data-size="P" onclick="twSetSize('P')" title="Ruota piccola">P</button>
-            <button data-size="M" onclick="twSetSize('M')" title="Ruota media">M</button>
-            <button data-size="G" onclick="twSetSize('G')" title="Ruota grande">G</button>
-        </span>
-        <span class="tw-bar-sep"></span>
-        <button class="tw-bar-btn tw-view" id="tw-view-btn" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
+    <div class="td-panel" id="td-panel" role="dialog" aria-label="Pannello strumenti">
+        <div class="td-head" id="td-head" title="Trascina per spostare">
+            <span class="msym td-grip">drag_indicator</span>
+            <div class="td-cur" id="tw-caption" aria-live="polite"></div>
+            <button class="td-hbtn" id="tw-view-btn" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
+            <button class="td-hbtn" onclick="twToggle(false)" title="Riduci" aria-label="Riduci il pannello"><span class="msym">expand_more</span></button>
+        </div>
+        <div class="td-tabs" id="td-tabs" role="tablist"></div>
+        <div class="td-grid" id="tw-ring"></div>
+        <div class="td-tools" id="td-tools"></div>
     </div>
 </div>
 
@@ -1322,9 +1315,9 @@
 <script src="js/06-ferie-desiderate.js?v=3"></script>
 <script src="js/07-squadra-notifiche-excel.js?v=4"></script>
 <script src="js/08-funzioni-autisti.js?v=6"></script>
-<script src="js/09-note-mia-pagina-stampa.js?v=9"></script>
-<script src="js/10-coordinatore.js?v=1"></script>
-<script src="js/11-modifica-calendario.js?v=1"></script>
+<script src="js/09-note-mia-pagina-stampa.js?v=10"></script>
+<script src="js/10-coordinatore.js?v=2"></script>
+<script src="js/11-modifica-calendario.js?v=2"></script>
 <script src="js/12-reperibilita.js?v=14"></script>
 <script src="js/13-leggera-e-avvio-finale.js?v=6"></script>
 <script src="js/14-equita-nuova.js?v=2"></script>
@@ -1333,6 +1326,7 @@
 <script src="js/17-vista-excel.js?v=2"></script>
 <script src="js/18-mi-offro.js?v=7"></script>
 <script src="js/19-gioco.js?v=2"></script>
+<script src="js/20-vista-ancora.js?v=1"></script>
 <!-- ══════════════ GUIDA DELL'APP (menu ☰ › Guida) ══════════════
      Blocco autonomo: stile, finestra e codice. Le animazioni sono piccole scene finte
      (un telefono disegnato) ma le voci dei menu vengono lette dal menu VERO dell'app,
@@ -1346,7 +1340,7 @@
     </div>
     <div class="gd-body" id="gd-body"><div class="gd-wrap" id="gd-wrap"></div></div>
 </div>
-<script src="js/guida.js?v=13"></script>
+<script src="js/guida.js?v=14"></script>
 <!-- ══════════════ ESEMPIO RICHIESTE (solo nelle app PROVA) ══════════════
      Linguetta rossa sotto quella blu delle Richieste: apre una copia di esempio del
      portale Richieste (cartella richieste-esempio). Legge i dati veri ma tutto quello che

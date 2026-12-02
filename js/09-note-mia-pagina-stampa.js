@@ -1083,8 +1083,9 @@
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
     let meTab = 'chat', meConv = null;
-    const ME_TABS = [['chat', 'forum', 'Messaggi'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];   // 29/11/2026: tolta la scheda Turni (Mat)
-    function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
+    // 02/12/2026 (Mat): Note e Messaggi in una scheda sola: in alto le conversazioni, sotto le note per giorno
+    const ME_TABS = [['chat', 'forum', 'Note e messaggi'], ['rep', 'phone_in_talk', 'Reperibilità']];   // 29/11/2026: tolta la scheda Turni (Mat)
+    function meSetTab(t) { vibrate(); meTab = t === 'note' ? 'chat' : t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
     function meDriverNow() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
@@ -1094,7 +1095,8 @@
         const unread = meConvs().reduce((a, c) => a + c.unread, 0);
         const bar = `<div class="me3-tabs">${ME_TABS.map(([k, ic, l]) => `<button class="${meTab === k ? 'on' : ''}" onclick="meSetTab('${k}')"><span class="material-icons-round">${ic}</span>${l}${k === 'chat' && unread ? `<i>${unread}</i>` : ''}</button>`).join('')}</div>`;
         let body = '';
-        if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meConvListHtml();
+        if(meTab === 'note') meTab = 'chat';
+        if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meNotesMsgsHtml();
         else if(meTab === 'turni') body = meTurniHtml(d);
         else if(meTab === 'rep') body = meRepHtml(d);
         else body = meNoteHtml();
@@ -1176,9 +1178,17 @@
         return `<div class="me3-kpi"><b>${repHours(repMin)} h</b><small>di reperibilità a ${MONTH_NAMES_IT[mi]}</small></div>
             ${fut.length ? fut.map(k => { const dt = repDateObj(k); return `<div class="me3-li"><span class="dd"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small></span><span>${esc(dt.toLocaleDateString('it-IT', { weekday: 'long' }))}</span><em>${until(dt)}</em></div>`; }).join('') : '<div class="me3-empty">Nessuna reperibilità in calendario.</div>'}`;
     }
-    // scheda Note: tutte le note per giorno (prossime prima), toccando si va al giorno
-    function meNoteHtml() {
-        const t = ymd(new Date()), list = noteList().filter(n => !n.date || n.date >= repDateAdd(t, -7));
+    // scheda unica "Note e messaggi": conversazioni (come WhatsApp) e sotto le note dei giorni
+    function meNotesMsgsHtml() {
+        const t = ymd(new Date()), conv = meConvs(), days = noteList().filter(n => n.date && n.date >= repDateAdd(t, -7));
+        if(!conv.length && !days.length) return `<div class="me3-empty"><span class="material-icons-round">forum</span>Nessuna nota e nessun messaggio.<small>Per scriverne uno tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>`;
+        return (conv.length ? `<div class="me3-sec"><span class="material-icons-round">forum</span>Conversazioni</div>` + meConvListHtml().replace(/<p class="me3-hint">[\s\S]*?<\/p>/, '') : '')
+            + (days.length ? `<div class="me3-sec"><span class="material-icons-round">event_note</span>Note sui giorni<small>tocca per andare al giorno</small></div>` + meNoteHtml(true) : '')
+            + `<p class="me3-hint">Per una nuova nota o un nuovo messaggio tocca un giorno nel calendario e poi “Scrivi una nota”.</p>`;
+    }
+    // note per giorno (prossime prima), toccando si va al giorno
+    function meNoteHtml(onlyDated) {
+        const t = ymd(new Date()), list = noteList().filter(n => (!n.date && !onlyDated) || (n.date && n.date >= repDateAdd(t, -7)));
         if(!list.length) return '<div class="me3-empty"><span class="material-icons-round">sticky_note_2</span>Nessuna nota.<small>Per scriverne una tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>';
         return list.map(n => { const dt = n.date ? repDateObj(n.date) : null, mine = noteMine(n);
             return `<div class="me3-li me3-nt ${n.date && n.date < t ? 'past' : ''}" onclick="noteGo('${n.id}')"><span class="dd">${dt ? `<b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small>` : '<b>—</b>'}</span>

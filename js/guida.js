@@ -497,13 +497,13 @@
         coordList:true,
         anim:[MENU(['riserv'], 0), SCR({ title:'Coordinamento', icon:'supervisor_account', col:'#0f2a63', sub:'Infermieri', st:1, say:'Le sezioni del coordinatore', hold:2400,
                 body:[row('space_dashboard', 'Panoramica', '', '#2563eb'), row('fact_check', 'Da controllare', '', '#2563eb'), row('edit_calendar', 'Modifica turni', '', '#2563eb'), row('group', 'Operatori', '', '#2563eb'), row('sticky_note_2', 'Note', '', '#2563eb')] })] });
-    T(cGe, { id:'modifica', t:'Modificare i turni con la ruota', icon:'edit_calendar', when:() => has('openCoordLoginModal'),
-        sub:'Per il coordinatore: la ruota strumenti di Modifica turni.',
-        steps:['Area coordinatore › <b>Modifica turni</b>: in basso a destra c’è la <b>ruota strumenti</b>.',
-            'La ruota ha quattro facce: <b>Turni</b> (turni singoli e sequenze come +5 = P M N SM R), <b>Assenze</b> (con permesso a ore e ore a mano), <b>Reperibilità</b> (aggiungi, sposta, fasce e cessioni, elimina) e <b>Operatori</b>.',
+    T(cGe, { id:'modifica', t:'Modificare i turni con il pannello strumenti', icon:'edit_calendar', when:() => has('openCoordLoginModal'),
+        sub:'Per il coordinatore: il pannello strumenti di Modifica turni.',
+        steps:['Area coordinatore › <b>Modifica turni</b>: in basso a destra c’è il <b>pannello strumenti</b> (da computer lo sposti trascinando la testata).',
+            'Il pannello ha quattro schede: <b>Turni</b> (turni singoli e sequenze come +5 = P M N SM R), <b>Assenze</b> (con permesso a ore e ore a mano), <b>Reperibilità</b> (aggiungi, sposta, fasce e cessioni, elimina) e <b>Operatori</b>.',
             'Scegli lo strumento e tocca le caselle; le modifiche restano <b>evidenziate</b> e in sospeso.',
             'Tocca <b>Salva</b> per renderle valide per tutti (gli interessati ricevono l’avviso), <b>Esci</b> per uscire.'],
-        anim:[CAL({ wheel:true, st:1, say:'La ruota strumenti, in basso a destra', hold:2400 }), CAL({ wheel:true, hit:'c0-3', st:2, say:'Scegli lo strumento e tocca la casella' }), CAL({ wheel:true, st:3, pend:true, say:'Poi Salva', hold:2000 })] });
+        anim:[CAL({ wheel:true, st:1, say:'Il pannello strumenti, in basso a destra', hold:2400 }), CAL({ wheel:true, hit:'c0-3', st:2, say:'Scegli lo strumento e tocca la casella' }), CAL({ wheel:true, st:3, pend:true, say:'Poi Salva', hold:2000 })] });
     T(cGe, { id:'admin', t:'Area admin', icon:'admin_panel_settings', when:() => false,   // 29/11/2026: l'admin è nel Gestionale, non più nell'app
         sub:'Riservata all’amministratore: impostazioni dell’app per tutti.',
         steps:['<b>' + mp('riserv') + '</b> e la password dell’admin.',

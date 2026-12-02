@@ -162,8 +162,10 @@
         }
         if(coordOpTool) { const o = WHEEL_OP_TOOLS.find(x => x.id === coordOpTool); if(o) return { key:'op', name:o.label, hint:o.hint }; }
         if(coordCellTool) { const o = WHEEL_CELL_TOOLS.find(x => x.id === coordCellTool); if(o) return { key:'ct', ct:o, name:o.label, hint:o.hint }; }
-        return { key:'select', name:'Nessuno strumento', hint:'scegli dalla ruota cosa inserire' };
+        return { key:'select', name:'Nessun turno scelto', hint: twVP.w > 700 ? 'scegli un turno qui sotto, oppure trascina una casella su un\u2019altra per scambiarle' : 'scegli un turno e poi tocca le caselle' };
     }
+    // dopo aver scelto un turno il pannello si chiude: di base solo sul telefono (così si vede il calendario)
+    function twAutoClose() { let k = null; try { k = localStorage.getItem(WHEEL_AUTOCLOSE_KEY); } catch(e) {} return k === null ? twNarrow() : k === '1'; }
     function setCoordTool(kind, v, subV, silent) {
         coordSwapMode = kind === 'swap'; coordSwapFirst = null;
         coordSeqTool = kind === 'seq' ? v : null;
@@ -181,7 +183,7 @@
         document.body.classList.toggle('select-active', kind === 'select');
         applyEditModeDraggable();
         if(!silent) vibrate();
-        if((kind === 'paint' || kind === 'erase' || kind === 'seq' || kind === 'rep' || kind === 'op' || kind === 'ct') && !silent && localStorage.getItem(WHEEL_AUTOCLOSE_KEY) !== '0') twExpanded = false;
+        if((kind === 'paint' || kind === 'erase' || kind === 'seq' || kind === 'rep' || kind === 'op' || kind === 'ct') && !silent && twAutoClose()) twExpanded = false;
         twRender(); twPlace(); updateCoordToolbarState();
     }
     function updateCoordToolbarState() {
@@ -687,28 +689,27 @@
         return "vuoto (excel)";
     }
 
-    // ═══ RUOTA STRUMENTI ══════════════════════════════════════════════════
+    // ═══ PANNELLO STRUMENTI (prima "ruota strumenti") ═══════════════════════
+    // 02/12/2026 (Mat): la ruota era piena di scritte una sopra l'altra. Ora è un pannello:
+    // in alto lo strumento attivo, quattro schede (Turni, Assenze, Reperibilità, Operatori),
+    // i pulsanti colorati in griglia e in fondo Seleziona/Scambia/Gomma, Annulla/Ripeti, Salva.
+    // Da computer si sposta trascinando la testata; dal telefono è un foglio in basso.
+    // Chiuso diventa un pulsante tondo con lo strumento attivo e le modifiche da salvare.
     const WHEEL_ACTIONS = [
-        { id:'select',  icon:'arrow_selector_tool', label:'Nessuno strumento',  hint:'il tocco non cambia le caselle' },
-        { id:'swap',    icon:'swap_horiz',          label:'Scambia',    hint:'tocca due celle' },
-        { id:'erase',   icon:'ink_eraser',          label:'Gomma',      hint:'svuota le celle' },
-        { id:'undo',    icon:'undo',                label:'Annulla',    hint:'Ctrl+Z' },
-        { id:'redo',    icon:'redo',                label:'Ripeti',     hint:'Ctrl+Y' },
-        { id:'save',    icon:'save',                label:'Salva',      hint:'rende visibili a tutti' },
-        { id:'discard', icon:'restart_alt',         label:'Scarta',     hint:'torna all\u2019ultimo salvataggio' },
-        { id:'exit',    icon:'logout',              label:'Esci',       hint:'chiude la modalità modifica' }
+        { id:'select',  icon:'arrow_selector_tool', label:'Libero', hint:'nessun turno scelto: il tocco non cambia le caselle' },
+        { id:'swap',    icon:'swap_horiz',          label:'Scambia',   hint:'tocca due celle' },
+        { id:'erase',   icon:'ink_eraser',          label:'Gomma',     hint:'svuota le celle' },
+        { id:'undo',    icon:'undo',                label:'Annulla',   hint:'Ctrl+Z' },
+        { id:'redo',    icon:'redo',                label:'Ripeti',    hint:'Ctrl+Y' },
+        { id:'discard', icon:'restart_alt',         label:'Scarta',    hint:'torna all’ultimo salvataggio' },
+        { id:'save',    icon:'save',                label:'Salva',     hint:'rende visibili a tutti' }
     ];
-    // Dimensione della ruota (G = quella storica da 300 px). Su schermi piccoli si
-    // riduce da sola per stare sempre dentro lo schermo.
-    const WHEEL_SIZE_KEY = 'coord_wheel_size', WHEEL_MODE_KEY = 'coord_wheel_mode';
-    const WHEEL_SIZES = { P:210, M:250, G:300 };
-    // Tipologie di ruota: si cambiano con le frecce della barra sopra la ruota.
-    // L'anello interno (strumenti) è lo stesso per tutte, cambia l'anello esterno.
+    const WHEEL_MODE_KEY = 'coord_wheel_mode';
     const WHEEL_MODES = [
-        { id:'turni',     label:'Turni',        sub:'turni e sequenze' },
-        { id:'assenze',   label:'Assenze',      sub:'ferie, permessi, malattia' },
-        { id:'rep',       label:'Reperibilità', sub:'aggiungi, sposta, fasce' },
-        { id:'operatori', label:'Operatori',    sub:'nomi e colonne' }
+        { id:'turni',     label:'Turni',        icon:'schedule',        sub:'turni e sequenze' },
+        { id:'assenze',   label:'Assenze',      icon:'event_busy',      sub:'ferie, permessi, malattia' },
+        { id:'rep',       label:'Reperibilità', icon:'phone_in_talk',   sub:'aggiungi, sposta, elimina' },
+        { id:'operatori', label:'Operatori',    icon:'manage_accounts', sub:'nomi e colonne' }
     ];
     // Sequenze: toccando un giorno si inseriscono i turni da quel giorno in avanti.
     const TURNISTI_CYCLE = ['P','M','N','SM','R'];   // pomeriggio, mattina, notte, smonto, riposo
@@ -726,27 +727,18 @@
         // autisti: niente strumento per dividere le fasce (le cessioni arrivano dal portale Richieste)
         { id:'del',   short:'− REP', icon:'remove_circle', label:'Elimina reperibilità', hint:'tocca la reperibilità da eliminare', fill:'#dc2626' }
     ];
+    // titoli dei gruppi nella griglia (numero del gruppo di wheelRingItems)
+    const TD_GROUPS = { turni: { 0:'Turnisti', 1:'Diurnisti', 3:'Altri turni', 4:'Sequenze turnisti', 5:'Sequenze diurnisti' },
+        assenze: { 2:'Assenze', 3:'Altre assenze', 5:'Con le ore' }, rep: { 0:'Reperibilità' }, operatori: { 0:'Colonne degli operatori' } };
     let twMode = (() => { try { const m = localStorage.getItem(WHEEL_MODE_KEY); return WHEEL_MODES.some(x => x.id === m) ? m : 'turni'; } catch(e) { return 'turni'; } })();
     let coordSeqTool = null, coordRepTool = null, coordRepMoveFirst = null;
-    function twPrefSize() { let k = 'G'; try { k = localStorage.getItem(WHEEL_SIZE_KEY) || 'G'; } catch(e) {} return WHEEL_SIZES[k] ? k : 'G'; }
-    function twSize() {
-        const fit = Math.min(twVP.w - 24, twVP.h - 150);
-        return Math.round(Math.max(170, Math.min(WHEEL_SIZES[twPrefSize()], fit)));
-    }
-    function twSetSize(k) { try { localStorage.setItem(WHEEL_SIZE_KEY, k); } catch(e) {} vibrate(); twRender(); twPlace(); }
-    function twSwitchMode(dir) {
-        const i = WHEEL_MODES.findIndex(m => m.id === twMode);
-        twMode = WHEEL_MODES[(i + dir + WHEEL_MODES.length) % WHEEL_MODES.length].id;
-        try { localStorage.setItem(WHEEL_MODE_KEY, twMode); } catch(e) {}
+    function twNarrow() { return twVP.w <= 700; }
+    function twSetMode(id) {
+        if(!WHEEL_MODES.some(m => m.id === id)) return;
+        twMode = id; try { localStorage.setItem(WHEEL_MODE_KEY, twMode); } catch(e) {}
         twHover = null; vibrate(); twRender(); twPlace();
-        if(ccSection === 'modifica') { const prev = document.getElementById('cc-wheel-preview'); if(prev) prev.innerHTML = buildWheelMarkup(260, true); }
     }
-    // Elementi dell'anello esterno per la ruota attiva.
-    function wheelRingItemsOld() {
-        if(twMode === 'sequenze') return WHEEL_SEQUENCES.map(s => ({ kind:'seq', id:s.id, short:s.short, label:s.label, time:s.desc, fill:s.fill, fg:'#fff', group:s.group, dashed:s.dashed }));
-        if(twMode === 'rep') return WHEEL_REP_TOOLS.map(r => ({ kind:'rep', id:r.id, short:r.short, label:r.label, time:r.hint, fill:r.fill, fg:'#fff', group:0, icon:r.icon }));
-        return wheelPaletteItems().map((it, i) => Object.assign({ kind:'pal', i }, it));
-    }
+    function twSwitchMode(dir) { const i = WHEEL_MODES.findIndex(m => m.id === twMode); twSetMode(WHEEL_MODES[(i + dir + WHEEL_MODES.length) % WHEEL_MODES.length].id); }
     function wheelPaletteItems() {
         const items = [];
         STANDARD_CODES.forEach(c => items.push({ v:c, subV:'', short:c, label:SHIFT_NAMES[c] || c, time:SCHEDULE[c] && SCHEDULE[c] !== 'RIPOSO' ? SCHEDULE[c] : '', colors:MAIN_CODE_COLORS[c], group:0 }));
@@ -760,6 +752,7 @@
         });
         return items;
     }
+    // usati anche dalla ruota delle ferie desiderate
     function annularSector(cx, cy, r0, r1, a0, a1) {
         const p = (r, a) => { const t = (a - 90) * Math.PI / 180; return [(cx + r*Math.cos(t)).toFixed(2), (cy + r*Math.sin(t)).toFixed(2)]; };
         const large = (a1 - a0) > 180 ? 1 : 0;
@@ -767,103 +760,73 @@
         return `M${x1} ${y1}A${r1} ${r1} 0 ${large} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${large} 0 ${x4} ${y4}Z`;
     }
     function polar(cx, cy, r, a) { const t = (a - 90) * Math.PI / 180; return [cx + r*Math.cos(t), cy + r*Math.sin(t)]; }
-    // Costruisce la ruota: anello interno = strumenti, anello esterno = turni e assenze.
+    function twItemSelected(it) {
+        if(it.kind === 'pal') return !!(coordPaintTool && !coordPaintTool.clear && coordPaintTool.v === it.v && coordPaintTool.subV === it.subV);
+        if(it.kind === 'seq') return coordSeqTool === it.id;
+        if(it.kind === 'rep') return coordRepTool === it.id;
+        if(it.kind === 'op') return coordOpTool === it.id;
+        if(it.kind === 'ct') return coordCellTool === it.id;
+        return false;
+    }
+    // griglia dei pulsanti della scheda attiva (preview = copia statica per l'area coordinatore)
+    function twGridHtml(preview) {
+        const items = wheelRingItems(), names = TD_GROUPS[twMode] || {};
+        const groups = [...new Set(items.map(it => it.group))].sort((a, b) => a - b);
+        return groups.map(g => `<div class="td-gl">${esc(names[g] || '')}</div><div class="td-gg">${items.map((it, idx) => {
+            if(it.group !== g) return '';
+            const bg = it.fill || (it.colors ? `var(${it.colors.bg})` : '#94a3b8'), fg = it.fg || (it.colors ? `var(${it.colors.fg})` : '#fff');
+            const sel = !preview && twItemSelected(it);
+            const sub = it.icon ? `<span class="msym">${it.icon}</span>` : '';
+            return `<button class="td-chip${sel ? ' sel' : ''}${it.dashed ? ' dashed' : ''}" style="--cb:${bg};--cf:${fg}" data-kind="${it.kind}" data-i="${idx}" data-id="${esc(it.id || '')}" title="${esc(it.label + (it.time ? ' · ' + it.time : ''))}" aria-pressed="${sel}">${sub}<b>${esc(it.short)}</b><small>${esc(it.label)}</small></button>`; }).join('')}</div>`).join('');
+    }
+    function twToolsHtml() {
+        const t = currentToolInfo(), n = pendingChangesCount();
+        return WHEEL_ACTIONS.map(a => {
+            const on = (a.id === 'select' || a.id === 'swap' || a.id === 'erase') && t.key === a.id;
+            const off = (a.id === 'undo' && !coordUndoStack.length) || (a.id === 'redo' && !coordRedoStack.length) || ((a.id === 'save' || a.id === 'discard') && !n);
+            return `${a.id === 'undo' || a.id === 'discard' ? '<span class="td-sep"></span>' : ''}<button class="td-tool td-${a.id}${on ? ' on' : ''}" data-act="${a.id}" ${off ? 'disabled' : ''} title="${esc(a.label + ' · ' + a.hint)}"><span class="msym">${a.icon}</span><span>${a.id === 'save' && n ? `Salva <i>${n}</i>` : esc(a.label)}</span></button>`;
+        }).join('');
+    }
+    function twTabsHtml() { return WHEEL_MODES.map(m => `<button role="tab" aria-selected="${m.id === twMode}" class="${m.id === twMode ? 'on' : ''}" onclick="twSetMode('${m.id}')" title="${esc(m.sub)}"><span class="msym">${m.icon}</span>${esc(m.label)}</button>`).join(''); }
+    // anteprima statica nell'area coordinatore (sezione Modifica turni)
     function buildWheelMarkup(size, preview) {
-        const S = size, c = S/2, k = S/300;
-        const rIn0 = 42*k, rIn1 = 88*k, rOut0 = 93*k, rOut1 = 147*k;
-        const items = wheelRingItems();
+        return `<div class="cc-scope td-preview"><div class="td-panel"><div class="td-head"><div class="td-cur"><span class="td-cur-sw plain"><span class="msym">arrow_selector_tool</span></span><span>Nessun turno scelto<small>scegli un turno e poi tocca le caselle</small></span></div></div>
+            <div class="td-tabs">${twTabsHtml()}</div><div class="td-grid">${twGridHtml(true)}</div></div></div>`;
+    }
+    function twHubSwatch() {
         const t = currentToolInfo();
-        let paths = `<circle class="tw-back" cx="${c}" cy="${c}" r="${rOut1+1.5*k}"/>`, labels = '';
-        // anello interno
-        const nA = WHEEL_ACTIONS.length, stepA = 360 / nA;
-        WHEEL_ACTIONS.forEach((a, i) => {
-            const a0 = i*stepA - stepA/2 + 0.8, a1 = (i+1)*stepA - stepA/2 - 0.8;
-            let st = '';
-            if(!preview) {
-                if((a.id === 'select' && t.key === 'select') || (a.id === 'swap' && t.key === 'swap') || (a.id === 'erase' && t.key === 'erase')) st = 'on';
-                if((a.id === 'undo' && !coordUndoStack.length) || (a.id === 'redo' && !coordRedoStack.length) || ((a.id === 'save' || a.id === 'discard') && !pendingChangesCount())) st = 'off';
-            }
-            paths += `<path class="tw-seg act ${st}" data-kind="act" data-id="${a.id}" d="${annularSector(c,c,rIn0,rIn1,a0,a1)}"><title>${esc(a.label)}</title></path>`;
-            const [x,y] = polar(c, c, (rIn0+rIn1)/2, i*stepA);
-            labels += `<span class="tw-lbl ico ${st}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><span class="msym" style="font-size:${Math.round(20*k)}px">${a.icon}</span></span>`;
-        });
-        // anello esterno, con uno stacco tra i gruppi
-        const groups = [...new Set(items.map(it => it.group))].sort().map(g => items.filter(it => it.group === g));
-        const gap = groups.length > 1 ? 5 : 0, pad = 0.9;
-        const step = (360 - gap*groups.length) / items.length;
-        let ang = -step/2 - gap/2;
-        groups.forEach(g => {
-            ang += gap/2;
-            g.forEach(it => {
-                const a0 = ang + pad/2, a1 = ang + step - pad/2;
-                let sel = false;
-                if(!preview) {
-                    if(it.kind === 'pal') sel = !!(coordPaintTool && !coordPaintTool.clear && coordPaintTool.v === it.v && coordPaintTool.subV === it.subV);
-                    else if(it.kind === 'seq') sel = coordSeqTool === it.id;
-                    else if(it.kind === 'rep') sel = coordRepTool === it.id;
-                    else if(it.kind === 'op') sel = coordOpTool === it.id;
-                    else if(it.kind === 'ct') sel = coordCellTool === it.id;
-                }
-                const fill = it.fill || (it.colors ? `var(${it.colors.bg})` : '#999');
-                const idx = items.indexOf(it);
-                paths += `<path class="tw-seg ${sel?'sel':''}" data-kind="${it.kind}" data-i="${idx}" data-id="${esc(it.id || '')}" d="${annularSector(c,c,rOut0,rOut1,a0,a1)}" style="fill:${fill}"><title>${esc(it.label)}</title></path>`;
-                const [x,y] = polar(c, c, (rOut0+rOut1)/2, (a0+a1)/2);
-                const fg = it.fg || (it.colors ? `var(${it.colors.fg})` : '#fff');
-                const fs = Math.max(9, Math.round((it.short.length>2?10:11.5)*k));
-                const inner = it.icon ? `<span class="msym" style="display:block;font-size:${Math.round(22*k)}px;margin:0 auto 2px">${it.icon}</span>${esc(it.short)}` : esc(it.short);
-                labels += `<span class="tw-lbl ${it.dashed?'dashed':''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;color:${fg};font-size:${fs}px">${inner}</span>`;
-                ang += step;
-            });
-            ang += gap/2;
-        });
-        const svg = `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" aria-hidden="${preview?'true':'false'}">${paths}</svg><div class="tw-labels">${labels}</div>`;
-        if(!preview) return svg;
-        // anteprima statica per la console
-        const hubR = 34*k;
-        return `<div class="cc-scope" style="position:relative;width:${S}px;height:${S}px;pointer-events:none">${svg.replace('<svg ', '<svg style="filter:none" ')}<div style="position:absolute;left:50%;top:50%;width:${hubR*2}px;height:${hubR*2}px;margin:-${hubR}px 0 0 -${hubR}px;border-radius:50%;background:var(--cc-surface);border:3px solid var(--cc-ink);display:flex;align-items:center;justify-content:center;font:500 11px/1.1 var(--cc-font);color:var(--cc-muted);text-align:center">centro</div></div>`;
+        if(t.key === 'paint' && t.item) return { style: swatchStyle(t.item.colors), html: esc(t.item.short) };
+        if(t.key === 'seq' || t.key === 'rep' || t.key === 'ct') { const o = t.key === 'seq' ? t.seq : t.key === 'rep' ? t.rep : t.ct; return { style: `background:${o.fill};color:#fff`, html: esc(o.short) }; }
+        const ic = { select:'arrow_selector_tool', swap:'swap_horiz', erase:'ink_eraser', op:'manage_accounts' }[t.key] || 'arrow_selector_tool';
+        return { style: '', html: `<span class="msym">${ic}</span>`, plain: true };
     }
     function twRender() {
-        const ring = document.getElementById('tw-ring'); if(!ring) return;
-        const wheel = document.getElementById('tool-wheel');
+        const wheel = document.getElementById('tool-wheel'), grid = document.getElementById('tw-ring'); if(!wheel || !grid) return;
         wheel.classList.toggle('collapsed', !twExpanded);
-        const S = twSize();
-        wheel.style.width = wheel.style.height = S + 'px';
-        wheel.style.setProperty('--tw-hub', Math.max(54, Math.round(72 * S / 300)) + 'px');
-        const mode = WHEEL_MODES.find(m => m.id === twMode) || WHEEL_MODES[0];
-        const modeEl = document.getElementById('tw-bar-mode');
-        if(modeEl) modeEl.innerHTML = `${esc(mode.label)}<small>${WHEEL_MODES.indexOf(mode)+1}/${WHEEL_MODES.length} · ${esc(mode.sub)}</small>`;
-        const pref = twPrefSize();
-        document.querySelectorAll('#tw-bar .tw-bar-sizes button').forEach(b => b.classList.toggle('on', b.dataset.size === pref));
+        wheel.classList.toggle('narrow', twNarrow());
+        const sw = twHubSwatch(), hs = document.getElementById('tw-hub-sw');
+        if(hs) { hs.className = 'tw-hub-sw' + (sw.plain ? ' plain' : ''); if(sw.style) hs.setAttribute('style', sw.style); else hs.removeAttribute('style'); hs.innerHTML = sw.html; }
         if(twExpanded) {
-            ring.innerHTML = buildWheelMarkup(S, false);
-            ring.querySelectorAll('path.tw-seg').forEach(p => {
-                p.addEventListener('click', twOnSegmentClick);
-                p.addEventListener('pointerenter', () => { twHover = p; twCaption(); });
-                p.addEventListener('pointerleave', () => { if(twHover === p) twHover = null; twCaption(); });
-            });
+            document.getElementById('td-tabs').innerHTML = twTabsHtml();
+            const st = grid.scrollTop; grid.innerHTML = twGridHtml(false); grid.scrollTop = st;
+            document.getElementById('td-tools').innerHTML = twToolsHtml();
         }
-        // centro
-        const t = currentToolInfo(); const sw = document.getElementById('tw-hub-sw');
-        if(t.key === 'paint' && t.item) { sw.className = 'tw-hub-sw'; sw.setAttribute('style', swatchStyle(t.item.colors)); sw.textContent = t.item.short; }
-        else if(t.key === 'seq' || t.key === 'rep' || t.key === 'ct') { const o = t.key === 'seq' ? t.seq : t.key === 'rep' ? t.rep : t.ct; sw.className = 'tw-hub-sw'; sw.setAttribute('style', `background:${o.fill};color:#fff;width:auto;min-width:30px;padding:0 4px`); sw.textContent = o.short; }
-        else { sw.className = 'tw-hub-sw plain'; sw.removeAttribute('style'); const ic = { select:'arrow_selector_tool', swap:'swap_horiz', erase:'ink_eraser' }[t.key] || 'touch_app'; sw.innerHTML = `<span class="msym">${ic}</span>`; }
         twCaption();
     }
     function twCaption() {
         const cap = document.getElementById('tw-caption'); if(!cap) return;
-        if(twHover) {
-            if(twHover.dataset.kind === 'act') { const a = WHEEL_ACTIONS.find(x => x.id === twHover.dataset.id); cap.innerHTML = `${esc(a.label)}<small>${esc(a.hint)}</small>`; return; }
-            const it = wheelRingItems()[+twHover.dataset.i]; if(!it) return; cap.innerHTML = `${esc(it.label)}${it.time?`<small>${esc(it.time)}</small>`:''}`; return;
-        }
-        const t = currentToolInfo();
-        cap.innerHTML = `${esc(t.name)}<small>${esc(t.hint)}</small>`;
+        const sw = twHubSwatch(); let name, hint;
+        if(twHover) { const it = wheelRingItems()[+twHover.dataset.i]; if(it) { name = it.label; hint = it.time || ''; } }
+        if(!name) { const t = currentToolInfo(); name = t.name; hint = t.hint; }
+        cap.innerHTML = `<span class="td-cur-sw${sw.plain ? ' plain' : ''}"${sw.style ? ` style="${sw.style}"` : ''}>${sw.html}</span><span>${esc(name)}${hint ? `<small>${esc(hint)}</small>` : ''}</span>`;
     }
     function twOnSegmentClick(e) {
-        const p = e.currentTarget;
-        if(p.dataset.kind === 'pal') { const it = wheelRingItems()[+p.dataset.i]; twHover = null; setCoordTool('paint', it.v, it.subV); return; }
+        const p = e.currentTarget || e;
+        if(p.dataset.kind === 'pal') { const it = wheelRingItems()[+p.dataset.i]; twHover = null; if(it) setCoordTool('paint', it.v, it.subV); return; }
         if(p.dataset.kind === 'op') { twHover = null; twOpClick(p.dataset.id); return; }
         if(p.dataset.kind === 'seq' || p.dataset.kind === 'rep' || p.dataset.kind === 'ct') { twHover = null; setCoordTool(p.dataset.kind, p.dataset.id); return; }
-        const id = p.dataset.id;
+    }
+    function twOnAction(id) {
         if(id === 'select' || id === 'swap' || id === 'erase') { twHover = null; setCoordTool(id); }
         else if(id === 'undo') coordUndo();
         else if(id === 'redo') coordRedo();
@@ -871,60 +834,63 @@
         else if(id === 'discard') coordResetChanges();
         else if(id === 'exit') exitCoordEdit();
     }
-    function twDefaultPos() { return { x: twVP.w - 60, y: twVP.h - 120 }; }
+    function twToggle(open) { twExpanded = open === undefined ? !twExpanded : !!open; twHover = null; vibrate(); twRender(); twPlace(); }
+    // posizione: distanza del pannello dal bordo destro e dal basso (computer)
+    function twDefaultPos() { return { r: 16, b: 66 }; }
     function twLoadPos() {
-        if(twPos) return twPos;
-        try { const p = JSON.parse(localStorage.getItem(WHEEL_POS_KEY)); if(p && isFinite(p.x) && isFinite(p.y)) twPos = p; } catch(e) {}
-        if(!twPos) twPos = twDefaultPos();
+        if(twPos && isFinite(twPos.r)) return twPos;
+        try { const p = JSON.parse(localStorage.getItem(WHEEL_POS_KEY)); if(p && isFinite(p.r) && isFinite(p.b)) twPos = p; } catch(e) {}
+        if(!twPos || !isFinite(twPos.r)) twPos = twDefaultPos();
         return twPos;
     }
-    function twClamp(p, expanded) {
-        const W = twVP.w, H = twVP.h, half = twSize() / 2;
-        const r = expanded ? half : 34, top = expanded ? half + 46 : 40, bottom = expanded ? half + 66 : 100;
-        const x = W < r*2 + 16 ? W/2 : Math.min(Math.max(p.x, r + 8), W - r - 8);
-        const y = H < top + bottom ? H/2 : Math.min(Math.max(p.y, top + (expanded ? 0 : 20)), H - bottom);
-        return { x, y };
+    function twClamp(p) {
+        const panel = document.getElementById('td-panel'), w = panel ? panel.offsetWidth || 360 : 360, h = panel ? panel.offsetHeight || 420 : 420;
+        return { r: Math.min(Math.max(p.r, 6), Math.max(6, twVP.w - w - 6)), b: Math.min(Math.max(p.b, 58), Math.max(58, twVP.h - h - 6)) };
     }
     function twPlace() {
         const wheel = document.getElementById('tool-wheel'); if(!wheel) return;
-        const p = twClamp(twLoadPos(), twExpanded), half = twSize() / 2;
-        wheel.style.transform = `translate(${Math.round(p.x - half)}px, ${Math.round(p.y - half)}px)`;
-        wheel.classList.toggle('caption-top', p.y > twVP.h - (half + 80));
-        // la barra (frecce + dimensione) può essere più larga della ruota: resta dentro lo schermo
-        const bar = document.getElementById('tw-bar');
-        if(bar && twExpanded) {
-            const bw = bar.offsetWidth, W = twVP.w;
-            const left = Math.min(Math.max(p.x - bw / 2, 8), Math.max(8, W - 8 - bw));
-            bar.style.transform = `translateX(calc(-50% + ${Math.round(left - (p.x - bw / 2))}px))`;
+        if(twNarrow()) {   // telefono: sopra la striscia di Modifica turni (e la barra in basso)
+            const strip = document.getElementById('coord-edit-strip'), st = strip && strip.offsetHeight ? strip.getBoundingClientRect().top : twVP.h - 64;
+            wheel.style.right = ''; wheel.style.bottom = Math.max(0, Math.round(twVP.h - st) + (twExpanded ? 0 : 10)) + 'px'; return;
         }
+        const p = twExpanded ? twClamp(twLoadPos()) : twLoadPos();
+        wheel.style.right = Math.round(p.r) + 'px'; wheel.style.bottom = Math.round(p.b) + 'px';
     }
-    function twResetPosition() { twPos = twDefaultPos(); localStorage.removeItem(WHEEL_POS_KEY); twPlace(); ccToast('Ruota riportata in basso a destra'); }
-    (function setupToolWheelDrag() {
-        const hub = document.getElementById('tw-hub'); if(!hub) return;
-        let start = null;
-        hub.addEventListener('pointerdown', e => {
-            e.preventDefault();
-            const p = twClamp(twLoadPos(), twExpanded);
-            start = { x:e.clientX, y:e.clientY, px:p.x, py:p.y, moved:false, id:e.pointerId };
-            try { hub.setPointerCapture(e.pointerId); } catch(err) {}
+    function twResetPosition() { twPos = twDefaultPos(); try { localStorage.removeItem(WHEEL_POS_KEY); } catch(e) {} twPlace(); ccToast('Pannello strumenti riportato in basso a destra'); }
+    (function setupToolPanel() {
+        const wheel = document.getElementById('tool-wheel'); if(!wheel) return;
+        // clic sui pulsanti (delegato: la griglia si ridisegna spesso)
+        wheel.addEventListener('click', e => {
+            const chip = e.target.closest('.td-chip'); if(chip) { twOnSegmentClick(chip); return; }
+            const act = e.target.closest('.td-tool'); if(act && !act.disabled) twOnAction(act.dataset.act);
         });
-        hub.addEventListener('pointermove', e => {
+        wheel.addEventListener('pointerover', e => { const c = e.target.closest('.td-chip'); if(c !== twHover && e.pointerType === 'mouse') { twHover = c; twCaption(); } });
+        wheel.addEventListener('pointerleave', () => { if(twHover) { twHover = null; twCaption(); } });
+        // spostamento: testata del pannello o pulsante tondo (un tocco senza spostare apre/chiude)
+        let start = null;
+        const down = e => {
+            if(twNarrow() || e.button > 0 || e.target.closest('button:not(#tw-hub)')) return;
+            const p = twLoadPos(); start = { x: e.clientX, y: e.clientY, r: p.r, b: p.b, moved: false, id: e.pointerId, el: e.currentTarget };
+            try { e.currentTarget.setPointerCapture(e.pointerId); } catch(err) {}
+        };
+        const move = e => {
             if(!start || e.pointerId !== start.id) return;
             const dx = e.clientX - start.x, dy = e.clientY - start.y;
             if(!start.moved && Math.hypot(dx, dy) < 6) return;
-            start.moved = true;
-            twPos = { x: start.px + dx, y: start.py + dy };
-            twPlace();
-        });
-        const end = e => {
-            if(!start || (e && e.pointerId !== start.id)) return;
-            const s = start; start = null;
-            if(s.moved) { twPos = twClamp(twPos, twExpanded); localStorage.setItem(WHEEL_POS_KEY, JSON.stringify(twPos)); twPlace(); }
-            else { twExpanded = !twExpanded; twHover = null; twRender(); twPlace(); vibrate(); }
+            start.moved = true; wheel.classList.add('dragging');
+            twPos = twClamp({ r: start.r - dx, b: start.b - dy }); twPlace();
         };
-        hub.addEventListener('pointerup', end);
-        hub.addEventListener('pointercancel', () => { start = null; });
-        hub.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); twExpanded = !twExpanded; twRender(); twPlace(); } });
+        const up = e => {
+            if(!start || (e && e.pointerId !== start.id)) return;
+            const s = start; start = null; wheel.classList.remove('dragging');
+            if(s.moved) { try { localStorage.setItem(WHEEL_POS_KEY, JSON.stringify(twPos)); } catch(err) {} }
+            else if(s.el.id === 'tw-hub') { twToggle(true); s.el._skipClick = true; }
+        };
+        ['td-head', 'tw-hub'].forEach(id => { const el = document.getElementById(id); if(!el) return;
+            el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move);
+            el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { start = null; wheel.classList.remove('dragging'); }); });
+        const hub = document.getElementById('tw-hub');
+        hub.addEventListener('click', e => { if(hub._skipClick) { hub._skipClick = false; return; } if(twNarrow()) twToggle(true); });
     })();
     window.addEventListener('resize', () => { if(coordEditModeActive) { twRender(); twPlace(); } });
     document.addEventListener('keydown', e => {
