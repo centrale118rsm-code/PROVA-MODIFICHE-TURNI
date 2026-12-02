@@ -197,6 +197,7 @@
         const b = document.getElementById('tw-badge'); if(b) { b.textContent = n || ''; b.classList.toggle('has', !!n); }
         const u = document.getElementById('tw-sat-undo'); if(u) u.disabled = !coordUndoStack.length;
         if(coordEditModeActive && twExpanded) twRender();
+        else if(coordEditModeActive && twDocked) twDockRender();
     }
     function coordConfirmChanges(quiet) { return saveAllPendingChanges(quiet); }
     async function coordResetChanges() {
@@ -810,7 +811,33 @@
             const [x, y] = polar(c, c, (rIn0 + rIn1) / 2, i * stepA);
             labels += `<span class="tw-lbl ico${cls}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px"><span class="msym" style="font-size:${Math.round(19 * k)}px">${a.icon}</span>${id === 'save' && st.n ? `<i>${st.n}</i>` : ''}</span>`;
         });
-        return `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}">${paths}${ring.paths}</svg><div class="tw-labels">${labels}${ring.labels}</div>`;
+        const arcs = twArcsA(S, k, preview), m = Math.round(36 * k);
+        return `<svg viewBox="${-m} ${-m} ${S + 2 * m} ${S + 2 * m}" width="${S + 2 * m}" height="${S + 2 * m}" style="left:${-m}px;top:${-m}px">${paths}${ring.paths}${arcs.paths}</svg><div class="tw-labels">${labels}${ring.labels}${arcs.labels}</div>`;
+    }
+    // 02/12/2026 (Mat): nella ruota A le due barre stanno fuori dalla ruota ma piegate ad arco,
+    // una sopra (vista, le quattro schede, passa alla barra in basso) e una sotto (strumento scelto).
+    function twArcPath(c, r, a0, a1, sweep) { const [x0, y0] = polar(c, c, r, a0), [x1, y1] = polar(c, c, r, a1); return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sweep} ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+    const TW_CAP_A0 = 118, TW_CAP_A1 = 242;
+    function twArcsA(S, k, preview) {
+        const c = S / 2, r0 = 147 * k, r1 = 179 * k, pre = preview ? 'twp' : 'twa';
+        const segs = [{ arc: 'view', icon: 'view_compact', label: 'Vista compatta', w: 15, on: typeof calCompact !== 'undefined' && calCompact }]
+            .concat(WHEEL_MODES.map(m => ({ tab: m.id, label: m.label, w: 30, on: m.id === twMode })))
+            .concat([{ arc: 'dock', icon: 'dock_to_bottom', label: 'Strumenti in una barra in basso', w: 15 }]);
+        const tot = segs.reduce((a, x) => a + x.w, 0);
+        let a = -tot / 2, paths = '', labels = '';
+        segs.forEach((g, i) => {
+            const a0 = a, a1 = a + g.w, mid = (a0 + a1) / 2; a = a1;
+            const attr = g.tab ? `data-tab="${g.tab}"` : `data-arc="${g.arc}"`;
+            paths += `<path class="tw-arc${g.on ? ' on' : ''}${g.icon ? ' ico' : ''}" ${attr} d="${annularSector(c, c, r0, r1, a0 + .6, a1 - .6)}"><title>${esc(g.label)}</title></path>`;
+            if(g.tab) paths += `<path id="${pre}-tp${i}" d="${twArcPath(c, (r0 + r1) / 2 - 4 * k, a0, a1, 1)}" fill="none" stroke="none" style="pointer-events:none"/><text class="tw-arc-t${g.on ? ' on' : ''}" style="font-size:${(10.5 * k).toFixed(1)}px"><textPath href="#${pre}-tp${i}" startOffset="50%" text-anchor="middle">${esc(g.label)}</textPath></text>`;
+            else { const [x, y] = polar(c, c, (r0 + r1) / 2, mid); labels += `<span class="tw-lbl tw-arc-ic${g.on ? ' on' : ''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;transform:translate(-50%,-50%) rotate(${mid.toFixed(0)}deg)"><span class="msym" style="font-size:${Math.round(18 * k)}px">${g.icon}</span></span>`; }
+        });
+        // arco sotto: nome dello strumento e suggerimento, scritti lungo l'arco
+        paths += `<path class="tw-arc cap" d="${annularSector(c, c, r0, r1, TW_CAP_A0, TW_CAP_A1)}"/>`
+            + `<path id="${pre}-cp1" d="${twArcPath(c, r0 + 13 * k, TW_CAP_A1, TW_CAP_A0, 0)}" fill="none" stroke="none"/><path id="${pre}-cp2" d="${twArcPath(c, r0 + 25 * k, TW_CAP_A1, TW_CAP_A0, 0)}" fill="none" stroke="none"/>`
+            + `<text class="tw-arc-cn" style="font-size:${(11.5 * k).toFixed(1)}px"><textPath id="${pre}-cn" href="#${pre}-cp1" startOffset="50%" text-anchor="middle">${preview ? 'Nessun turno scelto' : ''}</textPath></text>`
+            + `<text class="tw-arc-ch" style="font-size:${(9 * k).toFixed(1)}px"><textPath id="${pre}-ch" href="#${pre}-cp2" startOffset="50%" text-anchor="middle">${preview ? 'scegli un turno e poi tocca le caselle' : ''}</textPath></text>`;
+        return { paths, labels };
     }
     function twWheelB(S, preview) {
         const c = S / 2, k = S / 300, r0 = 84 * k, r1 = 142 * k;
@@ -881,7 +908,50 @@
         }
         if(!name) { const t = currentToolInfo(); name = t.name; hint = t.hint; }
         cap.innerHTML = `<b>${esc(name)}</b>${hint ? `<small>${esc(hint)}</small>` : ''}`;
+        const cn = document.getElementById('twa-cn'), ch = document.getElementById('twa-ch');
+        if(cn && ch) {   // ruota A: la didascalia è scritta lungo l'arco in basso
+            const k = twSize() / 300, len = (147 + 25) * k * (TW_CAP_A1 - TW_CAP_A0) * Math.PI / 180, max = Math.floor(len / (9 * k * .56));
+            const cut = (t, n) => t.length > n ? t.slice(0, n - 1).trim() + '\u2026' : t;
+            cn.textContent = cut(name, Math.floor(max * .78)); ch.textContent = cut(hint || '', max);
+        }
+        twDockRender();
     }
+    // ── BARRA IN BASSO (02/12/2026, Mat): gli stessi strumenti in una barra fissa sopra la striscia,
+    // come la barra di Word; un tasto la fa tornare ruota. La scelta resta su questo dispositivo.
+    const TW_DOCK_KEY = 'coord_wheel_dock';
+    let twDocked = (() => { try { return localStorage.getItem(TW_DOCK_KEY) === '1'; } catch(e) { return false; } })();
+    document.body.classList.toggle('tw-docked', twDocked);
+    function twDock(on) {
+        twDocked = !!on; try { localStorage.setItem(TW_DOCK_KEY, twDocked ? '1' : '0'); } catch(e) {}
+        document.body.classList.toggle('tw-docked', twDocked);
+        if(!twDocked) twExpanded = true;
+        twHover = null; vibrate(); twRender(); twPlace();
+    }
+    function twDockRender() {
+        const el = document.getElementById('tw-dock'); if(!el) return;
+        if(!twDocked || !coordEditModeActive) { el.innerHTML = ''; return; }
+        el.style.bottom = Math.max(0, twVP.h - twStripTop()) + 'px';
+        const tabs = WHEEL_MODES.map(m => `<button class="twd-tab${m.id === twMode ? ' on' : ''}" data-tab="${m.id}" title="${esc(m.label + ' · ' + m.sub)}"><span class="msym">${m.icon}</span><span class="twd-l">${esc(m.label)}</span></button>`).join('');
+        const pal = wheelRingItems().map((it, i) => `<button class="twd-it${twItemSelected(it) ? ' sel' : ''}${it.dashed ? ' dashed' : ''}" data-kind="${it.kind}" data-i="${i}" data-id="${esc(it.id || '')}" style="background:${twFill(it)};color:${twFg(it)}" title="${esc(it.label + (it.time ? ' · ' + it.time : ''))}">${it.icon ? `<span class="msym">${it.icon}</span>` : esc(it.short)}</button>`).join('');
+        const cmd = id => { const a = twAct(id), st = twActState(id);
+            return `<button class="twd-cmd${st.on ? ' on' : ''}${id === 'save' ? ' save' : ''}" data-act="${id}" ${st.off ? 'disabled' : ''} title="${esc(a.label + ' · ' + a.hint)}"><span class="msym">${a.icon}</span>${id === 'save' ? `<span class="twd-l">Salva</span>${st.n ? `<i>${st.n}</i>` : ''}` : ''}</button>`; };
+        const t = currentToolInfo();
+        el.innerHTML = `<div class="twd-tabs">${tabs}</div>
+            <div class="twd-pal">${pal}</div>
+            <div class="twd-cmds">${['select', 'swap', 'erase'].map(cmd).join('')}<span class="twd-sep"></span>${['undo', 'redo'].map(cmd).join('')}<span class="twd-sep"></span>${cmd('save')}
+                <button class="twd-cmd" data-arc="view" title="Vista compatta"><span class="msym">view_compact</span></button>
+                <button class="twd-cmd twd-wheel" data-arc="wheel" title="Torna alla ruota"><span class="msym">donut_large</span><span class="twd-l">Ruota</span></button></div>
+            <div class="twd-cap"><b>${esc(t.name)}</b> ${esc(t.hint || '')}</div>`;
+    }
+    (function setupDock() {
+        const el = document.getElementById('tw-dock'); if(!el) return;
+        el.addEventListener('click', e => {
+            const tab = e.target.closest('[data-tab]'); if(tab) { twSetMode(tab.dataset.tab); return; }
+            const arc = e.target.closest('[data-arc]'); if(arc) { if(arc.dataset.arc === 'wheel') twDock(false); else calToggleCompact(); twDockRender(); return; }
+            const it = e.target.closest('[data-kind]'); if(it) { twOnSegmentClick(it); return; }
+            const act = e.target.closest('[data-act]'); if(act && !act.disabled) twOnAction(act.dataset.act);
+        });
+    })();
     function twOnSegmentClick(e) {
         const p = e.currentTarget || e;
         if(p.dataset.kind === 'pal') { const it = wheelRingItems()[+p.dataset.i]; twHover = null; if(it) setCoordTool('paint', it.v, it.subV); return; }
@@ -907,7 +977,8 @@
     }
     function twStripTop() { const s = document.getElementById('coord-edit-strip'); return s && s.offsetHeight ? s.getBoundingClientRect().top : twVP.h - 60; }
     function twClamp(p) {
-        const half = twSize() / 2, top = 64 + 8, bottom = twStripTop() - 8 - (twVer === 'b' ? 56 : 44);
+        const ex = twVer === 'a' ? 34 * twSize() / 300 : 0;   // A: archi fuori dalla ruota
+        const half = twSize() / 2 + ex, top = 64 + 8, bottom = twStripTop() - 8 - (twVer === 'b' ? 56 : twVer === 'a' ? 0 : 44);
         const x = Math.min(Math.max(p.x, half + 6), Math.max(half + 6, twVP.w - half - 6));
         const y = twExpanded ? Math.min(Math.max(p.y, top + half), Math.max(top + half, bottom - half)) : Math.min(Math.max(p.y, 40), twStripTop() - 40);
         return { x, y };
@@ -918,7 +989,7 @@
         if(twVer === 'c' || twNarrow()) {   // angolo in basso a destra (telefono: centrata in basso)
             const st = twStripTop();
             const x = twVer === 'c' ? twVP.w - 8 - S : (twExpanded ? (twVP.w - S) / 2 : twVP.w - 8 - half - 30);
-            const y = twVer === 'c' ? st - 10 - S : (twExpanded ? st - (twVer === 'b' ? 60 : 44) - S : st - 10 - half - 30);
+            const y = twVer === 'c' ? st - 10 - S : (twExpanded ? st - (twVer === 'b' ? 60 : twVer === 'a' ? 8 + 34 * S / 300 : 44) - S : st - 10 - half - 30);
             wheel.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; return;
         }
         const p = twClamp(twLoadPos());
@@ -928,6 +999,8 @@
     (function setupToolWheel() {
         const wheel = document.getElementById('tool-wheel'); if(!wheel) return;
         wheel.addEventListener('click', e => {
+            const tab = e.target.closest('[data-tab]'); if(tab && wheel.contains(tab)) { twSetMode(tab.dataset.tab); return; }
+            const arc = e.target.closest('[data-arc]'); if(arc && wheel.contains(arc)) { if(arc.dataset.arc === 'dock') twDock(true); else { calToggleCompact(); twRender(); } return; }
             const it = e.target.closest('[data-kind]'); if(it && wheel.contains(it)) { twOnSegmentClick(it); return; }
             const act = e.target.closest('[data-act]'); if(act && !act.disabled && !act.classList.contains('off')) twOnAction(act.dataset.act);
         });
