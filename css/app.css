@@ -33,8 +33,8 @@
             --bg-stu: #ffffff; --t-stu: #dc2626; --b-stu: #dc2626;
             --bg-pn: #166534; --t-pn: #ffffff; --b-pn: #14532d;
             --bg-coord: #ffffff; --t-coord: #dc0000; --b-coord: #dc0000;
-            --bg-pl: #0f766e; --t-pl: #ffffff; --b-pl: #115e59;
-            --bg-ps: #9a3412; --t-ps: #ffffff; --b-ps: #7c2d12;
+            --bg-pl: #b45309; --t-pl: #ffffff; --b-pl: #92400e;   /* 02/12/2026: ambra (prima verde-acqua, simile a PN) */
+            --bg-ps: #475569; --t-ps: #ffffff; --b-ps: #334155;   /* 02/12/2026: grigio ardesia (prima ruggine, simile a PL) */
             --bg-ds: #7c3aed; --t-ds: #ffffff; --b-ds: #6d28d9;
             --bg-sport: #2bc4c4; --t-sport: #063b3b; --b-sport: #14a3a3;
             --bg-lutto: #111827; --t-lutto: #ffffff; --b-lutto: #000000;
@@ -2349,7 +2349,7 @@
         #coord-console .cc-brand { border-bottom:1px solid rgba(255,255,255,.1); }
         #coord-console .cc-brand b { color:#fff; font-weight:800; }
         #coord-console .cc-brand small { color:rgba(255,255,255,.62); }
-        .cc-scope .cc-brand-mark { background:url('icon-autisti3-192.png') center/cover no-repeat !important; color:transparent !important; font-size:0 !important; border-radius:11px; box-shadow:0 6px 16px -4px rgba(0,0,0,.45); }
+        .cc-scope .cc-brand-mark { background:url('../icon-autisti3-192.png') center/cover no-repeat !important; color:transparent !important; font-size:0 !important; border-radius:11px; box-shadow:0 6px 16px -4px rgba(0,0,0,.45); }
         #coord-console .cc-nav-group { color:rgba(255,255,255,.5); }
         #coord-console .cc-nav button { color:rgba(255,255,255,.88); }
         #coord-console .cc-nav button .msym { background:rgba(255,255,255,.1); border:none; color:#fff; }

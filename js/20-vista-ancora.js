@@ -70,3 +70,31 @@
     // uscendo dalla modifica (si torna alla vista scelta nelle opzioni) si resta sullo stesso giorno
     wrap('toggleCoordEditMode', o => function(active) { return active ? o.apply(this, arguments) : keepDay(() => o.apply(this, arguments)); });
 })();
+
+// ═══ Striscia di Modifica turni: il tasto "…" con filtro, note, avvisi e barra in alto ═══
+function cesMoreToggle(e, force) {
+    if(e) e.stopPropagation();
+    const p = document.getElementById('ces-more-pop'); if(!p) return;
+    const open = typeof force === 'boolean' ? force : !p.classList.contains('open');
+    p.classList.toggle('open', open); document.body.classList.toggle('ces-more-open', open);
+    if(open) setTimeout(() => document.addEventListener('click', function off(ev) { if(!p.contains(ev.target) || ev.target.closest('#ces-sumf')) { p.classList.remove('open'); document.body.classList.remove('ces-more-open'); document.removeEventListener('click', off); } }), 0);
+}
+// il pallino delle note nuove si vede anche sul tasto "…"
+(function() {
+    const o = window.edNotesUi; if(typeof o !== 'function') return;
+    window.edNotesUi = function() { const r = o.apply(this, arguments); try { const n = edNotesCount(), b = document.querySelector('.ces-more-badge'); if(b) { b.textContent = n || ''; b.style.display = n ? '' : 'none'; } } catch(e) {} return r; };
+})();
+
+// ═══ Area coordinatore: le voci usate di rado stanno sotto "Altro" (02/12/2026) ═══
+function ccNavMore(force) {
+    const x = document.getElementById('cc-nav-extra'), b = document.getElementById('cc-nav-more'); if(!x || !b) return;
+    const open = typeof force === 'boolean' ? force : !x.classList.contains('open');
+    x.classList.toggle('open', open); b.setAttribute('aria-expanded', open);
+    b.querySelector('.msym').textContent = open ? 'expand_less' : 'expand_more';
+    try { localStorage.setItem('cc_nav_more', open ? '1' : '0'); } catch(e) {}
+}
+(function() {
+    try { if(localStorage.getItem('cc_nav_more') === '1') ccNavMore(true); } catch(e) {}
+    const o = window.ccGo; if(typeof o !== 'function') return;
+    window.ccGo = function(sec) { const r = o.apply(this, arguments); if(document.querySelector(`#cc-nav-extra [data-sec="${sec}"]`)) ccNavMore(true); return r; };
+})();

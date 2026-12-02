@@ -13,7 +13,8 @@
         }
         mbCache = list; mbFor = finalData; mbLen = finalData.length; return list;
     }
-    function liteOn() { return !!(prefs && prefs.lite); }
+    // 02/12/2026: in Modifica turni dal telefono si disegnano solo i mesi vicini (si aggiungono scorrendo)
+    function liteOn() { return !!(prefs && prefs.lite) || (typeof coordEditModeActive !== 'undefined' && coordEditModeActive && twVP.w <= 700); }
     function liteBlockOf(r) { return monthBlocks().findIndex(b => r >= b.start && r <= b.end); }
     function liteTodayRow() { const t = new Date(); t.setHours(0, 0, 0, 0); const d = buildDaysIndex().find(x => x.date.getTime() === t.getTime()); return d ? d.rowIdx : null; }
     function liteCheckRange() {

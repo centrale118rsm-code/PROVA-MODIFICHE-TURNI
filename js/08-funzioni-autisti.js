@@ -1013,8 +1013,8 @@
     let coordOpTool = null;
     // Strumenti della faccia Assenze che chiedono qualcosa (prima stavano nella finestra della casella)
     const WHEEL_CELL_TOOLS = [
-        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#0f766e' },
-        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#475569' }
+        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#b45309' },
+        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#0e7490' }
     ];
     let coordCellTool = null;
     function wheelRingItems() {

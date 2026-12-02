@@ -493,8 +493,36 @@
             if(inScope && !inScope(k)) return;
             const r = remote[k];
             if(!pend.has(k)) setOrDel(manualOverrides, k, r);
+            else {   // casella che sto modificando, cambiata nel frattempo da un altro coordinatore
+                const was = JSON.stringify((coordEditBaseline || {})[k] || null), now = JSON.stringify(r || null), mine = JSON.stringify(manualOverrides[k] || null);
+                if(was !== now && now !== mine) { coordConflicts[k] = r || null; coordConflictWarnSoon(); }
+            }
             setOrDel(coordEditBaseline, k, r);
         });
+    }
+    // ── Due coordinatori sulla stessa casella (02/12/2026) ──
+    // Se mentre modifico qualcun altro salva una casella che ho cambiato anch'io, lo segno:
+    // avviso subito e al Salva chiedo quale versione tenere.
+    let coordConflicts = {}, coordConflictTimer = null;
+    function coordConflictWarnSoon() {
+        clearTimeout(coordConflictTimer);
+        coordConflictTimer = setTimeout(() => { const n = coordConflictKeys().length; if(n) ccToast(`Attenzione: un altro coordinatore ha appena salvato ${n === 1 ? 'una casella che stai modificando' : n + ' caselle che stai modificando'}. Al Salva ti chiedo quale versione tenere.`, true); }, 400);
+    }
+    function coordConflictKeys() { const pend = pendingKeySet(); return Object.keys(coordConflicts).filter(k => pend.has(k)); }
+    function coordConflictLabel(k) {
+        const m = String(k).match(/^(.*)__([^-]+)-(\d+)(?:@(\d+))?$/);
+        return m ? `${m[1]} ${m[3]} ${m[2].toLowerCase()}` : k;
+    }
+    // restituisce false se l'utente annulla; con "tieni le sue" le mie modifiche su quelle caselle si tolgono
+    async function coordResolveConflicts() {
+        const keys = coordConflictKeys(); if(!keys.length) { coordConflicts = {}; return true; }
+        const list = keys.slice(0, 6).map(k => `• ${coordConflictLabel(k)}: tu ${describeOverrideValue(manualOverrides[k])}, l'altro ${describeOverrideValue(coordConflicts[k])}`).join('\n') + (keys.length > 6 ? `\n… e altre ${keys.length - 6}` : '');
+        const ch = await ccDialog(keys.length === 1 ? 'Questa casella l’ha cambiata anche un altro coordinatore' : `${keys.length} caselle le ha cambiate anche un altro coordinatore`, list, [
+            { label: 'Annulla', kind: 'ghost', value: null }, { label: 'Tieni le sue', kind: '', value: 'theirs' }, { label: 'Tieni le mie', kind: 'primary', value: 'mine' }]);
+        if(!ch) return false;
+        if(ch === 'theirs') { keys.forEach(k => setOrDel(manualOverrides, k, coordEditBaseline[k])); applyManualOverrides(); renderTable(); }
+        coordConflicts = {};
+        return true;
     }
     let remoteRefreshTimer = null;
     function refreshAfterRemoteOverrides() {
@@ -564,6 +592,7 @@
     async function saveAllPendingChanges(quiet) {
         if(isViewingArchive()) { ccToast('Anno archiviato: sola lettura.', true); return false; }
         if(saveInFlight) { ccToast('Salvataggio già in corso…'); return false; }
+        if(!(await coordResolveConflicts())) return false;
         const changes = [...pendingKeySet()].map(k => ({ key: k, prev: (coordEditBaseline || {})[k] || null, next: manualOverrides[k] || null }));
         const rep = repBuildPayload();
         if(!changes.length && !rep) { ccToast('Non ci sono modifiche da salvare.'); return true; }
@@ -1444,7 +1473,7 @@
     }
     const CC_SECTIONS = {
         panoramica:   { title:'Panoramica', sub:'Chi è in turno, ore da tenere d\u2019occhio e cose da fare.' },
-        modifica:     { title:'Modifica turni', sub:'Modifica il calendario con il pannello strumenti.' },
+        modifica:     { title:'Modifica turni', sub:'Modifica il calendario con la ruota strumenti.' },
         bozza:        { title:'Bozza del mese', sub:'Prepara in automatico i turni di un mese seguendo la rotazione, da rivedere prima di salvare.' },
         importa:      { title:'Importa da Excel', sub:'Porta nell’app i turni aggiornati dal file Excel, controllando prima cosa cambia.' },
         operatori:    { title:'Operatori', sub:'Aggiungi, rimuovi, riordina le colonne o nascondi temporaneamente un operatore.' },
@@ -1457,7 +1486,7 @@
         riportare:    { title:'Da riportare su Excel', sub:'Modifiche fatte nell\u2019app che vanno inserite anche nel file turni.xlsx.' },
         storico:      { title:'Storico dei cambi', sub:'Chi ha cambiato cosa e quando: turni, reperibilità e impostazioni, con la possibilità di annullare.' },
         dati:         { title:'Dati e backup', sub:'Protezione dei turni: backup, copie automatiche, anni e origine dei dati.' },
-        impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, pannello strumenti e sessione.' }
+        impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
     };
     function ccGo(section) {
         if(!CC_SECTIONS[section]) section = 'panoramica';
@@ -1618,9 +1647,9 @@
                 if(meta.kind === 'abs') { absent.push(`${esc(d.name)} <span class="cc-tag">${esc(meta.label)}</span>`); return; }
                 if(c === 'M+N') { groups.M.push({ n:d.name, t:'+ notte' }); groups.N.push({ n:d.name, t:'dopo la mattina' }); return; }
                 if(c === 'M') groups.M.push({ n:d.name, t:'' });
-                else if(c === 'm') groups.M.push({ n:d.name, t:'diurno' });
+                else if(c === 'm') groups.M.push({ n:d.name, t:'diurno ' + (diurniSched('m', dd.date) || '') });
                 else if(c === 'P') groups.P.push({ n:d.name, t:'' });
-                else if(c === 'p') groups.P.push({ n:d.name, t:'diurno' });
+                else if(c === 'p') groups.P.push({ n:d.name, t:'diurno ' + (diurniSched('p', dd.date) || '') });
                 else if(c === 'N') groups.N.push({ n:d.name, t:'' });
                 else if(c === 'SM' || c === 'S') smonto.push(esc(d.name));
                 else if(c === 'R' || c === 'r') rest.push(esc(d.name));
@@ -1635,7 +1664,7 @@
             if(absent.length) foot.push(`<span>Assenti: ${absent.join(', ')}</span>`);
             if(smonto.length) foot.push(`<span>Smonto: <b>${smonto.join(', ')}</b></span>`);
             if(rest.length) foot.push(`<span>Riposo: ${rest.join(', ')}</span>`);
-            boardHtml = `<div class="cc-board">${col('M','Mattina',SCHEDULE.M)}${col('P','Pomeriggio',SCHEDULE.P)}${col('N','Notte',SCHEDULE.N)}${foot.length ? `<div class="cc-board-foot">${foot.join('')}</div>` : ''}</div>`;
+            boardHtml = `<div class="cc-board">${col('M','Mattina','turnisti ' + SCHEDULE.M)}${col('P','Pomeriggio','turnisti ' + SCHEDULE.P)}${col('N','Notte',SCHEDULE.N)}${foot.length ? `<div class="cc-board-foot">${foot.join('')}</div>` : ''}</div>`;
         }
 
         // ore da tenere d'occhio
@@ -1683,13 +1712,13 @@
                 main.innerHTML = `
             <div class="cc-panel"><div class="cc-panel-body">
                 <div class="cc-edit-intro">
-                    <div class="cc-wheel-preview" id="cc-wheel-preview"></div>
+                    <div><div class="cc-wheel-preview" id="cc-wheel-preview"></div><div class="cc-wheel-ver cc-seg">${Object.keys(TW_VERS).map(v => `<button class="${twVer===v?'active':''}" onclick="twSetVer('${v}')">${v.toUpperCase()} \u00b7 ${TW_VERS[v]}</button>`).join('')}</div></div>
                     <div>
                         <ol>
-                            <li><b>Schede in alto</b>: <b>Turni</b> (turni singoli e sequenze come +5 = P\u00b7M\u00b7N\u00b7SM\u00b7R), <b>Assenze</b> (anche permesso a ore e ore a mano), <b>Reperibilit\u00e0</b> (aggiungi, sposta, elimina) e <b>Operatori</b>.</li>
-                            <li><b>Pulsanti colorati</b>: scegline uno, poi tocca o trascina sulle caselle del calendario. Lo strumento scelto resta in cima al pannello.</li>
-                            <li><b>In fondo</b>: Libero, Scambia (tocca due caselle), Gomma, Annulla, Ripeti, Scarta e Salva con il numero delle modifiche.</li>
-                            <li><b>Da computer</b> trascina la testata per spostare il pannello; <b>dal telefono</b> \u00e8 un foglio in basso che si chiude da solo dopo la scelta (riaprilo dal pulsante tondo).</li>
+                            <li><b>Schede sopra la ruota</b>: <b>Turni</b> (turni e sequenze come +5 = P\u00b7M\u00b7N\u00b7SM\u00b7R), <b>Assenze</b> (anche permesso a ore e ore a mano), <b>Reperibilit\u00e0</b> e <b>Operatori</b>.</li>
+                            <li><b>Sigle colorate</b>: scegline una, poi tocca o trascina sulle caselle. Passandoci sopra col mouse leggi il nome per intero.</li>
+                            <li><b>Comandi</b>: Libero, Scambia (tocca due caselle), Gomma, Annulla, Ripeti e Salva con il numero delle modifiche.</li>
+                            <li><b>Centro</b>: toccalo per chiudere o riaprire la ruota, trascinalo per spostarla. <b>A B C</b> sopra la ruota cambiano lo stile (proposte da provare).</li>
                         </ol>
                         <p class="cc-note" style="margin-bottom:16px">Le modifiche restano su questo dispositivo finché non premi Salva: da quel momento le vedono tutti.</p>
                         <div class="cc-inline-form">
@@ -1705,13 +1734,13 @@
                 </div>
             </div>
             <div class="cc-panel">
-                <div class="cc-setting"><div><b>Chiudi il pannello dopo aver scelto un turno</b><small>Il pannello si riduce a un pulsante tondo e il calendario resta libero. Di base succede solo sul telefono.</small></div>
+                <div class="cc-setting"><div><b>Chiudi la ruota dopo aver scelto un turno</b><small>La ruota si riduce a un pulsante tondo e il calendario resta libero. Di base succede solo sul telefono.</small></div>
                     <label class="cc-switch"><input type="checkbox" ${twAutoClose()?'checked':''} onchange="localStorage.setItem('${WHEEL_AUTOCLOSE_KEY}', this.checked?'1':'0')"><span></span></label></div>
-                <div class="cc-setting"><div><b>Posizione del pannello strumenti</b><small>Se l\u2019hai spostato in un punto scomodo, riportalo in basso a destra.</small></div>
+                <div class="cc-setting"><div><b>Posizione della ruota</b><small>Se l\u2019hai spostata in un punto scomodo, riportala in basso a destra.</small></div>
                     <button class="cc-btn sm" onclick="twResetPosition()">Ripristina</button></div>
             </div>`;
         const prev = document.getElementById('cc-wheel-preview');
-        if(prev) prev.innerHTML = buildWheelMarkup(260, true);
+        if(prev) prev.innerHTML = buildWheelMarkup(300, true);
     }
 
     // ═══ OPERATORI ════════════════════════════════════════════════════════
