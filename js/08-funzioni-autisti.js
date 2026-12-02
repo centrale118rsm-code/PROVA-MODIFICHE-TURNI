@@ -1105,7 +1105,7 @@
                 <em>restano ${absFmtQ(left, unit)} su ${absFmtQ(max, unit)} · ${absFmtQ(Math.round(done * 100) / 100, unit)} già fatti</em></div>`; };
         const kc = (k, label, n, sub) => `<div class="ab-kpi2" style="--pc:${typeColor(k)}"><small>${label}</small><b>${n}<span> ${sub}</span></b><em>${year ? 'nell’anno' : 'in ' + MONTH_NAMES_IT[absMonth]}</em></div>`;
         document.getElementById('ab-kpis').innerHTML = (Q.length ? kq('co', 'Ferie (C.O.)', '') + kq('sp', 'Permessi straordinari', '') + kq('pl', 'Permesso legge', 'h') : '')
-            + kc('m', 'Malattia', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
+            + kc('m', absSeeAllHealth() ? 'Malattia' : 'Malattia (solo la tua)', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
             + `<div class="ab-kpi2 today"><small>Assenti oggi</small><b>${absentToday.length}<span> ${absentToday.length === 1 ? 'persona' : 'persone'}</span></b><em>${esc(absentToday.slice(0, 4).join(', ') || 'nessuno')}${absentToday.length > 4 ? '…' : ''}</em></div>`;
         const otherKeys = ABS_OTHER, otherShown = rows.some(r => otherKeys.some(k => r.counts[k])), psShown = rows.some(r => r.hours.ps > 0);
         const headL = `<th class="ab-op">${year ? 'Anno ' + SHIFT_YEAR : mName}</th>`;
@@ -1119,7 +1119,7 @@
                     <td>${year ? absMeter3(q.pn) : absPillN(c('pn'), 'pn')}</td>
                     <td>${year ? absMeter3(q.pl) : absPillN(r.hours.pl, 'pl', 'h')}</td>
                     ${psShown ? `<td>${absPillN(r.hours.ps, 'ps', 'h')}</td>` : ''}
-                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td><td>${absPillN(c('v'), 'v')}</td>
+                    <td>${r.healthHidden ? '<span class="ab-dot ab-lock" title="La malattia la vedono solo l\u2019interessato e il coordinatore"><span class="material-icons-round">lock</span></span>' : absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td><td>${absPillN(c('v'), 'v')}</td>
                     ${otherShown ? `<td>${other ? `<span class="ab-pill" style="--pc:#94a3b8" title="${esc(otherKeys.filter(k => c(k)).map(k => ABS_TYPES[k].label + ' ' + c(k)).join(', '))}">${other}</span>` : '<span class="ab-dot">·</span>'}</td>` : ''}
                     <td><span class="ab-tot">${r.total || '·'}</span></td>` };
         });
@@ -1140,7 +1140,7 @@
         };
         const card = (q, note) => { const left = Math.round((q.max - q.used) * 100) / 100, plan = Math.round(Math.max(0, q.used - q.done) * 100) / 100;
             return `<div class="abd-c2" onclick="absToggle('${q.k}')">${ring(q)}<div class="abd-c2-t"><small>${q.label}</small><b>${absFmtQ(q.used, q.unit)} / ${q.max}${q.unit}</b>
-                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} fatti <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
+                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} ${q.done === 1 && !q.unit ? 'fatto' : 'fatti'} <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
                 <em class="${left < 0 ? 'over' : 'ok'}">${left < 0 ? 'oltre di ' + absFmtQ(-left, q.unit) : 'restano ' + absFmtQ(left, q.unit)}</em>${note ? `<small class="abd-c2-n">${note}</small>` : ''}</div></div>`; };
         const counters = det.querySelector('.abd-counters');
         if(counters) counters.outerHTML = `<div class="abd-counters2">${card(Q.co, r.nextF ? `di cui ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} nel ${SHIFT_YEAR + 1}` : '')}${card(Q.sp, (r.counts.pn || 0) ? `di cui ${r.counts.pn} per permessi notte` : '')}${card(Q.pn)}${card(Q.pl)}</div>${absMonthChart(r)}`;
@@ -1151,6 +1151,9 @@
             { ks: ['r'], label: 'Recuperi', col: typeColor('r') }, { ks: ['v'], label: 'Ferie res.', col: typeColor('v') }, { ks: ABS_OTHER.concat(['pl', 'ps']), label: 'Altre', col: '#94a3b8' } ];
         const m = Array.from({ length: 12 }, () => groups.map(() => 0));
         groups.forEach((g, gi) => g.ks.forEach(k => (r.dates[k] || []).forEach(dt => { if(dt.getFullYear() === SHIFT_YEAR) m[dt.getMonth()][gi]++; })));
+        // "Altre" dice cosa contiene (es. distacco speciale, festivi non lavorati)
+        const altre = groups[groups.length - 1], inAltre = altre.ks.filter(k => (r.dates[k] || []).some(dt => dt.getFullYear() === SHIFT_YEAR));
+        if(inAltre.length) altre.label = 'Altre: ' + inAltre.map(k => String((ABS_TYPES[k] || {}).label || SPECIAL_SUBCODES[k] || k).toLowerCase()).join(', ');
         const tot = m.map(a => a.reduce((x, y) => x + y, 0)), max = Math.max(4, ...tot), now = absTodayDate();
         if(!tot.some(Boolean)) return '';
         const bars = m.map((a, mi) => `<div class="abm-col ${now.getFullYear() === SHIFT_YEAR && mi === now.getMonth() ? 'now' : ''}" title="${MONTH_NAMES_IT[mi]}: ${tot[mi]} giorni${tot[mi] ? ' (' + groups.map((g, gi) => a[gi] ? g.label.toLowerCase() + ' ' + a[gi] : '').filter(Boolean).join(', ') + ')' : ''}">

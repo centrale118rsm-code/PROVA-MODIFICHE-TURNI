@@ -1067,7 +1067,6 @@
         const own = String(cell.v || '').split('/')[0].trim();
         if(/^(r|riposo)$/i.test(own)) return 0;
         if(sb === 'ng') return getContractHours(colIdx) * 60 / 6;   // festivo non goduto: 6 h
-        if(sb === 'k') return 0;   // distacco speciale: 0 ore, come nel file Excel
         if(sb === 'z') {           // sostituzione coordinatore: le ore del turno scritto sopra, se no una mattina da diurnista
             if(own && own !== '-') { const t = /^[a-z]/.test(own) ? diurniSched(own, repRowDate(rowIdx)) : SCHEDULE[own.toUpperCase()]; if(t !== undefined) return minutesFromRange(t); }
             return minutesFromRange(diurniSched('m', repRowDate(rowIdx)));

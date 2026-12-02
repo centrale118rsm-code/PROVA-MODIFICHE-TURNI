@@ -227,7 +227,7 @@
                 tot += w; tgt += t; run += w - t; spark.push(run);
                 if(!c.part) return { w, t, delta: w - t, future: c.days[0].date > today };
                 const wf = c.full.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0), tf = contractMinutesFor(ch, c.full.map(dd => dd.date), d.idx);
-                return { w: wf, t: tf, delta: wf - tf, future: c.full[0].date > today };
+                return { w, t: tf, delta: wf - tf, future: c.full[0].date > today, part: true };   // le ore restano quelle del mese: le colonne sommano al totale
             });
             return { d, ch, cells, tot, tgt, spark, isMe: me && (d.name.toUpperCase() === me || (d.originalName || '').toUpperCase() === me) };
         });
@@ -239,10 +239,10 @@
                 const cur = tints[i], prev = i ? hgMix(tints[i - 1], cur) : cur, next = i < tints.length - 1 ? hgMix(cur, tints[i + 1]) : cur;
                 const bg = `linear-gradient(90deg, ${hgRgba(prev)} 0%, ${hgRgba(cur)} 50%, ${hgRgba(next)} 100%)`;
                 const cls = Math.abs(c.delta) < 30 ? 'eq' : (c.delta < 0 ? 'neg' : 'pos');
-                return `<td class="${c.future ? 'fut' : ''}" style="background:${bg}"><b>${fmtHM(c.w)}</b><small class="${cls}">${fmtHM(c.delta, true) || '0:00'}</small></td>`;
+                return `<td class="${c.future ? 'fut' : ''}" style="background:${bg}"${c.part ? ' title="Ore dei soli giorni del mese; la differenza è sulla settimana intera"' : ''}><b>${fmtHM(c.w)}</b><small class="${cls}">${fmtHM(c.delta, true) || '0:00'}${c.part ? '*' : ''}</small></td>`;
             }).join('');
             const dt = r.tot - r.tgt, dcls = Math.abs(dt) < 30 ? 'eq' : (dt < 0 ? 'neg' : 'pos');
-            return { attrs: `class="${r.isMe ? 'me' : ''}"`, left: `<th class="hg-name" onclick="openHoursDetail(${r.d.idx}, ${hgMonth})"><span>${esc(r.d.name)}</span>${r.isMe ? '<em>tu</em>' : ''}<small>${r.ch} h/sett.</small></th>`, right: `${tds}<td class="hg-tot"><div><b>${fmtHM(r.tot)}</b>${hgSpark(r.spark)}</div><small class="${dcls}">${fmtHM(dt, true) || '0:00'} su ${fmtHM(r.tgt)}</small></td>` };
+            return { attrs: `class="${r.isMe ? 'me' : ''}"`, left: `<th class="hg-name" onclick="openHoursDetail(${r.d.idx}, ${hgMonth})"><span>${esc(r.d.name)}</span>${r.isMe ? '<em>tu</em>' : ''}<small>${r.ch} h/sett.</small><small class="hg-mtot ${dcls}">${fmtHM(r.tot)} · ${fmtHM(dt, true) || '0:00'}</small></th>`, right: `${tds}<td class="hg-tot"><div><b>${fmtHM(r.tot)}</b>${hgSpark(r.spark)}</div><small class="${dcls}">${fmtHM(dt, true) || '0:00'} su ${fmtHM(r.tgt)}</small></td>` };
         });
         el.innerHTML = rows.length ? xgHtml('hg-table', headL, head, body, cols.length * 82 + 150) : '<div class="coord-sync-empty">Nessun dato per questo mese</div>';
     }
@@ -299,18 +299,24 @@
         let workedSoFar = elapsed.reduce((s,dd)=>s+computeDayInfo(dd.rowIdx,driverIdx).minutes,0);
         let targetSoFar = contractMinutesFor(getContractHours(driverIdx), elapsed.map(dd => dd.date), driverIdx);
         let delta = workedSoFar - targetSoFar;
-        let cls = delta>=0 ? 'ok' : 'low';
-        let msg = delta>=0 ? `IN CREDITO ${formatHM(delta)}` : `IN DEBITO ${formatHM(Math.abs(delta))}`;
+        // 02/12/2026 (revisione): sotto -2 h si consiglia un turno in più, sopra +4 h un riposo in più
+        // (stesse soglie dei Consigli); in mezzo è "in pari" e il riquadro non è rosso.
+        const low = delta <= -AI_THRESHOLD_LOW, high = delta >= AI_THRESHOLD_HIGH;
+        let cls = low ? 'low' : 'ok';
+        let msg = low ? `IN DEBITO ${formatHM(Math.abs(delta))}` : high ? `IN CREDITO ${formatHM(delta)}` : `IN PARI (${delta < 0 ? '−' : '+'}${formatHM(Math.abs(delta))})`;
+        const tip = low ? ' — valuta un turno in più nelle prossime settimane' : high ? ' — valuta un riposo in più nelle prossime settimane' : '';
         statusEl.innerHTML = `<div class="hc-today-card ${cls}">
-            <span class="material-icons-round">${delta>=0?'trending_up':'trending_down'}</span>
-            <div><div class="hc-today-main">AD OGGI: ${msg}</div><div class="hc-today-sub">${formatHM(workedSoFar)} lavorate su ${formatHM(targetSoFar)} contrattuali maturate da inizio anno${delta<0?' — valuta di inserire un riposo':''}</div></div>
+            <span class="material-icons-round">${low ? 'trending_down' : high ? 'trending_up' : 'check_circle'}</span>
+            <div><div class="hc-today-main">AD OGGI: ${msg}</div><div class="hc-today-sub">${formatHM(workedSoFar)} lavorate su ${formatHM(targetSoFar)} contrattuali maturate da inizio anno${tip}</div></div>
         </div>`;
 
         // proiezione prossime settimane, in base ai turni già pianificati a calendario
-        let futureDays = days.filter(dd => dd.date > refDate);
+        // settimane intere (lunedì–domenica), a partire da quella di domani (02/12/2026)
+        const wk0 = getWeekRange(new Date(refDate.getTime() + 864e5)).start;
+        let futureDays = days.filter(dd => dd.date >= wk0);
         let weeksMap = {};
-        futureDays.forEach(dd => { let wk = getISOWeek(dd.date); (weeksMap[wk]=weeksMap[wk]||[]).push(dd); });
-        let weekKeys = Object.keys(weeksMap).sort((a,b)=>a-b).slice(0,4);
+        futureDays.forEach(dd => { let wk = ymd(getWeekRange(dd.date).start); (weeksMap[wk]=weeksMap[wk]||[]).push(dd); });
+        let weekKeys = Object.keys(weeksMap).sort().slice(0,4);
         let projEl = document.getElementById('hc-projection');
         if(!weekKeys.length) { projEl.innerHTML = ''; return; }
         let rows = weekKeys.map(wk => {
@@ -319,7 +325,8 @@
             let d2 = tot - contractMinutesFor(getContractHours(driverIdx), group.map(dd => dd.date), driverIdx);
             let startLbl = group[0].date.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'});
             let cls2 = d2>=0?'pos':'neg';
-            return `<div class="hc-bd-row"><div><div class="hc-bd-main">Settimana dal ${startLbl}</div><div class="hc-bd-sub">${group.length} giorni già pianificati</div></div><div style="text-align:right"><div class="hc-bd-hours">${formatHM(tot)}</div><div class="hc-bd-delta ${cls2}">${d2>=0?'+':''}${formatHM(d2)}</div></div></div>`;
+            const past = group.filter(dd => dd.date <= refDate).length;
+            return `<div class="hc-bd-row"><div><div class="hc-bd-main">${past ? 'Questa settimana' : 'Settimana dal ' + startLbl}</div><div class="hc-bd-sub">${past ? `dal ${startLbl}, ${past} ${past === 1 ? 'giorno già fatto' : 'giorni già fatti'}` : `${group.length} giorni in calendario`}</div></div><div style="text-align:right"><div class="hc-bd-hours">${formatHM(tot)}</div><div class="hc-bd-delta ${cls2}">${d2>=0?'+':''}${formatHM(d2)}</div></div></div>`;
         }).join('');
         projEl.innerHTML = `<div class="admin-section-label" style="margin:0 18px 8px;"><span class="material-icons-round" style="font-size:14px">insights</span> Prossime settimane pianificate</div><div style="margin:0 18px;">${rows}</div>`;
     }
@@ -2105,16 +2112,16 @@
             ${check}
             <div class="cc-legend">
                 <span>Contratto su 5 giorni: ore settimanali \u00f7 5 per ogni giorno dal luned\u00ec al venerd\u00ec (36 h = 7 h 12 al giorno); sabato e domenica non maturano ore. Dal 5 ottobre 2026 i diurnisti fanno 6 h al giorno, dal luned\u00ec al sabato: le loro assenze valgono 6 h.</span>
-                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) coprono la giornata: contano le ore di contratto del giorno (6 h), la domenica 0.</span>
+                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) dei turnisti valgono le ore del turno che coprono, seguendo il ciclo pomeriggio, mattina, notte, smonto, riposo come nel file Excel (il riposo vale 0). Il permesso legge vale le ore scritte (di solito 6), il festivo non goduto 6 h; per i diurnisti una giornata da diurnista.</span>
                 <span>Le ore settimanali di ciascuno si cambiano in Operatori.</span>
             </div>`;
         if(ccHoursQuery) ccHoursSearch(ccHoursQuery);
         document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn" onclick="ccExportHours()"><span class="msym">download</span>Esporta Excel</button>`;
     }
     async function ccExportHours() {
+        try { await loadLib('excel'); } catch(e) {}
         if(typeof ExcelJS === 'undefined') { ccToast('Esportazione non disponibile: libreria Excel non caricata.', true); return; }
         const M = computeHoursMatrix();
-        await loadLib('excel');
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet(ccHoursPeriod === 'settimana' ? 'Settimana' : ccHoursPeriod === 'mese' ? 'Mese' : 'Anno');
         ws.addRow([`Conteggio ore \u2014 ${M.label}`]); ws.getRow(1).font = { bold:true, size:13 };

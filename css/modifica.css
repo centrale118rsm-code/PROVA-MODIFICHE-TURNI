@@ -204,3 +204,18 @@ body.tw-docked.coord-edit-mode .container { padding-bottom: 170px; }
   .twd-cmd .twd-l, .twd-tab.on .twd-l { display: none; }
   .twd-sep { margin: 0 1px; }
 }
+
+/* revisione conteggi (02/12/2026) */
+.me-card .me-more { width: 100%; margin-top: 12px; height: 40px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg); color: var(--text-main); font: 700 .8rem/1 inherit; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+.me-card .me-more .material-icons-round { font-size: 18px; color: var(--primary); }
+.me-card .me-hours { margin-top: 10px; align-items: baseline; }
+.me-card .me-hours span { font-size: .8rem; font-weight: 700; color: var(--text-sec); }
+.me-card .me-bal { margin-top: 2px; font-size: .9rem; }
+.me-card .me-bal b { font-size: 1.15rem; }
+.me4-bar i.plan { opacity: .9; }
+.ab-lock .material-icons-round { font-size: 15px; color: var(--text-sec); opacity: .7; }
+.hg-table .hg-name .hg-mtot { display: none; }
+@media (max-width: 700px) {
+  .hg-table .hg-name .hg-mtot { display: block; font-weight: 800; margin-top: 2px; }
+  .hg-table .hg-name .hg-mtot.neg { color: #dc2626; } .hg-table .hg-name .hg-mtot.pos { color: #16a34a; }
+}

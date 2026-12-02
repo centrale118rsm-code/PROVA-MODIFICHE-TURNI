@@ -673,6 +673,11 @@
                     <div class="days-hint" id="hoursHint"></div>
                 </div>
 
+                <!-- Saldo: quanti giorni restano (dal programma Turni Autisti), come nel portale infermieri -->
+                <div class="form-group" id="saldo-group" style="display:none; background:#ecfdf5; padding:12px; border-radius:10px; border:1px solid #a7f3d0;">
+                    <div id="saldo-text" style="color:#065f46; font-size:0.82rem; font-weight:700; line-height:1.4;"></div>
+                </div>
+
                 <div class="form-group" id="days-group">
                     <label>Giorni effettivi di assenza</label>
                     <input type="number" step="0.5" id="reqDays" class="form-control" placeholder="Es. 1 o 0.5">
@@ -1817,7 +1822,7 @@
                 [r.name, r.swapWith].filter(Boolean).map(normalizeRepNameR).some(n => people.includes(n)) &&
                 [...requestDays(r)].some(d => days.has(d)));
         }
-        // Giorni di lavoro (M/P/N) di un operatore fra due date, dal programma turni.
+        // Giorni che il programma turni scala fra due date: tutti tranne i riposi (M, P, N e smonto).
         // null se mancano i turni di qualche giorno.
         const AUTO_DAYS_TYPES = ['ferie', 'ferie_anno_prec', 'permesso', 'permesso_matrimonio', 'permesso_studio', 'permesso_sportivo', 'permesso_lutto', 'aspettativa'];
         function countWorkDays(name, from, to) {
@@ -1828,7 +1833,9 @@
             for (let d = new Date(a), i = 0; d <= b && i < 400; d.setDate(d.getDate() + 1), i++) {
                 const iso = isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate());
                 if (!SHIFT_MATRIX_R[iso]) return null;
-                if (isWorkCode(normalizeShiftCodeR(getShiftCodeFor(name, iso)))) n++;
+                // come nel programma turni: conta ogni giorno che non è riposo, anche lo smonto (02/12/2026)
+                const c = normalizeShiftCodeR(getShiftCodeFor(name, iso));
+                if (c && c !== 'R') n++;
             }
             return n;
         }
@@ -1844,12 +1851,57 @@
             const n = countWorkDays(name, from, document.getElementById('reqDateTo').value || from);
             if (n === null) { hint.textContent = ''; return; }
             if (inp.dataset.manual !== '1') inp.value = n;
-            hint.textContent = `Dai turni: ${n} ${n === 1 ? 'giorno' : 'giorni'} di lavoro nel periodo` + (inp.dataset.manual === '1' && String(inp.value) !== String(n) ? ' (hai scritto un altro numero)' : ' (puoi cambiarlo)');
+            hint.textContent = `Dai turni: ${n} ${n === 1 ? 'giorno' : 'giorni'} da scalare (lo smonto conta, il riposo no)` + (inp.dataset.manual === '1' && String(inp.value) !== String(n) ? ' (hai scritto un altro numero)' : ' (puoi cambiarlo)');
         }
         document.addEventListener('DOMContentLoaded', () => {
             ['reqDateFrom', 'reqDateTo', 'reqName', 'reqType'].forEach(id => document.getElementById(id).addEventListener('change', updateAutoDays));
             const inp = document.getElementById('reqDays');
             inp.addEventListener('input', () => { inp.dataset.manual = inp.value ? '1' : ''; });
+        });
+
+        // Saldi assenze pubblicati dal programma Turni Autisti (documento prova_saldi finché è in prova).
+        // Stesso riquadro del portale infermieri (02/12/2026, Mat: autisti e infermieri identici).
+        let SALDI_R = null;
+        onSnapshot(doc(db, "admin_config", "prova_saldi"), (snap) => { SALDI_R = snap.exists() ? snap.data() : null; updateSaldoBox(); }, (err) => console.warn("Saldi non disponibili:", err));
+        function saldoFor(name) {
+            if (!SALDI_R || !SALDI_R.operatori || !name) return null;
+            const n = normalizeRepNameR(name);
+            const key = Object.keys(SALDI_R.operatori).find(k => normalizeRepNameR(k) === n || normalizeRepNameR(SALDI_R.operatori[k].name) === n);
+            return key ? SALDI_R.operatori[key] : null;
+        }
+        function saldoKeysFor(type) {
+            if (type === 'ferie') return [['co', 'Congedo ordinario']];
+            if (type === 'permesso') return [['str', 'Permessi straordinari']];
+            if (type === 'permesso_notte') return [['pn', 'Permessi notte'], ['str', 'Permessi straordinari']];
+            return [];
+        }
+        function updateSaldoBox() {
+            const box = document.getElementById('saldo-group'); if (!box) return;
+            const type = document.getElementById('reqType').value;
+            const name = document.getElementById('reqName').value || currentUser;
+            const keys = saldoKeysFor(type), sal = saldoFor(name);
+            if (!keys.length || !sal) { box.style.display = 'none'; return; }
+            const lines = keys.map(([k, label]) => { const c = sal[k] || { used: 0, max: 0 }, left = c.max - c.used;
+                return `${label} ${SALDI_R.year || ''}: già usati o in calendario <b>${c.used}</b> su ${c.max} \u2014 ${left > 0 ? `restano <b>${left}</b>` : '<b style="color:#b91c1c">nessuno disponibile</b>'}`; });
+            if (type === 'permesso_notte') lines.push('<span style="font-weight:500">Un permesso notte usa anche un permesso straordinario.</span>');
+            document.getElementById('saldo-text').innerHTML = lines.join('<br>');
+            const anyOut = keys.some(([k]) => (sal[k] || {}).max - (sal[k] || {}).used <= 0);
+            box.style.background = anyOut ? '#fef2f2' : '#ecfdf5'; box.style.borderColor = anyOut ? '#fecaca' : '#a7f3d0';
+            document.getElementById('saldo-text').style.color = anyOut ? '#991b1b' : '#065f46';
+            box.style.display = 'block';
+        }
+        // Giorni chiesti: "giorni effettivi" se scritti, se no quelli dai turni, se no i giorni dal/al.
+        function requestedDays(name, dFrom, dTo, daysField) {
+            const n = parseFloat(daysField);
+            if (!isNaN(n) && n > 0) return n;
+            const w = countWorkDays(name, dFrom, dTo);
+            if (w !== null) return w;
+            if (!dFrom) return 1;
+            const a = new Date(dFrom + 'T00:00'), b = new Date((dTo || dFrom) + 'T00:00');
+            return Math.max(1, Math.round((b - a) / 86400000) + 1);
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            ['reqType', 'reqName'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', updateSaldoBox); });
         });
 
         // Tiene il payload pronto in attesa di conferma dell'utente nella finestrella di riepilogo.
@@ -1874,6 +1926,17 @@
             if (!isSwap && dFrom && dToRaw && dToRaw < dFrom) {
                 alert("La data \"Al giorno\" è prima di \"Dal giorno\": controlla le date.");
                 return;
+            }
+
+            // Controllo del saldo (avviso, non blocco: la decisione resta al coordinatore), come infermieri
+            {
+                const keys = saldoKeysFor(reqType), sal = saldoFor(myNameV);
+                if (keys.length && sal && !window.editingId) {
+                    const want = requestedDays(myNameV, dFrom, dToRaw, document.getElementById('reqDays').value);
+                    const over = keys.map(([k, label]) => ({ label, left: (sal[k] || {}).max - (sal[k] || {}).used }))
+                        .filter(x => (reqType === 'permesso_notte' ? 1 : want) > x.left);
+                    if (over.length && !confirm(over.map(x => `${x.label}: ne restano ${Math.max(0, x.left)}`).join("\n") + `\n\nStai chiedendo ${reqType === 'permesso_notte' ? 1 : want} ${want === 1 ? 'giorno' : 'giorni'}. Inviare comunque la richiesta?`)) return;
+                }
             }
 
             let restDateOther = null;
@@ -1967,7 +2030,8 @@
                 restDateOther:    restDateOther,
                 hourFrom:         isHours ? hFrom : null,
                 hourTo:           isHours ? hTo : null,
-                effectiveDays:    noDays ? "N/A" : (document.getElementById('reqDays').value || "1"),
+                // senza numero scritto: i giorni dai turni (o dal/al), mai "1" di nascosto (02/12/2026)
+                effectiveDays:    noDays ? "N/A" : String(requestedDays(myNameV, dateMain, (noDays || !dToRaw) ? dateMain : dToRaw, document.getElementById('reqDays').value)),
                 notes:            document.getElementById('reqNotes').value.trim(),
                 headNurseApproval: APPROVAL_TYPES.includes(reqType) ? 'attesa' : 'non_richiesta',
                 insertedInShifts:  false,
