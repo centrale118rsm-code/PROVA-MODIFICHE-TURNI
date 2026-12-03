@@ -1289,7 +1289,7 @@
         if(!isCoordinator) return;
         if(reqId && notifHistory.some(n => n.reqId === reqId && n.owner === prefOwner())) return;   // già notificata su questo telefono
         const { label, periodo, swap } = reqParts(r), info = reqIsAutoCessione(r);
-        const msg = `<b>${r.name || '—'}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${label}${swap}${periodo ? ' · ' + periodo : ''}${info ? ' · inserita in automatico' : ''}</span>`;
+        const msg = `<b>${esc(r.name || '—')}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}${info ? ' · inserita in automatico' : ''}</span>`;
         // la cessione di reperibilità è già nel calendario: solo un avviso informativo (tra turni e reperibilità)
         const extra = info ? { kind: 'rep', title: 'Cessione di reperibilit\u00e0', detail: `${r.name || '—'}${swap} · ${periodo} · gi\u00e0 inserita in automatico` } : {};
         notifHistory.unshift(Object.assign({ id: Date.now()+Math.random(), ts: Date.now(), text: msg, read:false, archived:false, date:new Date().toLocaleString(), type:'richiesta', reqId: reqId || null, owner: prefOwner() }, extra));
