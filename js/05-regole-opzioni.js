@@ -446,7 +446,7 @@
             if(dd.date < from || (to && dd.date > to)) return;
             const f = ferieDay(dd, active, rules);
             if(f.status === 'no') { close(); return; }
-            if(cur && (dd.date - cur.end) === 86400000) { cur.end = dd.date; cur.n++; cur.minFree = Math.min(cur.minFree, f.free); }
+            if(cur && Math.round((dd.date - cur.end) / 86400000) === 1) { cur.end = dd.date; cur.n++; cur.minFree = Math.min(cur.minFree, f.free); }
             else { close(); cur = { start: dd.date, end: dd.date, n: 1, minFree: f.free, row: dd.rowIdx }; }
         });
         close();
