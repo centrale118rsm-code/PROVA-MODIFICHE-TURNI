@@ -4,7 +4,7 @@
     // Tutto ciò che la prova scrive va in documenti "prova_…" (note, scherzi): le collezioni
     // dell'app in uso (note_giorni, prank_mode, gestionale_118, richieste_turni, app_sessions)
     // si leggono soltanto.
-    const AS_OPERATORI = ['PAZZAGLIA', 'BARBIERI', 'CENTRALE'];   // ricevono le nuove richieste
+    const AS_OPERATORI = ['BARBIERI', 'CENTRALE'];   // ricevono le nuove richieste (03/12: tolto PAZZAGLIA, Mat: le notifiche solo al coordinatore)
     function asMe() { return (userIdentity && userIdentity !== 'Ospite') ? String(userIdentity).toUpperCase() : ''; }
     function asDateKeyOfRow(r) { const row = finalData[r]; return row ? row[0].v + '-' + parseInt(row[1].v) : ''; }
     function asMonthName(mi) { return Object.keys(MONTH_MAP).find(k => MONTH_MAP[k] === mi) || ''; }
@@ -281,6 +281,39 @@
             <small class="mo-day">${t.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small>${dd ? rows : '<p class="mo-none">Turni di questo giorno non disponibili.</p>'}`;
     }
     window.meOggiHtml = meOggiHtml;
+    // ── Chi lavora in un giorno: si apre toccando la data nella colonna a sinistra (03/12/2026, Mat) ──
+    function dayStaffOpen(i) {
+        try { vibrate(); } catch(e) {}
+        const dd = buildDaysIndex().find(x => x.rowIdx === i); if(!dd) return;
+        dayStaffStyle();
+        let m = document.getElementById('dst-modal');
+        if(!m) {
+            m = document.createElement('div'); m.id = 'dst-modal'; m.setAttribute('role', 'dialog');
+            m.onclick = e => { if(e.target === m) dayStaffClose(); };
+            document.body.appendChild(m);
+            try { BACK_BUTTON_CLOSERS['dst-modal'] = dayStaffClose; new MutationObserver(syncModalHistoryState).observe(m, { attributes: true, attributeFilter: ['class'] }); } catch(e) {}
+        }
+        const by = { M: [], P: [], N: [] }, me = (typeof userIdentity !== 'undefined' && userIdentity) ? String(userIdentity).toUpperCase() : '';
+        drivers.filter(d => !d.hidden && !d.test).forEach(d => { const c = workCode(dd.rowIdx, d.idx), n = d.name.toUpperCase(); if(c === 'M' || c === 'm' || c === 'M+N') by.M.push(n); if(c === 'P' || c === 'p') by.P.push(n); if(c === 'N' || c === 'M+N') by.N.push(n); });
+        const cap = n => n.toLowerCase().replace(/(^|[\s'])\S/g, c => c.toUpperCase());
+        const rows = [['M', 'Mattina'], ['P', 'Pomeriggio'], ['N', 'Notte']].map(([k, l]) => `<div class="mo-row mo-${k}"><b>${l}</b><span>${by[k].length ? by[k].map(n => n === me ? `<em>${esc(cap(n))}</em>` : esc(cap(n))).join(', ') : '<i>nessuno</i>'}</span></div>`).join('');
+        m.innerHTML = `<div class="dst-box me-card me-oggi" onclick="event.stopPropagation()"><h4><span class="material-icons-round">groups</span>In turno<button type="button" class="dst-x" onclick="dayStaffClose()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></h4>
+            <small class="mo-day">${esc(dd.date.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }))}</small>${rows}</div>`;
+        m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
+    }
+    function dayStaffClose() { const m = document.getElementById('dst-modal'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 200); }
+    function dayStaffStyle() {
+        if(document.getElementById('dst-style')) return;
+        const st = document.createElement('style'); st.id = 'dst-style';
+        st.textContent = `#dst-modal { display:none; position:fixed; inset:0; z-index:6500; background:rgba(8,13,24,.45); align-items:center; justify-content:center; padding:16px; opacity:0; transition:opacity .2s; }
+#dst-modal.open { opacity:1; }
+#dst-modal .dst-box { width:min(420px,100%); margin:0; padding:16px 18px; border-radius:18px; background:var(--bg-card); color:var(--text-main); box-shadow:0 24px 60px -20px rgba(15,23,42,.6); font-family:'Plus Jakarta Sans',sans-serif; }
+#dst-modal h4 { display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:16px; }
+#dst-modal .dst-x { margin-left:auto; border:none; background:none; color:var(--text-sec); cursor:pointer; display:flex; padding:4px; }
+.td-date { cursor:pointer; }`;
+        document.head.appendChild(st);
+    }
+    window.dayStaffOpen = dayStaffOpen; window.dayStaffClose = dayStaffClose;
     let asTickerRz = null;
     window.addEventListener('resize', () => { clearTimeout(asTickerRz); asTickerRz = setTimeout(() => { try { if(document.body.classList.contains('as-has-ticker')) asBuildTicker(); } catch(e) {} }, 200); });
 

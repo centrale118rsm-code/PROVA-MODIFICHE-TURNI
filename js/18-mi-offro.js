@@ -222,7 +222,7 @@ function moLibHtml(d) {
 // 29/11/2026 (Mat): tutto nella scheda Reperibilità, il più compatto possibile: una riga di
 // riepilogo, i due tasti CEDI / DISPONIBILITÀ e sotto l'elenco stretto di quello scelto.
 let moMode = null, moAll = false;
-meRepHtml = function(d) { return moCalBtnHtml() + moRepTabHtml(d); };
+meRepHtml = function(d) { return moCalBtnHtml(d); };   // 03/12 (Mat): niente più Cedi/Disponibilità, tutto nel calendario
 function moDoneIn(orig, month) {   // fasce coperte al posto del titolare nel mese ("YYYY-MM")
     const R = repData(); let n = 0;
     Object.keys(R.days).forEach(date => { if(date.slice(0, 7) !== month) return;
@@ -381,7 +381,12 @@ function mobSheet(k, d) {
         <div class="mob-acts">${acts}</div></div>`;
 }
 // tasto in La mia pagina (scheda Reperibilità)
-function moCalBtnHtml() { return `<button class="mob-open" onclick="closeMyPage();setTimeout(openRepCal,260)"><span class="material-icons-round">calendar_month</span><span><b>Calendario reperibilità</b><small>cedi le tue fasce, offriti per quelle dei colleghi</small></span><span class="material-icons-round">chevron_right</span></button>`; }
+function moCalBtnHtml(d) {   // 03/12 (Mat): in La mia pagina solo questo tasto, con il riepilogo
+    const me = d ? d.originalName : '', mine = me ? moMySlots(me) : [], ced = mine.filter(k => moData.cerca[k]).length;
+    const off = me ? Object.keys(moData.vol || {}).filter(k => moAlive(k) && moVols(k).includes(me)).length : 0, next = mine[0];
+    const sub = [next ? 'prossima ' + moDayShort(moSplit(next)[0]) : 'nessuna reperibilità in programma', ced ? `${ced} ${ced === 1 ? 'ceduta' : 'cedute'}` : '', off ? `ti offri per ${off}` : ''].filter(Boolean).join(' · ');
+    return `<button class="mob-open" onclick="closeMyPage();setTimeout(openRepCal,260)"><span class="material-icons-round">calendar_month</span><span><b>Le mie reperibilità</b><small>${esc(sub)}</small></span><span class="material-icons-round">chevron_right</span></button>`;
+}
 function mobStyle() {
     if(document.getElementById('mob-style')) return;
     const st = document.createElement('style'); st.id = 'mob-style';

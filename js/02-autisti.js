@@ -1233,7 +1233,7 @@
     let richiesteListenerStarted = false;
     function checkIfIAmCoordinator() {
         isCoordinator = userIdentity === COORD_ID || !!(userIdentity && coordinatorName && normalizeNameForMatch(userIdentity) === normalizeNameForMatch(coordinatorName))
-            || AS_OPERATORI.includes(String(userIdentity || '').toUpperCase());   // autisti: Pazzaglia, Barbieri e Centrale ricevono le richieste
+            || AS_OPERATORI.includes(String(userIdentity || '').toUpperCase());   // autisti: Barbieri e Centrale ricevono le richieste
         if(isCoordinator && !richiesteListenerStarted && fbReady) { richiesteListenerStarted = true; listenIncomingRequests(); }
         if(opNotesVer) { notesAfterChange(); noteNotify(); }
     }
