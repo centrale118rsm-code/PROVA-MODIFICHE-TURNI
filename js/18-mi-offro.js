@@ -281,13 +281,14 @@ function moVols(k) {
     if(!moAlive(k)) return [];
     const v = (moData.vol || {})[k] || {}, out = Object.keys(v).filter(n => v[n]), lb = moLibBy(k);
     if(lb && !out.includes(lb)) out.push(lb);
-    return out;
+    return out.sort((a, b) => String(v[a] || '').localeCompare(String(v[b] || ''))).slice(0, 1);   // 03/12 (Mat): un solo volontario per fascia, vale il primo
 }
 function moVolToggle(k) {
     vibrate();
     const d = myCalDriver(); if(!d) { ccToast('Scegli prima chi sei.', true); return; }
     const me = d.originalName, del = firebase.firestore.FieldValue.delete(), on = moVols(k).includes(me);
-    if(!on) { const why = moBlock(d, ...moSplit(k)); if(why) { ccToast(`Non puoi: ${why}.`, true); return; } }
+    if(!on) { const why = moBlock(d, ...moSplit(k)); if(why) { ccToast(`Non puoi: ${why}.`, true); return; }
+        const oth = moVols(k)[0]; if(oth) { ccToast(`Per questa fascia si è già offerto ${repDisplayName(oth)}.`, true); return; } }
     moData.vol = moData.vol || {};
     const patch = {};
     Object.keys(moData.vol).forEach(x => { if(!moAlive(x)) { patch[x] = del; delete moData.vol[x]; } });   // le fasce passate si tolgono da sole
@@ -343,33 +344,36 @@ function mobRender() {
             const who = ((R.days[date] || [])[s]) || '', ced = !!moData.cerca[k], vols = moVols(k), mine = !!who && who === me, iv = vols.includes(me);
             if(ced) nCed++; if(vols.length) nVol++;
             const cls = ['mob-c', mine ? 'mine' : '', ced ? 'ced' : '', vols.length ? 'vol' : '', iv ? 'iv' : '', mobSel === k ? 'sel' : ''].join(' ');
-            return `<td class="${cls}" onclick="mobPick('${k}')"><span class="mob-w">${who ? esc(mobCap(repDisplayName(who))) : '<i>nessuno</i>'}</span>${ced ? '<em class="mob-ced">cede</em>' : ''}${vols.length ? `<em class="mob-vol">${iv ? (vols.length === 1 ? 'ti offri' : 'tu +' + (vols.length - 1)) : vols.length + (vols.length === 1 ? ' si offre' : ' si offrono')}</em>` : ''}</td>`;
+            return `<td class="${cls}" onclick="mobPick('${k}')"><span class="mob-w">${who ? esc(mobCap(repDisplayName(who))) : '<i>nessuno</i>'}</span>${ced ? '<em class="mob-ced">cede</em>' : ''}${vols.length ? `<em class="mob-vol">${iv ? 'ti offri tu' : 'si offre ' + esc(mobCap(repDisplayName(vols[0])))}</em>` : ''}</td>`;
         }).join('');
         rows += `<tr class="${repIsFestive(date) ? 'mob-fest' : ''} ${i === 0 ? 'mob-today' : ''}"><th class="mob-d"><b>${x.getDate()}</b><small>${esc(x.toLocaleDateString('it-IT', { weekday: 'short' }))}</small></th>${cells}</tr>`;
     }
     const head = `<div class="ch-head mob-head"><span class="ch-hic"><span class="material-icons-round">calendar_month</span></span><div class="ch-ht"><b>Calendario reperibilità</b><small>${nCed} ${nCed === 1 ? 'fascia ceduta' : 'fasce cedute'} · ${nVol} con volontari</small></div><button class="ch-ib" onclick="closeRepCal()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>`;
-    const legend = `<div class="mob-leg"><span><i class="lg mine"></i>tua</span><span><i class="lg ced"></i>ceduta</span><span><i class="lg vol"></i>c'è chi si offre</span><span class="mob-tip">Tocca una fascia</span></div>`;
+    const legend = `<div class="mob-leg"><span><i class="lg mine"></i>tua</span><span><i class="lg ced"></i>ceduta</span><span><i class="lg vol"></i>c'è un volontario</span><span class="mob-tip">Tocca una fascia</span></div>`;
     const table = `<table class="mob-t"><thead><tr><th></th>${[0, 1, 2, 3].map(s => `<th>${esc(REP_SLOTS[s].label)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
     b.innerHTML = head + legend + `<div class="mob-scroll">${table}</div>` + (mobSel ? mobSheet(mobSel, d) : '');
     const sc = document.querySelector('#mob-body .mob-scroll'); if(sc) sc.scrollTop = keepTop;
 }
 function mobSheet(k, d) {
     const [date, s] = moSplit(k), R = repData(), who = ((R.days[date] || [])[s]) || '', me = d ? d.originalName : '', ced = !!moData.cerca[k], vols = moVols(k);
-    let acts = '';
+    let acts = '', hint = '';
     if(!d) acts = '<p class="mob-no">Scegli prima chi sei.</p>';
     else if(who === me) {
-        acts += `<button class="mob-btn ${ced ? 'ghost' : 'red'}" onclick="moCercaToggle('${k}')">${ced ? 'Non la cedo più' : 'Cedo questa fascia'}</button>`;
+        hint = vols.length ? `${esc(repDisplayName(vols[0]))} è disponibile a coprirla: con un tocco gliela dai e passa subito nei suoi turni.` : ced ? 'È in cessione: il primo collega che la prende la trova subito nei suoi turni.' : 'Se la cedi, tutti i colleghi ricevono un avviso.';
         acts += vols.filter(n => n !== me).map((n, i) => `<button class="mob-btn ok" onclick="mobGive('${k}',${i})">La do a ${esc(repDisplayName(n))}</button>`).join('');
+        acts += `<button class="mob-btn ${ced ? 'ghost' : 'red'}" onclick="moCercaToggle('${k}')">${ced ? 'Non la cedo più' : 'Cedo questa fascia'}</button>`;
     } else {
         const why = moBlock(d, date, s, R), iv = vols.includes(me);
-        if(ced && !why) acts += `<button class="mob-btn ok" onclick="moTake('${k}')">Me la prendo io</button>`;
-        if(iv) acts += `<button class="mob-btn ghost" onclick="moVolToggle('${k}')">Ritiro la disponibilità</button>`;
-        else if(why) acts += `<p class="mob-no">Non puoi offrirti: ${esc(why)}.</p>`;
-        else acts += `<button class="mob-btn vol" onclick="moVolToggle('${k}')">Mi offro per coprirla</button>`;
+        // 03/12 (Mat): ceduta → si prende subito; non ceduta → ci si offre e decide il reperibile
+        if(why) acts += `<p class="mob-no">Non puoi: ${esc(why)}.</p>`;
+        else if(ced) { hint = 'Il reperibile la cede: se la prendi entra subito nei tuoi turni.'; acts += `<button class="mob-btn ok" onclick="moTake('${k}')">Me la prendo io</button>`; }
+        else if(iv) { hint = 'Ti sei offerto: il reperibile può dartela con un tocco. Finché non lo fa resta sua.'; acts += `<button class="mob-btn ghost" onclick="moVolToggle('${k}')">Ritiro la disponibilità</button>`; }
+        else if(vols.length) hint = `Si è già offerto ${esc(repDisplayName(vols[0]))}.`;
+        else { hint = 'Non è ceduta: offrendoti il reperibile vede che sei disponibile e, se vuole, te la dà con un tocco.'; acts += `<button class="mob-btn vol" onclick="moVolToggle('${k}')">Mi offro per coprirla</button>`; }
     }
     return `<div class="mob-sheet"><div class="mob-sh-h"><b>${esc(repDateLabel(date, true))}, ${esc(REP_SLOTS[s].long)}</b><button class="ch-ib" onclick="mobPick(null)" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
         <p>Reperibile: <b>${who ? esc(repDisplayName(who)) : 'nessuno'}</b>${ced ? ' · <span class="mob-red">la cede</span>' : ''}</p>
-        <p>${vols.length ? 'Si offrono: ' + vols.map(n => `<b>${esc(repDisplayName(n))}</b>`).join(', ') : 'Per ora nessuno si offre per questa fascia.'}</p>
+        <p>${vols.length ? 'Volontario: <b>' + esc(repDisplayName(vols[0])) + '</b>' : 'Nessun volontario per ora.'}</p>${hint ? `<p class="mob-hint">${hint}</p>` : ''}
         <div class="mob-acts">${acts}</div></div>`;
 }
 // tasto in La mia pagina (scheda Reperibilità)
@@ -420,6 +424,7 @@ function mobStyle() {
 .mob-btn.ok { background:#16a34a; } .mob-btn.vol { background:#16a34a; } .mob-btn.red { background:#dc2626; }
 .mob-btn.ghost { background:transparent; color:var(--text-main); box-shadow:inset 0 0 0 1px var(--border); }
 .mob-no { color:var(--text-sec); font-weight:600; }
+.mob-sheet .mob-hint { font-size:13px; color:var(--text-sec); font-weight:600; background:color-mix(in srgb, var(--text-sec) 10%, transparent); padding:8px 10px; border-radius:10px; }
 .mob-open { width:100%; display:flex; align-items:center; gap:12px; margin:2px 0 10px; padding:12px 14px; border:none; border-radius:14px; background:#2563eb; color:#fff; text-align:left; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; }
 .mob-open > span:nth-child(2) { flex:1; display:flex; flex-direction:column; } .mob-open b { font-size:15px; } .mob-open small { font-size:12px; opacity:.85; font-weight:600; }
 html.acct-ro .mob-open, html.acct-fam .mob-open { display:none; }
