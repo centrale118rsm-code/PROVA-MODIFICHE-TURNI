@@ -1,7 +1,7 @@
-# Ogni 15 minuti: aggiorna i calendari del telefono (cartella cal/) e manda le notifiche.
+# Ogni 30 minuti (di notte ogni ora e mezza): aggiorna i calendari del telefono (cartella cal/) e manda le notifiche.
 # Serve il secret VAPID_PRIVATE (Settings › Secrets and variables › Actions).
 # GitHub fa partire i giri programmati solo 4-6 volte al giorno (non ogni 15 minuti come chiesto):
-# per questo ogni giro resta acceso quasi 6 ore e rifà il lavoro da solo ogni quarto d'ora.
+# per questo ogni giro resta acceso quasi 6 ore e rifà il lavoro da solo ogni mezz'ora (di notte ogni ora e mezza).
 # Il giro programmato dopo aspetta in coda che finisca questo, così il motore non si ferma mai.
 name: Motore notifiche e calendari
 
@@ -31,7 +31,7 @@ jobs:
           node-version: 20
       - name: Librerie
         run: npm install --prefix .github/motore --no-audit --no-fund
-      - name: Calendari e notifiche (ogni 15 minuti per quasi 6 ore)
+      - name: Calendari e notifiche (ogni 30 minuti, di notte ogni ora e mezza, per quasi 6 ore)
         run: |
           git config user.name "motore-turni"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -45,8 +45,10 @@ jobs:
               git commit -q -m "Motore: calendari e stato notifiche aggiornati"
               for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
             fi
-            now=$(date +%s)
-            pausa=$(( 900 - now % 900 ))
+            # ogni 30 minuti di giorno, ogni ora e mezza di notte (23-6 ora italiana): meno letture Firebase
+            now=$(date +%s); ora=$(TZ=Europe/Rome date +%-H)
+            if [ $ora -ge 23 ] || [ $ora -lt 6 ]; then passo=5400; else passo=1800; fi
+            pausa=$(( passo - now % passo ))
             [ $(( now + pausa )) -ge $end ] && break
             sleep $pausa
           done

@@ -1,5 +1,5 @@
 // Motore delle notifiche e dei calendari del telefono.
-// Gira su GitHub Actions ogni 15 minuti (vedi .github/workflows/motore.yml):
+// Gira su GitHub Actions ogni 30 minuti (di notte ogni ora e mezza) (vedi .github/workflows/motore.yml):
 //  1. apre l'app pubblicata in un browser invisibile con ?server=1 e legge serverExport();
 //  2. scrive cal/<nome>.ics (i calendari personali che il telefono controlla da solo);
 //  3. confronta i turni con il giro precedente (push/state.json) e manda le notifiche Web Push.
