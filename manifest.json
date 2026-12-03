@@ -3,7 +3,7 @@
   "short_name": "PROVA Autisti",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f8fafc",
+  "background_color": "#b0001f",
   "theme_color": "#e11d2a",
   "orientation": "portrait-primary",
   "icons": [
