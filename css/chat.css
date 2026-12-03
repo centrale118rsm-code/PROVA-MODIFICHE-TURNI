@@ -82,3 +82,4 @@ html.acct-ro #bnav .bn-chat, html.acct-fam #bnav .bn-chat, html.acct-ro .hdr-cha
 .ch-fab, .ch-send, .ch-btn:not(.soft):not(.danger) { background:var(--primary) !important; }
 .ch-pick input { accent-color:var(--primary); }
 .ch-msg.sel { outline-color:var(--primary); }
+.ch-notes { flex:1; min-height:0; overflow:auto; padding:6px 14px 14px; }   /* note dei giorni dentro la Chat (03/12) */

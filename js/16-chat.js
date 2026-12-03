@@ -118,7 +118,7 @@ function closeChat() {
     m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 250);
     chatView = 'list'; chatOpenId = null;
 }
-function chatBack() { if(chatView === 'conv' && chatMenu) { chatMenu = false; } else if(chatView === 'add') { chatView = 'conv'; } else { chatView = 'list'; chatOpenId = null; } chatSelMsg = null; chatRender(); }
+function chatBack() { if(chatView === 'notes') { if(meConv) meConv = null; else chatView = 'list'; chatRender(); return; } if(chatView === 'conv' && chatMenu) { chatMenu = false; } else if(chatView === 'add') { chatView = 'conv'; } else { chatView = 'list'; chatOpenId = null; } chatSelMsg = null; chatRender(); }
 function chatAfterChange() {
     chatBadges();
     if(!chatIsOpen()) return;
@@ -138,7 +138,7 @@ function chatRender() {
         b.innerHTML = chatHead('Chat e note', '', false) + `<div class="ch-empty"><span class="material-icons-round">person_search</span><b>Chi sei?</b>Scegli il tuo nome per scrivere ai colleghi.<button class="ch-btn" onclick="closeChat();setTimeout(requestChangeIdentityDirect,300)">Scegli</button></div>`;
         return;
     }
-    b.innerHTML = chatView === 'conv' ? chatConvHtml() : chatView === 'new' || chatView === 'add' ? chatPickHtml() : chatListHtml();
+    b.innerHTML = chatView === 'notes' ? chatNotesHtml() : chatView === 'conv' ? chatConvHtml() : chatView === 'new' || chatView === 'add' ? chatPickHtml() : chatListHtml();
     if(chatView === 'conv') { chatMarkRead(chatOpenId); }
     if(chatView === 'new' || chatView === 'add') { const s = document.getElementById('ch-search'); if(s && !('ontouchstart' in window)) s.focus(); }
 }
@@ -181,7 +181,15 @@ function chatListHtml() {
     <button class="ch-fab" onclick="chatNew()"><span class="material-icons-round">add_comment</span>Nuova chat</button>`;
 }
 function chatOpen(cid) { if(!cid) return; chatOpenId = cid; chatView = 'conv'; chatMenu = false; chatSelMsg = null; chatRender(); chatScrollEnd(true); }
-function chatOpenNotes() { closeChat(); setTimeout(() => { try { meTab = 'chat'; meConv = null; } catch(e) {} openMyPage(); }, 260); }
+function chatOpenNotes() { meConv = null; chatView = 'notes'; chatMenu = false; chatSelMsg = null; chatRender(); }
+// 03/12/2026 (Mat): le note dei giorni e le loro conversazioni si aprono qui nella Chat, non più nella Mia pagina
+function chatNotesHtml() {
+    const list = meConv ? meConvHtml(meConv) : (typeof meNotesMsgsHtml === 'function' ? meNotesMsgsHtml() : meNoteHtml());
+    return chatHead('Note dal calendario', 'le note scritte toccando un giorno', true) + `<div class="ch-notes me3-pane">${list}</div>`;
+}
+const chatMeRefreshOrig = meRefreshTabs;
+meRefreshTabs = function() { if(chatView === 'notes' && chatIsOpen()) { chatRender(); return; } chatMeRefreshOrig(); };
+
 function chatConvHtml() {
     const cid = chatOpenId, selfId = chatSelfId();
     let c = chatData.conv[cid] ? Object.assign({ id: cid }, chatData.conv[cid]) : (cid === selfId ? { id: cid, members: [chatMyDriverKey() || 'COORD'] } : null);

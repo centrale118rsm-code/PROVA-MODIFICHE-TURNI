@@ -85,7 +85,7 @@
             if(finalData.length && document.querySelector('#table-body tr[data-row]')) renderTable();
             if(edNotesOpen) edNotesRender();
             if(noteChatId) noteChatRender(true);
-            if(document.getElementById('me-tabs-wrap') && meTab === 'chat') { const ta = document.getElementById('me3-text'), keep = ta ? ta.value : ''; meRefreshTabs(); const tb = document.getElementById('me3-text'); if(tb && keep) tb.value = keep; if(meConv) meChatScrollEnd(); }
+            if((document.getElementById('me-tabs-wrap') && meTab === 'chat') || (typeof chatIsOpen === 'function' && chatIsOpen() && chatView === 'notes')) { const ta = document.getElementById('me3-text'), keep = ta ? ta.value : ''; meRefreshTabs(); const tb = document.getElementById('me3-text'); if(tb && keep) tb.value = keep; if(meConv) meChatScrollEnd(); }
             const hub = document.getElementById('note-hub'); if(hub && hub.classList.contains('open')) noteHubRender();
             const cc = document.getElementById('coord-console');
             if(cc && cc.classList.contains('open') && ccSection === 'note') renderCcNotes();
@@ -1088,9 +1088,9 @@
     // ── Schede in fondo alla mia pagina (28/11/2026, richiesta di Mat) ──────────
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
-    let meTab = 'chat', meConv = null;
+    let meTab = 'rep', meConv = null;
     // 02/12/2026 (Mat): Note e Messaggi in una scheda sola: in alto le conversazioni, sotto le note per giorno
-    const ME_TABS = [['chat', 'forum', 'Note e messaggi'], ['rep', 'phone_in_talk', 'Reperibilità']];   // 29/11/2026: tolta la scheda Turni (Mat)
+    const ME_TABS = [['rep', 'phone_in_talk', 'Reperibilità']];   // 03/12/2026 (Mat): note e chat solo dalla Chat in basso   // 29/11/2026: tolta la scheda Turni (Mat)
     function meSetTab(t) { vibrate(); meTab = t === 'note' ? 'chat' : t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
@@ -1101,12 +1101,12 @@
         const unread = meConvs().reduce((a, c) => a + c.unread, 0);
         const bar = `<div class="me3-tabs">${ME_TABS.map(([k, ic, l]) => `<button class="${meTab === k ? 'on' : ''}" onclick="meSetTab('${k}')"><span class="material-icons-round">${ic}</span>${l}${k === 'chat' && unread ? `<i>${unread}</i>` : ''}</button>`).join('')}</div>`;
         let body = '';
-        if(meTab === 'note') meTab = 'chat';
+        if(meTab !== 'rep') meTab = 'rep';
         if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meNotesMsgsHtml();
         else if(meTab === 'turni') body = meTurniHtml(d);
         else if(meTab === 'rep') body = meRepHtml(d);
-        else body = meNoteHtml();
-        return bar + `<div class="me3-pane">${body}</div>`;
+        else body = meRepHtml(d);
+        return (ME_TABS.length > 1 ? bar : '') + `<div class="me3-pane">${body}</div>`;   // 03/12 (Mat): chat e note solo dalla Chat in basso
     }
     // con chi è la conversazione di una nota: il collega, il coordinatore o "tutti"
     function meConvKey(n) { const t = noteTo(n); if(t === 'ALL') return 'ALL'; if(noteMine(n)) return t; return n.author === 'COORD' ? 'COORD' : String(n.author).toUpperCase(); }
