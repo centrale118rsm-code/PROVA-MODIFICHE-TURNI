@@ -4,6 +4,11 @@
     // in cui sceglie il proprio nome. Chi non ha ancora scelto il nome usa "OSPITE".
     // iPhone/iPad (anche iPad che si presenta come Mac): stile alleggerito, vedi html.ios nel CSS
     var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Telefoni Android: il calendario intero (15 mesi, migliaia di caselle) su un telefono lento impiega
+    // molti secondi a disegnarsi e altri a ogni modifica. Qui la modalità leggera è accesa di base,
+    // solo su questo telefono (non passa al PC con le preferenze); se la si spegne resta spenta.
+    var IS_ANDROID_PHONE = /Android/i.test(navigator.userAgent) && /Mobile/i.test(navigator.userAgent);
+    function liteDevice() { if(!IS_ANDROID_PHONE) return false; try { return localStorage.getItem('lite_dev') !== 'off'; } catch(e) { return true; } }
     if(IS_IOS) document.documentElement.classList.add('ios');
     var PREF_DEFAULTS = {
         theme:'auto', startPage:'calendario', startToday:true, lite: IS_IOS,
@@ -53,7 +58,7 @@
         document.body.classList.toggle('pref-no-times', !prefs.showTimes);
         document.body.classList.toggle('pref-no-times-d', prefs.showTimesD === false);
         document.body.classList.toggle('pref-no-repbar', !prefs.showRepBars);
-        document.body.classList.toggle('lite', !!prefs.lite);
+        document.body.classList.toggle('lite', typeof liteOn === 'function' ? liteOn() : !!(prefs.lite || liteDevice()));
         if(prefs.textSize === 'xbig') prefs.textSize = 'big';   // la vecchia "Molto grande" ora è Grande
         document.body.classList.toggle('pref-text-big', prefs.textSize === 'big');
         document.body.classList.toggle('pref-text-xbig', prefs.textSize === 'xbig');
@@ -81,6 +86,7 @@
         if(finalData.length && drivers.length) { prefsApplyFilter(); renderDriverFilterDropdown(); updateDriverFilterBadge(); renderTable(); }
     }
     function setPref(k, v, noApply) {
+        if(k === 'lite' && IS_ANDROID_PHONE) { try { localStorage.setItem('lite_dev', v ? 'on' : 'off'); } catch(e) {} }
         prefs[k] = v; prefs.updatedAt = Date.now(); savePrefsLocal(); prefsSaveRemoteSoon();
         if(noApply) return;
         if(k === 'theme') applyTheme();
