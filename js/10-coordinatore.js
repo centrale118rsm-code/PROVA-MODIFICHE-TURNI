@@ -979,6 +979,13 @@
         return rows;
     }
     let monthUnsubs = [];
+    // Ultimo salvataggio dei turni (il più recente "updatedAt" dei mesi): in modalità "solo app"
+    // è la data mostrata sotto il titolo e toccando il logo, al posto del caricamento di turni.xlsx.
+    let fbLastSaveAt = null;
+    function fbNoteSaveAt(doc) {
+        const u = doc.exists ? doc.data().updatedAt : null; if(!u || typeof u !== 'string') return;
+        if(!fbLastSaveAt || u > fbLastSaveAt) { fbLastSaveAt = u; if(typeof asFetchUpdated === 'function') asFetchUpdated(); }
+    }
     // Stato di ogni mese del calendario su Firebase: 'wait' finché non arriva, 'ok', 'err'.
     // Finché non sono arrivati tutti non si pubblicano i saldi e non si confrontano i turni
     // per le notifiche (un mese mancante sembrerebbe "turni rimossi").
@@ -1004,6 +1011,7 @@
                     // non è un mese vuoto, si aspetta il server
                     if(!doc.exists && doc.metadata.fromCache) return;
                     const cells = doc.exists ? (doc.data().cells || {}) : {};
+                    fbNoteSaveAt(doc);
                     mergeRemoteOverrides(cells, k => !k.includes('@') && keyMonthIdx(k) === m);   // i giorni "@anno dopo" li gestisce il loro lettore
                     if(first) {
                         first = false; fbMonthState[m] = 'ok';
