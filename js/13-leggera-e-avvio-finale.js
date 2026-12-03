@@ -1096,42 +1096,111 @@
         'driver-filter-dropdown': closeDriverFilterDropdown,
         'menu-dropdown': toggleMenu
     };
-    let modalHistoryPushed = false;
-    let currentBackButtonModalId = null;
-
-    function findOpenTrackedModal() {
-        for(const id in BACK_BUTTON_CLOSERS) {
-            const el = document.getElementById(id);
-            if(el && el.classList.contains('open')) return id;
-        }
-        return null;
+    // ── TASTO INDIETRO (rifatto il 03/12/2026, Mat: "indietro deve andare indietro, non chiudere l'app") ──
+    // Sopra la pagina dell'app c'è sempre UNA voce di cronologia "guardia". Ogni indietro la consuma e
+    // l'app fa un passo indietro: chiude la finestra più in alto (o torna alla schermata precedente dentro
+    // quella finestra), poi rimette la guardia. Sul calendario senza niente aperto il primo indietro mostra
+    // "Premi di nuovo per uscire": solo il secondo, entro 2,5 secondi, esce dall'app.
+    // Le finestre in BACK_BUTTON_CLOSERS hanno la loro funzione; tutte le altre si chiudono col loro
+    // pulsante di chiusura (X, Chiudi, Indietro) trovato da solo.
+    let modalHistoryPushed = false, currentBackButtonModalId = null;   // compatibilità con il codice che li legge
+    let backGuard = false, backExitTimer = null;
+    function backPushGuard() {
+        if(backGuard || backExitTimer || (typeof SERVER_MODE !== 'undefined' && SERVER_MODE)) return;
+        try { history.pushState({ backGuard: 1 }, ''); backGuard = true; } catch(e) {}
     }
-    function syncModalHistoryState() {
-        const openId = findOpenTrackedModal();
-        if(openId && !modalHistoryPushed) {
-            history.pushState({ modalId: openId }, '');
-            modalHistoryPushed = true;
-            currentBackButtonModalId = openId;
-        } else if(!openId && modalHistoryPushed) {
-            // Il popup è stato chiuso dal codice (es. tap sulla X), non dal tasto
-            // indietro: consumiamo la voce di cronologia aggiunta senza riaprire nulla.
-            modalHistoryPushed = false;
-            currentBackButtonModalId = null;
-            history.back();
-        }
+    function syncModalHistoryState() { backPushGuard(); }
+    ['pointerdown', 'keydown'].forEach(t => window.addEventListener(t, () => { if(!backGuard) backPushGuard(); }, { capture: true, passive: true }));
+    function backVisible(el) {
+        if(!el || !el.isConnected) return false;
+        const cs = getComputedStyle(el);
+        if(cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) return false;
+        const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+        const w = Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0)), h = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0));
+        return w * h > 0.06 * vw * vh;
+    }
+    function backZ(el) { let z = 0; for(let x = el; x && x !== document.body; x = x.parentElement) { const v = parseInt(getComputedStyle(x).zIndex); if(!isNaN(v) && v > z) z = v; } return z; }
+    const BACK_SKIP = /^(bottom-nav|bnav|app-header|side-drag-handle|loader|toast|cc-toast|install-banner)/;
+    function backOverlays() {
+        const out = new Set();
+        Object.keys(BACK_BUTTON_CLOSERS).forEach(id => { const el = document.getElementById(id); if(!el) return;
+            const on = id === 'menu-dropdown' ? el.style.display === 'flex' : el.classList.contains('open');
+            if(on && (id === 'menu-dropdown' || backVisible(el) || getComputedStyle(el).display !== 'none')) out.add(el); });
+        document.querySelectorAll('body > *, .open, [id$="-modal"], [id$="-popup"], [id$="-sheet"], [id$="-overlay"], [id$="-view"], [role="dialog"]').forEach(el => {
+            if(out.has(el) || (el.id && BACK_SKIP.test(el.id)) || ['SCRIPT', 'STYLE', 'LINK', 'MAIN', 'HEADER', 'NAV'].includes(el.tagName)) return;
+            if(el.id && BACK_BUTTON_CLOSERS[el.id]) return;   // ha la sua regola qui sopra
+            const cs = getComputedStyle(el); if(cs.position !== 'fixed') return;
+            if(el.id === 'richieste-panel' || el.id === 'esempio-panel') { if(backVisible(el)) out.add(el); return; }
+            if(!el.classList.contains('open') && !/(display:\s*(flex|block|grid))/.test(el.getAttribute('style') || '')) return;   // solo finestre aperte dal codice
+            if(backVisible(el)) out.add(el);
+        });
+        return [...out];
+    }
+    function backTop() {
+        const list = backOverlays(); if(!list.length) return null;
+        return list.sort((a, b) => { if(a.contains(b)) return 1; if(b.contains(a)) return -1; const d = backZ(b) - backZ(a); if(d) return d; return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1; })[0];
+    }
+    // pulsante di chiusura dentro la finestra: X, Chiudi, Indietro, Annulla
+    function backCloseButton(el) {
+        const cands = [...el.querySelectorAll('button, [onclick], a[role="button"], .close, [class*="close"]')].filter(b => b.offsetParent !== null || getComputedStyle(b).position === 'fixed');
+        const score = b => {
+            const t = ((b.getAttribute('aria-label') || '') + ' ' + (b.title || '') + ' ' + (b.textContent || '')).toLowerCase().trim(), oc = (b.getAttribute('onclick') || '').toLowerCase(), cl = (b.className && b.className.baseVal === undefined ? b.className : '').toLowerCase();
+            if(/^(arrow_back|chevron_left|arrow_back_ios)/.test(t) || /indietro/.test(t) || /back\(/.test(oc)) return 4;
+            if(/open|apri|go\(|show/.test(oc)) return 0;   // apre qualcos'altro: non è una chiusura
+            if(/^close\b|^×$|^✕$|chiudi/.test(t) || /close|chiudi/.test(oc) || /(^|[\s-])close/.test(cl)) return 3;
+            if(/annulla$|più tardi$|^ok$|^fatto$/.test(t)) return 1;
+            return 0;
+        };
+        let best = null, bs = 0; cands.forEach(b => { const s = score(b); if(s > bs) { bs = s; best = b; } });
+        return best;
+    }
+    function backGenericClose(el) {
+        if(el.id === 'richieste-panel' && window.closeRichiestePanel) { window.closeRichiestePanel(); return true; }
+        if(el.id === 'esempio-panel' && window.closeEsempioPanel) { window.closeEsempioPanel(); return true; }
+        const b = backCloseButton(el);
+        if(b) { b.click(); return true; }
+        if(el.getAttribute('onclick')) { el.dispatchEvent(new MouseEvent('click', { bubbles: true })); if(!backVisible(el)) return true; }
+        el.classList.remove('open'); el.style.display = 'none'; return true;
+    }
+    // passi indietro dentro una finestra (prima di chiuderla)
+    const BACK_INNER = [];
+    // Menu: da un sottomenu si torna al menu di prima
+    BACK_INNER.push(el => { if(el.id !== 'menu-dropdown' || typeof menuPath === 'undefined' || !menuPath.length) return false; menuBack(); return true; });
+    // Avvisi: dal dettaglio si torna alla lista
+    BACK_INNER.push(el => { const d = document.getElementById('av-det'); if(el.id !== 'notif-center-modal' || !d || !d.classList.contains('open') || !window.avClose) return false; window.avClose(); return true; });
+    // Area coordinatore: si torna alla sezione di prima
+    const ccBackHist = [];
+    (function() {
+        if(typeof ccGo !== 'function') return;
+        const orig = ccGo; let skip = false;
+        ccGo = function(sec) {
+            const c = document.getElementById('coord-console'), open = c && c.classList.contains('open');
+            if(!open) ccBackHist.length = 0;
+            else if(!skip && typeof ccSection !== 'undefined' && ccSection && ccSection !== sec) { ccBackHist.push(ccSection); if(ccBackHist.length > 30) ccBackHist.shift(); }
+            return orig.apply(this, arguments);
+        };
+        BACK_INNER.push(el => { if(el.id !== 'coord-console' || !ccBackHist.length || !document.getElementById('cc-app').classList.contains('show')) return false; skip = true; try { ccGo(ccBackHist.pop()); } finally { skip = false; } return true; });
+    })();
+    function backHandle() {
+        const el = backTop(); if(!el) return false;
+        for(const f of BACK_INNER) { try { if(f(el)) return true; } catch(e) {} }
+        const fn = el.id && BACK_BUTTON_CLOSERS[el.id];
+        if(fn) { try { fn(); } catch(e) { console.warn('Indietro:', e); backGenericClose(el); } return true; }
+        return backGenericClose(el);
+    }
+    function backToast(msg) {
+        let t = document.getElementById('back-toast');
+        if(!t) { t = document.createElement('div'); t.id = 'back-toast'; t.style.cssText = 'position:fixed;left:50%;bottom:calc(var(--bnav-h, 64px) + 18px);transform:translateX(-50%);z-index:100000;background:rgba(15,23,42,.92);color:#fff;padding:10px 18px;border-radius:999px;font:600 14px/1.3 inherit;font-family:inherit;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;transition:opacity .2s;white-space:nowrap'; document.body.appendChild(t); }
+        t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 2200);
     }
     window.addEventListener('popstate', () => {
-        if(currentBackButtonModalId && BACK_BUTTON_CLOSERS[currentBackButtonModalId]) {
-            modalHistoryPushed = false;
-            const fn = BACK_BUTTON_CLOSERS[currentBackButtonModalId];
-            currentBackButtonModalId = null;
-            fn();
-        }
-    });
-    Object.keys(BACK_BUTTON_CLOSERS).forEach(id => {
-        const el = document.getElementById(id);
-        if(!el) return;
-        new MutationObserver(syncModalHistoryState).observe(el, { attributes:true, attributeFilter:['class'] });
+        if(!backGuard) return;   // non è la nostra guardia (es. pagina aperta da un link)
+        backGuard = false;
+        let done = false; try { done = backHandle(); } catch(e) { console.warn('Indietro:', e); }
+        if(done) { if(navigator.vibrate) try { navigator.vibrate(8); } catch(e) {} backPushGuard(); return; }
+        // calendario senza finestre aperte: il prossimo indietro (entro 2,5 s) esce davvero
+        backToast('Premi di nuovo indietro per uscire');
+        backExitTimer = setTimeout(() => { backExitTimer = null; backPushGuard(); }, 2500);
     });
 
     // ══════════════════════════════════════════════════════════════════
