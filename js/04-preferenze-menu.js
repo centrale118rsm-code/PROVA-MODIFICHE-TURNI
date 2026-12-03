@@ -93,6 +93,7 @@
         else if(k === 'ticker') asBuildTicker();
         else if(k === 'look') applyBodyPrefClasses();
         else if(k === 'calView') calViewApply(true);
+        else if(k === 'bigText') minFsAll();
         else if(['myColFirst','highlightMe','showTimes','showTimesD','showRepBars','lite','textSize'].includes(k)) {
             applyBodyPrefClasses();
             if(k === 'lite') liteFrom = null;
@@ -100,6 +101,30 @@
         }
     }
     prefs = loadPrefs(); applyTheme(); applyBodyPrefClasses();
+    // ═══ SCRITTE MINIME (revisione 2/12) ═══════════════════════════════════
+    // Nelle finestre nessuna scritta sotto i 12 px (14 px con "Scritte più grandi" in Opzioni › Aspetto).
+    // Il calendario resta fuori: lì decide "Grandezza del testo".
+    const MINFS_ROOTS = '.modal-content, #me-body, #mn-head, #mn-body, #bnav, #guide-view, #ch-body, #acct-gate, #notif-center, .nc-panel';
+    function minFsFix(root) {
+        const min = prefs && prefs.bigText && root.id !== 'bnav' ? 14 : 12;   // la barra in basso resta a 12: sei tasti devono starci
+        root.querySelectorAll('[data-mfs]').forEach(el => { el.style.fontSize = ''; delete el.dataset.mfs; });
+        root.querySelectorAll('*').forEach(el => {
+            if(el instanceof SVGElement || el.closest('svg, canvas, .th-av')) return;
+            let txt = false; for(const n of el.childNodes) if(n.nodeType === 3 && n.textContent.trim()) { txt = true; break; }
+            if(!txt) return;
+            const fs = parseFloat(getComputedStyle(el).fontSize);
+            if(fs && fs < min - 0.05) { el.style.fontSize = min + 'px'; el.dataset.mfs = '1'; }
+        });
+    }
+    function minFsAll() { document.querySelectorAll(MINFS_ROOTS).forEach(minFsFix); }
+    let minFsQ = new Set(), minFsT = null;
+    try {
+        new MutationObserver(list => {
+            for(const m of list) { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; const r = t && t.closest && t.closest(MINFS_ROOTS); if(r && !(m.type === 'attributes')) minFsQ.add(r); }
+            if(minFsQ.size && !minFsT) minFsT = setTimeout(() => { const q = [...minFsQ]; minFsQ.clear(); minFsT = null; q.forEach(r => { try { minFsFix(r); } catch(e) {} }); }, 80);
+        }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    } catch(e) {}
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(minFsAll, 300)); else setTimeout(minFsAll, 300);
     if(window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if(prefs.theme === 'auto') applyTheme(); }); } catch(e) {} }
 
     function vibrate() { if(prefs && prefs.haptics === false) return; if(navigator.vibrate) navigator.vibrate(10); }

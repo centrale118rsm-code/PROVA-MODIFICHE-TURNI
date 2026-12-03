@@ -595,7 +595,10 @@
     }
     function acctBack() { vibrate(); acctSel = null; acctShowStep('list'); }
     function acctBad(msg) {
-        document.getElementById('acct-err').textContent = msg;
+        // revisione 2/12: a chi sbaglia la password si dice cosa fare se l'ha dimenticata
+        const err = document.getElementById('acct-err');
+        err.textContent = msg;
+        if(msg === 'Password sbagliata' && acctStep !== 'shared') { const h = document.createElement('small'); h.className = 'acct-err-help'; h.textContent = 'L’hai dimenticata? Chiedi al coordinatore: la riporta a quella provvisoria e poi ne scegli una nuova.'; err.appendChild(h); }
         const c = document.getElementById('acct-step-pw'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
         vibrate();
     }
