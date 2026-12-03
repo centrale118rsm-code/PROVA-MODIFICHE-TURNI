@@ -1104,7 +1104,7 @@
         else if(meTab === 'turni') body = meTurniHtml(d);
         else if(meTab === 'rep') body = meRepHtml(d);
         else body = meRepHtml(d);
-        return (ME_TABS.length > 1 ? bar : '') + `<div class="me3-pane">${body}</div>`;   // 03/12 (Mat): chat e note solo dalla Chat in basso
+        return ME_TABS.length > 1 ? bar + `<div class="me3-pane">${body}</div>` : body;   // 03/12 (Mat): chat e note solo dalla Chat in basso
     }
     // con chi è la conversazione di una nota: il collega, il coordinatore o "tutti"
     function meConvKey(n) { const t = noteTo(n); if(t === 'ALL') return 'ALL'; if(noteMine(n)) return t; return n.author === 'COORD' ? 'COORD' : String(n.author).toUpperCase(); }

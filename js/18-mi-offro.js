@@ -382,10 +382,12 @@ function mobSheet(k, d) {
 }
 // tasto in La mia pagina (scheda Reperibilità)
 function moCalBtnHtml(d) {   // 03/12 (Mat): in La mia pagina solo questo tasto, con il riepilogo
+    try { mobStyle(); } catch(e) {}   // la grafica serve subito, non solo quando si apre il calendario
     const me = d ? d.originalName : '', mine = me ? moMySlots(me) : [], ced = mine.filter(k => moData.cerca[k]).length;
     const off = me ? Object.keys(moData.vol || {}).filter(k => moAlive(k) && moVols(k).includes(me)).length : 0, next = mine[0];
-    const sub = [next ? 'prossima ' + moDayShort(moSplit(next)[0]) : 'nessuna reperibilità in programma', ced ? `${ced} ${ced === 1 ? 'ceduta' : 'cedute'}` : '', off ? `ti offri per ${off}` : ''].filter(Boolean).join(' · ');
-    return `<button class="mob-open" onclick="closeMyPage();setTimeout(openRepCal,260)"><span class="material-icons-round">calendar_month</span><span><b>Le mie reperibilità</b><small>${esc(sub)}</small></span><span class="material-icons-round">chevron_right</span></button>`;
+    const chips = [`<span>${next ? 'Prossima: ' + esc(moDayShort(moSplit(next)[0])) + ', ' + esc(REP_SLOTS[moSplit(next)[1]].label) : 'Nessuna reperibilità in programma'}</span>`,
+        ced ? `<span class="red">${ced} ${ced === 1 ? 'fascia ceduta' : 'fasce cedute'}</span>` : '', off ? `<span class="green">Ti offri per ${off} ${off === 1 ? 'fascia' : 'fasce'}</span>` : ''].join('');
+    return `<button class="mob-open" onclick="closeMyPage();setTimeout(openRepCal,260)"><span class="mob-oi"><span class="material-icons-round">calendar_month</span></span><span class="mob-ot"><b>Le mie reperibilità</b><small>Cedi le tue fasce o offriti per quelle dei colleghi</small></span><span class="material-icons-round mob-oc">chevron_right</span><span class="mob-ostats">${chips}</span></button>`;
 }
 function mobStyle() {
     if(document.getElementById('mob-style')) return;
@@ -434,8 +436,15 @@ function mobStyle() {
 .mob-btn.ghost { background:transparent; color:var(--text-main); box-shadow:inset 0 0 0 1px var(--border); }
 .mob-no { color:var(--text-sec); font-weight:600; }
 .mob-sheet .mob-hint { font-size:13px; color:var(--text-sec); font-weight:600; background:color-mix(in srgb, var(--text-sec) 10%, transparent); padding:8px 10px; border-radius:10px; }
-.mob-open { width:100%; display:flex; align-items:center; gap:12px; margin:2px 0 10px; padding:12px 14px; border:none; border-radius:14px; background:#2563eb; color:#fff; text-align:left; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; }
-.mob-open > span:nth-child(2) { flex:1; display:flex; flex-direction:column; } .mob-open b { font-size:15px; } .mob-open small { font-size:12px; opacity:.85; font-weight:600; }
+.mob-open { width:100%; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:4px 12px; margin:4px 0 14px; padding:14px 16px; border:none; border-radius:18px; background:linear-gradient(135deg,#1e40af 0%,#2563eb 60%,#3b82f6 100%); color:#fff; text-align:left; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; box-shadow:0 12px 26px -14px rgba(37,99,235,.8); -webkit-tap-highlight-color:transparent; }
+.mob-open:active { transform:scale(.99); }
+.mob-oi { width:46px; height:46px; border-radius:14px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; }
+.mob-oi .material-icons-round { font-size:26px; color:#fff; }
+.mob-ot { display:flex; flex-direction:column; min-width:0; } .mob-ot b { font-size:17px; font-weight:800; color:#fff; } .mob-ot small { font-size:12.5px; line-height:1.3; font-weight:600; color:rgba(255,255,255,.85); }
+.mob-oc { color:#fff; opacity:.9; font-size:26px; }
+.mob-ostats { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.mob-ostats span { background:rgba(255,255,255,.18); color:#fff; padding:5px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+.mob-ostats span.red { background:#fee2e2; color:#b91c1c; } .mob-ostats span.green { background:#dcfce7; color:#166534; }
 html.acct-ro .mob-open, html.acct-fam .mob-open { display:none; }
 `;
     document.head.appendChild(st);
