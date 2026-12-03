@@ -1212,7 +1212,7 @@
         currentNotifTab = "attive";
 
     // ── Conteggio Orario / Area Coordinatore: stato globale ──────────────────
-    const COORD_PW_H = ['ecb111b62599ec5b2b9077f52493656ba27ca9f8d59c99fbda8753632ac73dba', '4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a', '891b6e0c4ece0366a19496170fe1d5945195deff862cbccc058dcea350963bb2'];   // area coordinatore: vale anche la password della scelta COORDINATORE
+    const COORD_PW_H = ['4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a'];   // area coordinatore: vale anche la password della scelta COORDINATORE
     let rawFinalData = [];                 // dati "puri" letti dall'ultimo Excel caricato
     let manualOverrides = {};              // chiave "NOME__MESE-giorno" -> {v,subV,customMinutes}
     let excelSyncedMarks = {};             // key -> valore (JSON) già segnato come riportato su Excel

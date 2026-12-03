@@ -832,8 +832,8 @@
         reqAlertTitle(info);
         document.getElementById('richiesta-alert-text').innerHTML =
             `<div style="background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 14px; text-align:left;">
-                <div style="font-weight:900; font-size:1rem; margin-bottom:4px;">${name || '—'}</div>
-                <div style="font-size:0.88rem; color:var(--text-sec);">${label}${swap}${periodo ? ' · ' + periodo : ''}</div>
+                <div style="font-weight:900; font-size:1rem; margin-bottom:4px;">${esc(name || '—')}</div>
+                <div style="font-size:0.88rem; color:var(--text-sec);">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}</div>
              </div>
              <div style="font-size:0.8rem; color:var(--text-sec); margin-top:12px;">${info ? 'Gi\u00e0 inserita in automatico nel calendario delle reperibilit\u00e0: \u00e8 solo un avviso, non serve fare nulla.' : 'Da approvare come coordinatore.'}</div>`;
         let m = document.getElementById('richiesta-alert-modal'); m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 100);

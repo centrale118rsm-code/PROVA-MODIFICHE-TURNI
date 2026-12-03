@@ -280,10 +280,10 @@
     // ── Identità utente ("Chi sei?") ─────────────────────────────────────────
     // COORDINATORE: account del coordinatore (invece di "Ospite"). TEST: operatore finto per le prove,
     // con una colonna sua che vede solo chi entra come TEST, fuori da ogni conteggio.
-    // Tutti e due si scelgono con la password "coord" (chiesta una volta sola su ogni telefono).
+    // Tutti e due si scelgono con la password del coordinatore (chiesta una volta sola su ogni telefono).
     const COORD_ID = 'COORDINATORE', TEST_OP = 'TEST';
     const PW_IDENTITIES = [COORD_ID, TEST_OP];
-    const ID_PW_H = ['891b6e0c4ece0366a19496170fe1d5945195deff862cbccc058dcea350963bb2', '4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a'];
+    const ID_PW_H = ['4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a'];   // password del coordinatore (03/12/2026: una sola, la stessa ovunque)
     function identityPwOk(pw) { return pwMatch(String(pw || '').trim().toLowerCase(), ID_PW_H); }
     function identityPwRemembered(name) { try { return localStorage.getItem('id_pw_ok_' + name) === '1'; } catch(e) { return false; } }
     const IDENTITY_EXTRA_OPTIONS = ["MOSCA", "CENTRALE", "Ospite", TEST_OP, COORD_ID];   // MOSCA: il coordinatore (non è un autista)
@@ -1289,7 +1289,7 @@
         if(!isCoordinator) return;
         if(reqId && notifHistory.some(n => n.reqId === reqId && n.owner === prefOwner())) return;   // già notificata su questo telefono
         const { label, periodo, swap } = reqParts(r), info = reqIsAutoCessione(r);
-        const msg = `<b>${r.name || '—'}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${label}${swap}${periodo ? ' · ' + periodo : ''}${info ? ' · inserita in automatico' : ''}</span>`;
+        const msg = `<b>${esc(r.name || '—')}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}${info ? ' · inserita in automatico' : ''}</span>`;
         // la cessione di reperibilità è già nel calendario: solo un avviso informativo (tra turni e reperibilità)
         const extra = info ? { kind: 'rep', title: 'Cessione di reperibilit\u00e0', detail: `${r.name || '—'}${swap} · ${periodo} · gi\u00e0 inserita in automatico` } : {};
         notifHistory.unshift(Object.assign({ id: Date.now()+Math.random(), ts: Date.now(), text: msg, read:false, archived:false, date:new Date().toLocaleString(), type:'richiesta', reqId: reqId || null, owner: prefOwner() }, extra));
