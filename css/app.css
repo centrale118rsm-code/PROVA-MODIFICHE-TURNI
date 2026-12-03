@@ -4405,3 +4405,15 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
 .me3-sec:first-child { margin-top: 4px; }
 .me3-sec .material-icons-round { font-size: 17px; color: #128c7e; }
 .me3-sec small { margin-left: auto; font-weight: 600; text-transform: none; letter-spacing: 0; font-size: .7rem; opacity: .8; }
+/* In turno oggi in La mia pagina (03/12, Mat) */
+.me-oggi h4 { display:flex; align-items:center; }
+.me-oggi .mo-tabs { margin-left:auto; display:flex; gap:4px; }
+.me-oggi .mo-tabs button { border:1px solid var(--border, #cbd5e1); background:transparent; color:var(--text-sec); font:700 12px/1 'Plus Jakarta Sans',sans-serif; padding:6px 10px; border-radius:999px; cursor:pointer; }
+.me-oggi .mo-tabs button.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+.me-oggi .mo-day { display:block; margin:-4px 0 8px; color:var(--text-sec); font-weight:600; text-transform:capitalize; }
+.me-oggi .mo-row { display:flex; gap:10px; align-items:baseline; padding:7px 0; border-top:1px solid color-mix(in srgb, var(--text-sec) 18%, transparent); line-height:1.35; }
+.me-oggi .mo-row b { flex:none; width:92px; font-size:13px; padding:3px 0; text-align:center; border-radius:6px; color:#fff; }
+.me-oggi .mo-M b { background:#2563eb; } .me-oggi .mo-P b { background:#7c3aed; } .me-oggi .mo-N b { background:#1e3a8a; }
+.me-oggi .mo-row span { font-size:15px; font-weight:600; color:var(--text-main); }
+.me-oggi .mo-row em { font-style:normal; font-weight:900; text-decoration:underline; }
+.me-oggi .mo-row i, .me-oggi .mo-none { color:var(--text-sec); font-style:normal; }

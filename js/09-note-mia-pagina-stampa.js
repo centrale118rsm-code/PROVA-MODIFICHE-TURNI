@@ -1073,8 +1073,10 @@
                 <small>fatti ${fmt(q.done, r.h)} su ${q.max}${r.h ? 'h' : ''}${extra ? ' · ' + extra : ''}</small></div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         // 03/12 (Mat): tolta la scheda "Le mie ore" da La mia pagina (restano nel menu Ore)
+        const oggiCard = `<div class="me-card me2-card me-oggi" id="me-oggi">${meOggiHtml(0)}</div>`;   // chi è in turno oggi/domani, nomi interi (come infermieri)
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
+            ${oggiCard}
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
                 <div class="me4-list">${rows.map(absRow).join('')}</div>
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}

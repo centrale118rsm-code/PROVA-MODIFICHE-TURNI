@@ -248,6 +248,8 @@
     }
     function asBuildTicker() {
         const bar = document.getElementById('as-ticker'); if(!bar) return;
+        // 03/12 (Mat): la striscia in alto è tolta, come negli infermieri. Chi è in turno oggi si vede in La mia pagina (meOggiHtml).
+        bar.style.display = 'none'; bar.innerHTML = ''; document.body.classList.remove('as-has-ticker'); return;
         const show = prefs.ticker !== false && !coordEditModeActive && finalData.length > 1;
         const t = new Date(); t.setHours(0, 0, 0, 0);
         const dd = show ? buildDaysIndex().find(x => x.date.getTime() === t.getTime()) : null;
@@ -266,6 +268,19 @@
         for(const h of tries) { bar.innerHTML = h; const f = bar.firstChild; f.classList.add('measure'); const fits = f.scrollWidth <= f.clientWidth + 1; f.classList.remove('measure'); if(fits) break; }
     }
 
+    // Chi è in turno in un giorno (0 = oggi, 1 = domani), con i nomi interi: card in La mia pagina (03/12, Mat)
+    function meOggiHtml(off) {
+        const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + off);
+        const dd = finalData.length > 1 ? buildDaysIndex().find(x => x.date.getTime() === t.getTime()) : null;
+        const by = { M: [], P: [], N: [] }, me = (typeof userIdentity !== 'undefined' && userIdentity) ? String(userIdentity).toUpperCase() : '';
+        if(dd) drivers.filter(d => !d.hidden && !d.test).forEach(d => { const c = workCode(dd.rowIdx, d.idx), n = d.name.toUpperCase(); if(c === 'M' || c === 'm' || c === 'M+N') by.M.push(n); if(c === 'P' || c === 'p') by.P.push(n); if(c === 'N' || c === 'M+N') by.N.push(n); });
+        const cap = n => n.toLowerCase().replace(/(^|[\s'])\S/g, c => c.toUpperCase());
+        const rows = [['M', 'Mattina'], ['P', 'Pomeriggio'], ['N', 'Notte']].map(([k, l]) => `<div class="mo-row mo-${k}"><b>${l}</b><span>${by[k].length ? by[k].map(n => n === me ? `<em>${esc(cap(n))}</em>` : esc(cap(n))).join(', ') : '<i>nessuno</i>'}</span></div>`).join('');
+        const tab = (o, l) => `<button type="button" class="${o === off ? 'on' : ''}" onclick="event.stopPropagation();document.getElementById('me-oggi').innerHTML=meOggiHtml(${o})">${l}</button>`;
+        return `<h4><span class="material-icons-round">groups</span>In turno ${off ? 'domani' : 'oggi'}<span class="mo-tabs">${tab(0, 'Oggi')}${tab(1, 'Domani')}</span></h4>
+            <small class="mo-day">${t.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small>${dd ? rows : '<p class="mo-none">Turni di questo giorno non disponibili.</p>'}`;
+    }
+    window.meOggiHtml = meOggiHtml;
     let asTickerRz = null;
     window.addEventListener('resize', () => { clearTimeout(asTickerRz); asTickerRz = setTimeout(() => { try { if(document.body.classList.contains('as-has-ticker')) asBuildTicker(); } catch(e) {} }, 200); });
 
