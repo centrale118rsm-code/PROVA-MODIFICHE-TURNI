@@ -1086,7 +1086,7 @@
             for(let m = 0; m < 12; m++) batch.set(cfgRef(monthDocName(year, m)), { cells: months[m] || {}, updatedAt: now, source: 'excel' });
             Object.keys(nextMonths).forEach(m => batch.set(cfgRef(monthDocName(year + 1, +m)), { cells: nextMonths[m], updatedAt: now, source: 'excel' }));
             if(Object.keys(repTurni).length) batch.set(repDocRef(), { turni: repTurni, cessioni: asExcelCessioni(repTurni), updatedAt: now }, { merge:true });
-            batch.update(cfgRef('settings'), { dataSource: 'firebase', activeYear: year, archivedYears: [], operatorConfig: Object.assign({}, operatorConfig, { baseNames }), migratedAt: now });
+            batch.set(cfgRef('settings'), { dataSource: 'firebase', activeYear: year, archivedYears: [], operatorConfig: Object.assign({}, operatorConfig, { baseNames }), migratedAt: now, autoSoloAppAt: now }, { merge:true });   // set: sull'ufficiale "settings" può non esistere ancora
             addLogWrite(batch, [], `Passaggio a Firebase: ${n} turni del ${year}${nNext ? ` e ${nNext} del ${year + 1}` : ''} copiati dal file Excel`);
             await batch.commit();
             sessionStorage.setItem('fb_mode_reloaded', '1');
@@ -1142,10 +1142,31 @@
         } catch(e) { console.error('Cambio anno automatico non riuscito:', e); }
         finally { autoYearBusy = false; }
     }
+    // ── Passaggio automatico a "Solo dall'app" (deciso da Mat il 03/12/2026) ──────────────
+    // Da quel giorno i turni autisti si fanno solo nell'app. Il primo dispositivo che apre l'app
+    // ancora in modalità Excel, con il file e le impostazioni caricati, copia su Firebase i turni
+    // visibili a calendario (turni.xlsx + correzioni) con lo stesso passaggio del pulsante
+    // "Copia il file Excel nell'app", copia di sicurezza compresa. Succede una volta sola:
+    // "autoSoloAppAt" nelle impostazioni lo segna, e se poi si torna a Excel di proposito resta così.
+    let autoSoloBusy = false;
+    async function autoSoloApp() {
+        if(SERVER_MODE || autoSoloBusy || !fbReady || !appBooted || bootMode !== 'excel' || dataSourceMode === 'firebase' || isViewingArchive()) return;
+        if(coordEditModeActive || pendingChangesCount() || !excelParsedData.length || !finalData.length) return;   // si riprova al prossimo controllo
+        autoSoloBusy = true;
+        try {
+            const doc = await cfgRef('settings').get({ source: 'server' });
+            const st = doc.exists ? (doc.data() || {}) : {};   // documento mancante (prima apertura dell'ufficiale): si crea col passaggio
+            if(st.dataSource === 'firebase') { location.reload(); return; }   // l'ha appena fatto un altro dispositivo
+            if(st.autoSoloAppAt) return;
+            await ccMigrateToFirebase(true);
+        } catch(e) { console.error('Passaggio automatico a solo app non riuscito:', e); }
+        finally { autoSoloBusy = false; }
+    }
     function startAutoYearWatch() {
         if(autoYearTimer) return;
+        setTimeout(autoSoloApp, 5000);
         setTimeout(autoYearRollover, 8000);
-        autoYearTimer = setInterval(autoYearRollover, 10 * 60000);
+        autoYearTimer = setInterval(() => { autoSoloApp(); autoYearRollover(); }, 10 * 60000);
     }
 
     // ── Consultazione degli anni passati (per tutti, sola lettura) ──────────
