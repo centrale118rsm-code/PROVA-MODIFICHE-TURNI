@@ -4,6 +4,11 @@
     // in cui sceglie il proprio nome. Chi non ha ancora scelto il nome usa "OSPITE".
     // iPhone/iPad (anche iPad che si presenta come Mac): stile alleggerito, vedi html.ios nel CSS
     var IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    // Telefoni Android: il calendario intero (15 mesi, migliaia di caselle) su un telefono lento impiega
+    // molti secondi a disegnarsi e altri a ogni modifica. Qui la modalità leggera è accesa di base,
+    // solo su questo telefono (non passa al PC con le preferenze); se la si spegne resta spenta.
+    var IS_ANDROID_PHONE = /Android/i.test(navigator.userAgent) && /Mobile/i.test(navigator.userAgent);
+    function liteDevice() { if(!IS_ANDROID_PHONE) return false; try { return localStorage.getItem('lite_dev') !== 'off'; } catch(e) { return true; } }
     if(IS_IOS) document.documentElement.classList.add('ios');
     var PREF_DEFAULTS = {
         theme:'auto', startPage:'calendario', startToday:true, lite: IS_IOS,
@@ -53,7 +58,7 @@
         document.body.classList.toggle('pref-no-times', !prefs.showTimes);
         document.body.classList.toggle('pref-no-times-d', prefs.showTimesD === false);
         document.body.classList.toggle('pref-no-repbar', !prefs.showRepBars);
-        document.body.classList.toggle('lite', !!prefs.lite);
+        document.body.classList.toggle('lite', typeof liteOn === 'function' ? liteOn() : !!(prefs.lite || liteDevice()));
         if(prefs.textSize === 'xbig') prefs.textSize = 'big';   // la vecchia "Molto grande" ora è Grande
         document.body.classList.toggle('pref-text-big', prefs.textSize === 'big');
         document.body.classList.toggle('pref-text-xbig', prefs.textSize === 'xbig');
@@ -81,6 +86,7 @@
         if(finalData.length && drivers.length) { prefsApplyFilter(); renderDriverFilterDropdown(); updateDriverFilterBadge(); renderTable(); }
     }
     function setPref(k, v, noApply) {
+        if(k === 'lite' && IS_ANDROID_PHONE) { try { localStorage.setItem('lite_dev', v ? 'on' : 'off'); } catch(e) {} }
         prefs[k] = v; prefs.updatedAt = Date.now(); savePrefsLocal(); prefsSaveRemoteSoon();
         if(noApply) return;
         if(k === 'theme') applyTheme();
@@ -164,7 +170,7 @@
                 { id:'opts', icon:'settings', label:'Opzioni', desc:'Le tue preferenze: aspetto, calendario, notifiche', color: MN_COLORS.imp, run: () => openOptionsModal() },
                 { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
                 { id:'share', icon:'share', label:'Condividi l’app con un collega', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
-                ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Condividi con un familiare', desc:'Crei il codice e lo mandi su WhatsApp: vedrà solo i tuoi turni', color:'#16a34a', run: () => famOpen() }] : []),
+                ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Condividi con un familiare', desc:'Il tuo codice fisso da dare al parente: vedrà solo i tuoi turni', color:'#16a34a', run: () => famOpen() }] : []),
                 { id:'riserv', icon:'lock', label:'Area coordinatore', desc:'Con la password del coordinatore', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
                 { id:'user', icon: ACCT_ENABLED ? 'logout' : 'switch_account', label: ACCT_ENABLED ? 'Esci' : 'Cambia utente', desc: userIdentity ? 'Ora sei ' + userIdentity : 'Scegli chi sei', color:'#94a3b8', run: () => requestChangeIdentity() }
             ] }
@@ -1067,7 +1073,6 @@
         const own = String(cell.v || '').split('/')[0].trim();
         if(/^(r|riposo)$/i.test(own)) return 0;
         if(sb === 'ng') return getContractHours(colIdx) * 60 / 6;   // festivo non goduto: 6 h
-        if(sb === 'k') return 0;   // distacco speciale: 0 ore, come nel file Excel
         if(sb === 'z') {           // sostituzione coordinatore: le ore del turno scritto sopra, se no una mattina da diurnista
             if(own && own !== '-') { const t = /^[a-z]/.test(own) ? diurniSched(own, repRowDate(rowIdx)) : SCHEDULE[own.toUpperCase()]; if(t !== undefined) return minutesFromRange(t); }
             return minutesFromRange(diurniSched('m', repRowDate(rowIdx)));

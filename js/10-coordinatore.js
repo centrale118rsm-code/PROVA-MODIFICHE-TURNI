@@ -227,7 +227,7 @@
                 tot += w; tgt += t; run += w - t; spark.push(run);
                 if(!c.part) return { w, t, delta: w - t, future: c.days[0].date > today };
                 const wf = c.full.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0), tf = contractMinutesFor(ch, c.full.map(dd => dd.date), d.idx);
-                return { w: wf, t: tf, delta: wf - tf, future: c.full[0].date > today };
+                return { w, t: tf, delta: wf - tf, future: c.full[0].date > today, part: true };   // le ore restano quelle del mese: le colonne sommano al totale
             });
             return { d, ch, cells, tot, tgt, spark, isMe: me && (d.name.toUpperCase() === me || (d.originalName || '').toUpperCase() === me) };
         });
@@ -239,10 +239,10 @@
                 const cur = tints[i], prev = i ? hgMix(tints[i - 1], cur) : cur, next = i < tints.length - 1 ? hgMix(cur, tints[i + 1]) : cur;
                 const bg = `linear-gradient(90deg, ${hgRgba(prev)} 0%, ${hgRgba(cur)} 50%, ${hgRgba(next)} 100%)`;
                 const cls = Math.abs(c.delta) < 30 ? 'eq' : (c.delta < 0 ? 'neg' : 'pos');
-                return `<td class="${c.future ? 'fut' : ''}" style="background:${bg}"><b>${fmtHM(c.w)}</b><small class="${cls}">${fmtHM(c.delta, true) || '0:00'}</small></td>`;
+                return `<td class="${c.future ? 'fut' : ''}" style="background:${bg}"${c.part ? ' title="Ore dei soli giorni del mese; la differenza è sulla settimana intera"' : ''}><b>${fmtHM(c.w)}</b><small class="${cls}">${fmtHM(c.delta, true) || '0:00'}${c.part ? '*' : ''}</small></td>`;
             }).join('');
             const dt = r.tot - r.tgt, dcls = Math.abs(dt) < 30 ? 'eq' : (dt < 0 ? 'neg' : 'pos');
-            return { attrs: `class="${r.isMe ? 'me' : ''}"`, left: `<th class="hg-name" onclick="openHoursDetail(${r.d.idx}, ${hgMonth})"><span>${esc(r.d.name)}</span>${r.isMe ? '<em>tu</em>' : ''}<small>${r.ch} h/sett.</small></th>`, right: `${tds}<td class="hg-tot"><div><b>${fmtHM(r.tot)}</b>${hgSpark(r.spark)}</div><small class="${dcls}">${fmtHM(dt, true) || '0:00'} su ${fmtHM(r.tgt)}</small></td>` };
+            return { attrs: `class="${r.isMe ? 'me' : ''}"`, left: `<th class="hg-name" onclick="openHoursDetail(${r.d.idx}, ${hgMonth})"><span>${esc(r.d.name)}</span>${r.isMe ? '<em>tu</em>' : ''}<small>${r.ch} h/sett.</small><small class="hg-mtot ${dcls}">${fmtHM(r.tot)} · ${fmtHM(dt, true) || '0:00'}</small></th>`, right: `${tds}<td class="hg-tot"><div><b>${fmtHM(r.tot)}</b>${hgSpark(r.spark)}</div><small class="${dcls}">${fmtHM(dt, true) || '0:00'} su ${fmtHM(r.tgt)}</small></td>` };
         });
         el.innerHTML = rows.length ? xgHtml('hg-table', headL, head, body, cols.length * 82 + 150) : '<div class="coord-sync-empty">Nessun dato per questo mese</div>';
     }
@@ -299,18 +299,24 @@
         let workedSoFar = elapsed.reduce((s,dd)=>s+computeDayInfo(dd.rowIdx,driverIdx).minutes,0);
         let targetSoFar = contractMinutesFor(getContractHours(driverIdx), elapsed.map(dd => dd.date), driverIdx);
         let delta = workedSoFar - targetSoFar;
-        let cls = delta>=0 ? 'ok' : 'low';
-        let msg = delta>=0 ? `IN CREDITO ${formatHM(delta)}` : `IN DEBITO ${formatHM(Math.abs(delta))}`;
+        // 02/12/2026 (revisione): sotto -2 h si consiglia un turno in più, sopra +4 h un riposo in più
+        // (stesse soglie dei Consigli); in mezzo è "in pari" e il riquadro non è rosso.
+        const low = delta <= -AI_THRESHOLD_LOW, high = delta >= AI_THRESHOLD_HIGH;
+        let cls = low ? 'low' : 'ok';
+        let msg = low ? `IN DEBITO ${formatHM(Math.abs(delta))}` : high ? `IN CREDITO ${formatHM(delta)}` : `IN PARI (${delta < 0 ? '−' : '+'}${formatHM(Math.abs(delta))})`;
+        const tip = low ? ' — valuta un turno in più nelle prossime settimane' : high ? ' — valuta un riposo in più nelle prossime settimane' : '';
         statusEl.innerHTML = `<div class="hc-today-card ${cls}">
-            <span class="material-icons-round">${delta>=0?'trending_up':'trending_down'}</span>
-            <div><div class="hc-today-main">AD OGGI: ${msg}</div><div class="hc-today-sub">${formatHM(workedSoFar)} lavorate su ${formatHM(targetSoFar)} contrattuali maturate da inizio anno${delta<0?' — valuta di inserire un riposo':''}</div></div>
+            <span class="material-icons-round">${low ? 'trending_down' : high ? 'trending_up' : 'check_circle'}</span>
+            <div><div class="hc-today-main">AD OGGI: ${msg}</div><div class="hc-today-sub">${formatHM(workedSoFar)} lavorate su ${formatHM(targetSoFar)} contrattuali maturate da inizio anno${tip}</div></div>
         </div>`;
 
         // proiezione prossime settimane, in base ai turni già pianificati a calendario
-        let futureDays = days.filter(dd => dd.date > refDate);
+        // settimane intere (lunedì–domenica), a partire da quella di domani (02/12/2026)
+        const wk0 = getWeekRange(new Date(refDate.getTime() + 864e5)).start;
+        let futureDays = days.filter(dd => dd.date >= wk0);
         let weeksMap = {};
-        futureDays.forEach(dd => { let wk = getISOWeek(dd.date); (weeksMap[wk]=weeksMap[wk]||[]).push(dd); });
-        let weekKeys = Object.keys(weeksMap).sort((a,b)=>a-b).slice(0,4);
+        futureDays.forEach(dd => { let wk = ymd(getWeekRange(dd.date).start); (weeksMap[wk]=weeksMap[wk]||[]).push(dd); });
+        let weekKeys = Object.keys(weeksMap).sort().slice(0,4);
         let projEl = document.getElementById('hc-projection');
         if(!weekKeys.length) { projEl.innerHTML = ''; return; }
         let rows = weekKeys.map(wk => {
@@ -319,7 +325,8 @@
             let d2 = tot - contractMinutesFor(getContractHours(driverIdx), group.map(dd => dd.date), driverIdx);
             let startLbl = group[0].date.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'});
             let cls2 = d2>=0?'pos':'neg';
-            return `<div class="hc-bd-row"><div><div class="hc-bd-main">Settimana dal ${startLbl}</div><div class="hc-bd-sub">${group.length} giorni già pianificati</div></div><div style="text-align:right"><div class="hc-bd-hours">${formatHM(tot)}</div><div class="hc-bd-delta ${cls2}">${d2>=0?'+':''}${formatHM(d2)}</div></div></div>`;
+            const past = group.filter(dd => dd.date <= refDate).length;
+            return `<div class="hc-bd-row"><div><div class="hc-bd-main">${past ? 'Questa settimana' : 'Settimana dal ' + startLbl}</div><div class="hc-bd-sub">${past ? `dal ${startLbl}, ${past} ${past === 1 ? 'giorno già fatto' : 'giorni già fatti'}` : `${group.length} giorni in calendario`}</div></div><div style="text-align:right"><div class="hc-bd-hours">${formatHM(tot)}</div><div class="hc-bd-delta ${cls2}">${d2>=0?'+':''}${formatHM(d2)}</div></div></div>`;
         }).join('');
         projEl.innerHTML = `<div class="admin-section-label" style="margin:0 18px 8px;"><span class="material-icons-round" style="font-size:14px">insights</span> Prossime settimane pianificate</div><div style="margin:0 18px;">${rows}</div>`;
     }
@@ -493,8 +500,36 @@
             if(inScope && !inScope(k)) return;
             const r = remote[k];
             if(!pend.has(k)) setOrDel(manualOverrides, k, r);
+            else {   // casella che sto modificando, cambiata nel frattempo da un altro coordinatore
+                const was = JSON.stringify((coordEditBaseline || {})[k] || null), now = JSON.stringify(r || null), mine = JSON.stringify(manualOverrides[k] || null);
+                if(was !== now && now !== mine) { coordConflicts[k] = r || null; coordConflictWarnSoon(); }
+            }
             setOrDel(coordEditBaseline, k, r);
         });
+    }
+    // ── Due coordinatori sulla stessa casella (02/12/2026) ──
+    // Se mentre modifico qualcun altro salva una casella che ho cambiato anch'io, lo segno:
+    // avviso subito e al Salva chiedo quale versione tenere.
+    let coordConflicts = {}, coordConflictTimer = null;
+    function coordConflictWarnSoon() {
+        clearTimeout(coordConflictTimer);
+        coordConflictTimer = setTimeout(() => { const n = coordConflictKeys().length; if(n) ccToast(`Attenzione: un altro coordinatore ha appena salvato ${n === 1 ? 'una casella che stai modificando' : n + ' caselle che stai modificando'}. Al Salva ti chiedo quale versione tenere.`, true); }, 400);
+    }
+    function coordConflictKeys() { const pend = pendingKeySet(); return Object.keys(coordConflicts).filter(k => pend.has(k)); }
+    function coordConflictLabel(k) {
+        const m = String(k).match(/^(.*)__([^-]+)-(\d+)(?:@(\d+))?$/);
+        return m ? `${m[1]} ${m[3]} ${m[2].toLowerCase()}` : k;
+    }
+    // restituisce false se l'utente annulla; con "tieni le sue" le mie modifiche su quelle caselle si tolgono
+    async function coordResolveConflicts() {
+        const keys = coordConflictKeys(); if(!keys.length) { coordConflicts = {}; return true; }
+        const list = keys.slice(0, 6).map(k => `• ${coordConflictLabel(k)}: tu ${describeOverrideValue(manualOverrides[k])}, l'altro ${describeOverrideValue(coordConflicts[k])}`).join('\n') + (keys.length > 6 ? `\n… e altre ${keys.length - 6}` : '');
+        const ch = await ccDialog(keys.length === 1 ? 'Questa casella l’ha cambiata anche un altro coordinatore' : `${keys.length} caselle le ha cambiate anche un altro coordinatore`, list, [
+            { label: 'Annulla', kind: 'ghost', value: null }, { label: 'Tieni le sue', kind: '', value: 'theirs' }, { label: 'Tieni le mie', kind: 'primary', value: 'mine' }]);
+        if(!ch) return false;
+        if(ch === 'theirs') { keys.forEach(k => setOrDel(manualOverrides, k, coordEditBaseline[k])); applyManualOverrides(); renderTable(); }
+        coordConflicts = {};
+        return true;
     }
     let remoteRefreshTimer = null;
     function refreshAfterRemoteOverrides() {
@@ -564,6 +599,7 @@
     async function saveAllPendingChanges(quiet) {
         if(isViewingArchive()) { ccToast('Anno archiviato: sola lettura.', true); return false; }
         if(saveInFlight) { ccToast('Salvataggio già in corso…'); return false; }
+        if(!(await coordResolveConflicts())) return false;
         const changes = [...pendingKeySet()].map(k => ({ key: k, prev: (coordEditBaseline || {})[k] || null, next: manualOverrides[k] || null }));
         const rep = repBuildPayload();
         if(!changes.length && !rep) { ccToast('Non ci sono modifiche da salvare.'); return true; }
@@ -943,6 +979,13 @@
         return rows;
     }
     let monthUnsubs = [];
+    // Ultimo salvataggio dei turni (il più recente "updatedAt" dei mesi): in modalità "solo app"
+    // è la data mostrata sotto il titolo e toccando il logo, al posto del caricamento di turni.xlsx.
+    let fbLastSaveAt = null;
+    function fbNoteSaveAt(doc) {
+        const u = doc.exists ? doc.data().updatedAt : null; if(!u || typeof u !== 'string') return;
+        if(!fbLastSaveAt || u > fbLastSaveAt) { fbLastSaveAt = u; if(typeof asFetchUpdated === 'function') asFetchUpdated(); }
+    }
     // Stato di ogni mese del calendario su Firebase: 'wait' finché non arriva, 'ok', 'err'.
     // Finché non sono arrivati tutti non si pubblicano i saldi e non si confrontano i turni
     // per le notifiche (un mese mancante sembrerebbe "turni rimossi").
@@ -968,6 +1011,7 @@
                     // non è un mese vuoto, si aspetta il server
                     if(!doc.exists && doc.metadata.fromCache) return;
                     const cells = doc.exists ? (doc.data().cells || {}) : {};
+                    fbNoteSaveAt(doc);
                     mergeRemoteOverrides(cells, k => !k.includes('@') && keyMonthIdx(k) === m);   // i giorni "@anno dopo" li gestisce il loro lettore
                     if(first) {
                         first = false; fbMonthState[m] = 'ok';
@@ -1525,6 +1569,19 @@
     function ccConfirm(title, text, okLabel, kind) {
         return ccDialog(title, text, [{ label:'Annulla', kind:'ghost', value:false }, { label: okLabel || 'Conferma', kind: kind || 'primary', value:true }]);
     }
+    // finestra con una casella da scrivere: restituisce il testo, oppure null se si annulla
+    function ccPrompt(title, text, value, okLabel) {
+        const acts = document.getElementById('cc-dialog-actions');
+        const old = document.getElementById('cc-dialog-input'); if(old) old.remove();
+        const inp = document.createElement('input');
+        inp.id = 'cc-dialog-input'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; inp.maxLength = 6; inp.value = value || '';
+        inp.style.cssText = 'display:block;width:calc(100% - 48px);box-sizing:border-box;margin:4px 24px 14px;padding:10px 12px;font:800 1.3rem "Plus Jakarta Sans",sans-serif;letter-spacing:.25em;text-align:center;border:1.5px solid var(--border,#cbd5e1);border-radius:8px;background:var(--bg,#fff);color:var(--text-main,#0f172a)';
+        const p = ccDialog(title, text, [{ label:'Annulla', kind:'ghost', value:null }, { label: okLabel || 'OK', kind:'primary', value:'__ok' }]);
+        const txt = document.getElementById('cc-dialog-text'); txt.parentNode.insertBefore(inp, txt.nextSibling);
+        inp.onkeydown = e => { if(e.key === 'Enter') ccDialogResolve('__ok'); };
+        setTimeout(() => inp.focus(), 60);
+        return p.then(v => { const t = inp.value; inp.remove(); return v === '__ok' ? t : null; });
+    }
     function ccToast(msg, isErr) {
         const t = document.getElementById('cc-toast'); if(!t) return;
         t.innerHTML = `<span class="msym">${isErr ? 'error' : 'check_circle'}</span><span>${esc(msg)}</span>`;
@@ -1618,9 +1675,9 @@
                 if(meta.kind === 'abs') { absent.push(`${esc(d.name)} <span class="cc-tag">${esc(meta.label)}</span>`); return; }
                 if(c === 'M+N') { groups.M.push({ n:d.name, t:'+ notte' }); groups.N.push({ n:d.name, t:'dopo la mattina' }); return; }
                 if(c === 'M') groups.M.push({ n:d.name, t:'' });
-                else if(c === 'm') groups.M.push({ n:d.name, t:'diurno' });
+                else if(c === 'm') groups.M.push({ n:d.name, t:'diurno ' + (diurniSched('m', dd.date) || '') });
                 else if(c === 'P') groups.P.push({ n:d.name, t:'' });
-                else if(c === 'p') groups.P.push({ n:d.name, t:'diurno' });
+                else if(c === 'p') groups.P.push({ n:d.name, t:'diurno ' + (diurniSched('p', dd.date) || '') });
                 else if(c === 'N') groups.N.push({ n:d.name, t:'' });
                 else if(c === 'SM' || c === 'S') smonto.push(esc(d.name));
                 else if(c === 'R' || c === 'r') rest.push(esc(d.name));
@@ -1635,7 +1692,7 @@
             if(absent.length) foot.push(`<span>Assenti: ${absent.join(', ')}</span>`);
             if(smonto.length) foot.push(`<span>Smonto: <b>${smonto.join(', ')}</b></span>`);
             if(rest.length) foot.push(`<span>Riposo: ${rest.join(', ')}</span>`);
-            boardHtml = `<div class="cc-board">${col('M','Mattina',SCHEDULE.M)}${col('P','Pomeriggio',SCHEDULE.P)}${col('N','Notte',SCHEDULE.N)}${foot.length ? `<div class="cc-board-foot">${foot.join('')}</div>` : ''}</div>`;
+            boardHtml = `<div class="cc-board">${col('M','Mattina','turnisti ' + SCHEDULE.M)}${col('P','Pomeriggio','turnisti ' + SCHEDULE.P)}${col('N','Notte',SCHEDULE.N)}${foot.length ? `<div class="cc-board-foot">${foot.join('')}</div>` : ''}</div>`;
         }
 
         // ore da tenere d'occhio
@@ -1680,17 +1737,16 @@
     function renderCcEdit() {
         const main = document.getElementById('cc-main');
         const pending = pendingChangesCount();
-        const autoClose = localStorage.getItem(WHEEL_AUTOCLOSE_KEY) !== '0';
-        main.innerHTML = `
+                main.innerHTML = `
             <div class="cc-panel"><div class="cc-panel-body">
                 <div class="cc-edit-intro">
-                    <div class="cc-wheel-preview" id="cc-wheel-preview"></div>
+                    <div><div class="cc-wheel-preview" id="cc-wheel-preview"></div><div class="cc-wheel-ver cc-seg">${Object.keys(TW_VERS).map(v => `<button class="${twVer===v?'active':''}" onclick="twSetVer('${v}')">${v.toUpperCase()} \u00b7 ${TW_VERS[v]}</button>`).join('')}</div></div>
                     <div>
                         <ol>
-                            <li><b>Frecce sopra la ruota</b>: cambiano la ruota tra <b>Turni</b> (turni e assenze), <b>Sequenze</b> (+5, +10, +15, turno 5 settimane (7 cicli P\u00b7M\u00b7N\u00b7SM\u00b7R) e +7 per i diurni) e <b>Reperibilit\u00e0</b> (aggiungi, sposta, fasce e cessioni, elimina). P, M e G cambiano la dimensione.</li>
-                            <li><b>Anello esterno</b>: scegli un turno, una sequenza o uno strumento di reperibilit\u00e0, poi tocca le celle del calendario (i turni si possono anche trascinare).</li>
-                            <li><b>Anello interno</b>: Seleziona (apre l\u2019editor della cella; su computer puoi anche trascinare per scambiare o estendere), Scambia (tocca due celle), Gomma, Annulla, Ripeti, Salva, Scarta, Esci.</li>
-                            <li><b>Centro</b>: toccalo per chiudere o riaprire la ruota, trascinalo per spostarla dove non ti copre il calendario.</li>
+                            <li><b>Schede sopra la ruota</b>: <b>Turni</b> (turni e sequenze come +5 = P\u00b7M\u00b7N\u00b7SM\u00b7R), <b>Assenze</b> (anche permesso a ore e ore a mano), <b>Reperibilit\u00e0</b> e <b>Operatori</b>.</li>
+                            <li><b>Sigle colorate</b>: scegline una, poi tocca o trascina sulle caselle. Passandoci sopra col mouse leggi il nome per intero.</li>
+                            <li><b>Comandi</b>: Libero, Scambia (tocca due caselle), Gomma, Annulla, Ripeti e Salva con il numero delle modifiche.</li>
+                            <li><b>Centro</b>: toccalo per chiudere o riaprire la ruota, trascinalo per spostarla. <b>A B C</b> sopra la ruota cambiano lo stile (proposte da provare).</li>
                         </ol>
                         <p class="cc-note" style="margin-bottom:16px">Le modifiche restano su questo dispositivo finché non premi Salva: da quel momento le vedono tutti.</p>
                         <div class="cc-inline-form">
@@ -1706,15 +1762,13 @@
                 </div>
             </div>
             <div class="cc-panel">
-                <div class="cc-setting"><div><b>Chiudi la ruota dopo aver scelto un turno</b><small>La ruota si riduce a un pulsante e il calendario resta libero. Toccalo per riaprirla.</small></div>
-                    <label class="cc-switch"><input type="checkbox" ${autoClose?'checked':''} onchange="localStorage.setItem('${WHEEL_AUTOCLOSE_KEY}', this.checked?'1':'0')"><span></span></label></div>
-                <div class="cc-setting"><div><b>Dimensione della ruota</b><small>G \u00e8 quella classica. Su telefono la ruota si riduce da sola per stare nello schermo.</small></div>
-                    <div class="cc-seg" role="group" aria-label="Dimensione della ruota">${['P','M','G'].map(k => `<button class="${twPrefSize()===k?'active':''}" onclick="twSetSize('${k}');renderCcEdit()">${{P:'Piccola',M:'Media',G:'Grande'}[k]}</button>`).join('')}</div></div>
+                <div class="cc-setting"><div><b>Chiudi la ruota dopo aver scelto un turno</b><small>La ruota si riduce a un pulsante tondo e il calendario resta libero. Di base succede solo sul telefono.</small></div>
+                    <label class="cc-switch"><input type="checkbox" ${twAutoClose()?'checked':''} onchange="localStorage.setItem('${WHEEL_AUTOCLOSE_KEY}', this.checked?'1':'0')"><span></span></label></div>
                 <div class="cc-setting"><div><b>Posizione della ruota</b><small>Se l\u2019hai spostata in un punto scomodo, riportala in basso a destra.</small></div>
                     <button class="cc-btn sm" onclick="twResetPosition()">Ripristina</button></div>
             </div>`;
         const prev = document.getElementById('cc-wheel-preview');
-        if(prev) prev.innerHTML = buildWheelMarkup(260, true);
+        if(prev) prev.innerHTML = buildWheelMarkup(300, true);
     }
 
     // ═══ OPERATORI ════════════════════════════════════════════════════════
@@ -2079,16 +2133,16 @@
             ${check}
             <div class="cc-legend">
                 <span>Contratto su 5 giorni: ore settimanali \u00f7 5 per ogni giorno dal luned\u00ec al venerd\u00ec (36 h = 7 h 12 al giorno); sabato e domenica non maturano ore. Dal 5 ottobre 2026 i diurnisti fanno 6 h al giorno, dal luned\u00ec al sabato: le loro assenze valgono 6 h.</span>
-                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) coprono la giornata: contano le ore di contratto del giorno (6 h), la domenica 0.</span>
+                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) dei turnisti valgono le ore del turno che coprono, seguendo il ciclo pomeriggio, mattina, notte, smonto, riposo come nel file Excel (il riposo vale 0). Il permesso legge vale le ore scritte (di solito 6), il festivo non goduto 6 h; per i diurnisti una giornata da diurnista.</span>
                 <span>Le ore settimanali di ciascuno si cambiano in Operatori.</span>
             </div>`;
         if(ccHoursQuery) ccHoursSearch(ccHoursQuery);
         document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn" onclick="ccExportHours()"><span class="msym">download</span>Esporta Excel</button>`;
     }
     async function ccExportHours() {
+        try { await loadLib('excel'); } catch(e) {}
         if(typeof ExcelJS === 'undefined') { ccToast('Esportazione non disponibile: libreria Excel non caricata.', true); return; }
         const M = computeHoursMatrix();
-        await loadLib('excel');
         const wb = new ExcelJS.Workbook();
         const ws = wb.addWorksheet(ccHoursPeriod === 'settimana' ? 'Settimana' : ccHoursPeriod === 'mese' ? 'Mese' : 'Anno');
         ws.addRow([`Conteggio ore \u2014 ${M.label}`]); ws.getRow(1).font = { bold:true, size:13 };

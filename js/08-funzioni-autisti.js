@@ -409,6 +409,7 @@
     // Data dell'ultimo caricamento di turni.xlsx, chiesta a GitHub al massimo ogni 30 minuti: GitHub risponde
     // solo 60 volte l'ora per rete, e con tanti telefoni sul wifi della centrale andava in errore.
     async function asLastUploadWhen() {
+        if(typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase') return fbLastSaveAt;   // solo app: ultimo salvataggio dei turni
         const K = 'as_last_upload_v1'; let c = null; try { c = JSON.parse(localStorage.getItem(K) || 'null'); } catch(e) {}
         if(c && c.when && Date.now() - c.at < 30 * 60 * 1000) return c.when;
         try { const r = await fetch('https://api.github.com/repos/centrale118rsm-code/Turni-Autisti-2026-Rsm/commits?path=turni.xlsx&per_page=1'); if(r.ok) { const j = await r.json(); const w = j && j[0] && j[0].commit && j[0].commit.committer && j[0].commit.committer.date; if(w) { try { localStorage.setItem(K, JSON.stringify({ when: w, at: Date.now() })); } catch(e) {} return w; } } } catch(e) {}
@@ -418,8 +419,9 @@
         vibrate();
         let when = null;
         when = await asLastUploadWhen();
-        const txt = when ? new Date(when).toLocaleString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Non riesco a leggerlo da GitHub in questo momento.';
-        ccDialog('File turni', when ? 'Ultimo caricamento di turni.xlsx: ' + txt : txt, [{ label: 'Ok', kind: 'primary', value: true }]);
+        const app = typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase';
+        const txt = when ? new Date(when).toLocaleString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : (app ? 'Turni non ancora caricati: riprova tra poco.' : 'Non riesco a leggerlo da GitHub in questo momento.');
+        ccDialog(app ? 'Turni' : 'File turni', when ? (app ? 'Ultima modifica dei turni: ' : 'Ultimo caricamento di turni.xlsx: ') + txt : txt, [{ label: 'Ok', kind: 'primary', value: true }]);
     }
     // (il tocco sulla data apriva le note vecchie: ora le note del giorno sono in "Note e chat")
     // Sotto "A.S. 26": quando è stato caricato l'ultimo file turni (come nell'app originale).
@@ -427,6 +429,7 @@
         const el = document.getElementById('as-updated'); if(!el) return;
         let when = null;
         when = await asLastUploadWhen();
+        if(!when && typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase') return;   // arriva con i mesi
         const d = new Date(when || document.lastModified); if(isNaN(d)) return;
         el.textContent = 'Aggiornato ' + d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     }
@@ -1013,8 +1016,8 @@
     let coordOpTool = null;
     // Strumenti della faccia Assenze che chiedono qualcosa (prima stavano nella finestra della casella)
     const WHEEL_CELL_TOOLS = [
-        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#0f766e' },
-        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#475569' }
+        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#b45309' },
+        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#0e7490' }
     ];
     let coordCellTool = null;
     function wheelRingItems() {
@@ -1140,7 +1143,7 @@
         };
         const card = (q, note) => { const left = Math.round((q.max - q.used) * 100) / 100, plan = Math.round(Math.max(0, q.used - q.done) * 100) / 100;
             return `<div class="abd-c2" onclick="absToggle('${q.k}')">${ring(q)}<div class="abd-c2-t"><small>${q.label}</small><b>${absFmtQ(q.used, q.unit)} / ${q.max}${q.unit}</b>
-                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} fatti <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
+                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} ${q.done === 1 && !q.unit ? 'fatto' : 'fatti'} <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
                 <em class="${left < 0 ? 'over' : 'ok'}">${left < 0 ? 'oltre di ' + absFmtQ(-left, q.unit) : 'restano ' + absFmtQ(left, q.unit)}</em>${note ? `<small class="abd-c2-n">${note}</small>` : ''}</div></div>`; };
         const counters = det.querySelector('.abd-counters');
         if(counters) counters.outerHTML = `<div class="abd-counters2">${card(Q.co, r.nextF ? `di cui ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} nel ${SHIFT_YEAR + 1}` : '')}${card(Q.sp, (r.counts.pn || 0) ? `di cui ${r.counts.pn} per permessi notte` : '')}${card(Q.pn)}${card(Q.pl)}</div>${absMonthChart(r)}`;
@@ -1151,6 +1154,9 @@
             { ks: ['r'], label: 'Recuperi', col: typeColor('r') }, { ks: ['v'], label: 'Ferie res.', col: typeColor('v') }, { ks: ABS_OTHER.concat(['pl', 'ps']), label: 'Altre', col: '#94a3b8' } ];
         const m = Array.from({ length: 12 }, () => groups.map(() => 0));
         groups.forEach((g, gi) => g.ks.forEach(k => (r.dates[k] || []).forEach(dt => { if(dt.getFullYear() === SHIFT_YEAR) m[dt.getMonth()][gi]++; })));
+        // "Altre" dice cosa contiene (es. distacco speciale, festivi non lavorati)
+        const altre = groups[groups.length - 1], inAltre = altre.ks.filter(k => (r.dates[k] || []).some(dt => dt.getFullYear() === SHIFT_YEAR));
+        if(inAltre.length) altre.label = 'Altre: ' + inAltre.map(k => String((ABS_TYPES[k] || {}).label || SPECIAL_SUBCODES[k] || k).toLowerCase()).join(', ');
         const tot = m.map(a => a.reduce((x, y) => x + y, 0)), max = Math.max(4, ...tot), now = absTodayDate();
         if(!tot.some(Boolean)) return '';
         const bars = m.map((a, mi) => `<div class="abm-col ${now.getFullYear() === SHIFT_YEAR && mi === now.getMonth() ? 'now' : ''}" title="${MONTH_NAMES_IT[mi]}: ${tot[mi]} giorni${tot[mi] ? ' (' + groups.map((g, gi) => a[gi] ? g.label.toLowerCase() + ' ' + a[gi] : '').filter(Boolean).join(', ') + ')' : ''}">

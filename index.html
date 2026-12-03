@@ -41,14 +41,15 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Anton&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,done_all,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=35">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,dock_to_bottom,done_all,donut_large,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,more_horiz,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
+    <link rel="stylesheet" href="css/app.css?v=39">
     <link rel="stylesheet" href="css/chat.css?v=2">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
+    <link rel="stylesheet" href="css/modifica.css?v=6">
 </head>
 <body>
 <div id="acct-gate" role="dialog" aria-modal="true" aria-label="Accesso">
@@ -260,11 +261,12 @@
         <h3 style="color:var(--text-main);margin:0;font-size:1.1rem;font-weight:800">Inizializzazione...</h3>
         <p style="color:var(--text-sec);font-size:0.85rem;margin-top:8px">Lettura Turni 2026</p>
     </div>
+    <div class="spl-top"><img class="spl-logo" src="icon-autisti3-512.png" alt="118"><div class="spl-chip"><b></b><span id="splash-clock"></span></div></div>
     <div id="splash-brand">
-        <img class="splash-logo" src="icon-autisti3-512.png" alt="118">
-        <h1 class="splash-title" id="splash-welcome-title">TURNI AUTISTI</h1>
-        <span class="splash-sub" id="splash-welcome-sub">2026</span>
-        <div class="splash-dots"><span></span><span></span><span></span></div>
+        <svg class="spl-ecg" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 100 H180 L200 100 L215 70 L230 100 H300 L320 100 L335 25 L352 168 L370 6 L388 130 L400 100 H560 L575 80 L590 100 H700 L715 100 L730 35 L746 160 L762 12 L778 120 L790 100 H1000"/></svg>
+        <div class="spl-hello" id="splash-hello">Centrale operativa 118</div>
+        <h1 class="spl-name" id="splash-welcome-title">Turni Autisti</h1>
+        <div class="spl-tag"><span id="splash-welcome-sub">Centrale 118</span><span>2026</span></div>
     </div>
     <div id="manual-upload">
         <p style="color:#ef4444;font-weight:bold;font-size:1.1rem;margin-bottom:10px">⚠️ File automatico non trovato</p>
@@ -704,24 +706,26 @@
         <aside class="cc-side">
             <div class="cc-brand"><span class="cc-brand-mark">A.S.</span><div><b>Coordinamento</b><small>Autisti 2026</small></div></div>
             <nav class="cc-nav" id="cc-nav" aria-label="Sezioni">
-                <div class="cc-nav-group">Calendario</div>
+                <div class="cc-nav-group">Turni</div>
                 <button data-sec="panoramica" onclick="ccGo('panoramica')"><span class="msym">space_dashboard</span><span>Panoramica</span></button>
-                <button data-sec="controlli" onclick="chkOpen()"><span class="msym">fact_check</span><span>Da controllare</span><span class="cc-count" id="cc-count-chk"></span></button>
                 <button data-sec="modifica" onclick="ccGo('modifica')"><span class="msym">edit_calendar</span><span>Modifica turni</span><span class="cc-count" id="cc-count-pending"></span></button>
+                <button data-sec="controlli" onclick="chkOpen()"><span class="msym">fact_check</span><span>Da controllare</span><span class="cc-count" id="cc-count-chk"></span></button>
                 <button data-sec="bozza" onclick="ccGo('bozza')"><span class="msym">event_upcoming</span><span>Bozza del mese</span></button>
-                <button data-sec="importa" onclick="ccGo('importa')"><span class="msym">upload_file</span><span>Importa da Excel</span></button>
-                <div class="cc-nav-group">Personale</div>
+                <div class="cc-nav-group">Persone</div>
                 <button data-sec="operatori" onclick="ccGo('operatori')"><span class="msym">group</span><span>Operatori</span></button>
                 <button data-sec="ore" onclick="ccGo('ore')"><span class="msym">schedule</span><span>Conteggio ore</span></button>
-                <button data-sec="note" onclick="ccGo('note')"><span class="msym">sticky_note_2</span><span>Note</span><span class="cc-count" id="cc-count-note"></span></button>
-                <button data-sec="messaggi" onclick="ccGo('messaggi')"><span class="msym">campaign</span><span>Messaggi all’apertura</span></button>
-                <button data-sec="coppie" onclick="ccGo('coppie')"><span class="msym">diversity_3</span><span>Chi lavora con chi</span></button>
-                <button data-sec="reperibilita" onclick="ccGo('reperibilita')"><span class="msym">phone_in_talk</span><span>Report reperibilità</span></button>
                 <button data-sec="ferie" onclick="ccGo('ferie')"><span class="msym">beach_access</span><span>Regole ferie</span></button>
-                <div class="cc-nav-group">Sistema</div>
-                <button data-sec="storico" onclick="ccGo('storico')"><span class="msym">history</span><span>Storico dei cambi</span></button>
-                <button data-sec="dati" onclick="ccGo('dati')"><span class="msym">shield</span><span>Dati e backup</span></button>
-                <button data-sec="impostazioni" onclick="ccGo('impostazioni')"><span class="msym">settings</span><span>Impostazioni</span></button>
+                <button data-sec="reperibilita" onclick="ccGo('reperibilita')"><span class="msym">phone_in_talk</span><span>Reperibilità</span></button>
+                <button data-sec="note" onclick="ccGo('note')"><span class="msym">sticky_note_2</span><span>Note</span><span class="cc-count" id="cc-count-note"></span></button>
+                <button class="cc-nav-more" id="cc-nav-more" onclick="ccNavMore()" aria-expanded="false"><span class="msym">expand_more</span><span>Altro</span></button>
+                <div class="cc-nav-extra" id="cc-nav-extra">
+                    <button data-sec="messaggi" onclick="ccGo('messaggi')"><span class="msym">campaign</span><span>Messaggi all’apertura</span></button>
+                    <button data-sec="coppie" onclick="ccGo('coppie')"><span class="msym">diversity_3</span><span>Chi lavora con chi</span></button>
+                    <button data-sec="importa" onclick="ccGo('importa')"><span class="msym">upload_file</span><span>Importa da Excel</span></button>
+                    <button data-sec="storico" onclick="ccGo('storico')"><span class="msym">history</span><span>Storico dei cambi</span></button>
+                    <button data-sec="dati" onclick="ccGo('dati')"><span class="msym">shield</span><span>Dati e backup</span></button>
+                    <button data-sec="impostazioni" onclick="ccGo('impostazioni')"><span class="msym">settings</span><span>Impostazioni</span></button>
+                </div>
             </nav>
             <div class="cc-side-foot">
                 <button onclick="closeCoordConsole()"><span class="msym">calendar_month</span>Torna al calendario</button>
@@ -749,30 +753,22 @@
 </div>
 <div id="cc-toast" class="cc-scope" role="status" aria-live="polite"></div>
 
-<div id="tool-wheel" class="cc-scope collapsed" aria-label="Ruota strumenti">
-    <div class="tw-ring" id="tw-ring"></div>
-    <button class="tw-hub" id="tw-hub" aria-label="Apri o chiudi la ruota strumenti. Trascina per spostarla.">
-        <span class="tw-hub-sw" id="tw-hub-sw"></span>
-        <span class="tw-hub-grip">trascina</span>
-    </button>
-    <button class="tw-sat" id="tw-sat-undo" onclick="coordUndo()" title="Annulla" aria-label="Annulla"><span class="msym">undo</span></button>
-    <button class="tw-sat tw-sat-view" id="tw-sat-view" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
-    <span class="tw-badge" id="tw-badge"></span>
-    <div class="tw-caption" id="tw-caption"></div>
-    <div class="tw-bar" id="tw-bar">
-        <button class="tw-bar-btn" onclick="twSwitchMode(-1)" title="Ruota precedente" aria-label="Ruota precedente"><span class="msym">chevron_left</span></button>
-        <span class="tw-bar-mode" id="tw-bar-mode"></span>
-        <button class="tw-bar-btn" onclick="twSwitchMode(1)" title="Ruota successiva" aria-label="Ruota successiva"><span class="msym">chevron_right</span></button>
-        <span class="tw-bar-sep"></span>
-        <span class="tw-bar-sizes" role="group" aria-label="Dimensione della ruota">
-            <button data-size="P" onclick="twSetSize('P')" title="Ruota piccola">P</button>
-            <button data-size="M" onclick="twSetSize('M')" title="Ruota media">M</button>
-            <button data-size="G" onclick="twSetSize('G')" title="Ruota grande">G</button>
-        </span>
-        <span class="tw-bar-sep"></span>
-        <button class="tw-bar-btn tw-view" id="tw-view-btn" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
+<div id="tool-wheel" class="cc-scope collapsed v-a" aria-label="Ruota strumenti">
+    <div class="tw-top" id="tw-top" title="Trascina per spostare la ruota">
+        <div class="td-tabs" id="td-tabs" role="tablist"></div>
+        <div class="tw-ver" id="tw-ver" role="group" aria-label="Proposte di ruota"></div>
+        <button class="td-hbtn" id="tw-view-btn" onclick="calToggleCompact()" title="Vista compatta: solo turni e REP" aria-label="Cambia vista del calendario"><span class="msym">view_compact</span></button>
+        <button class="td-hbtn" onclick="twDock(true)" title="Strumenti in una barra in basso" aria-label="Strumenti in una barra in basso"><span class="msym">dock_to_bottom</span></button>
     </div>
+    <div class="tw-ring" id="tw-ring"></div>
+    <button class="tw-hub" id="tw-hub" aria-label="Apri o chiudi la ruota. Trascina per spostarla." title="Tocca per aprire o chiudere, trascina per spostare">
+        <span class="tw-hub-sw" id="tw-hub-sw"></span><span class="tw-hub-name" id="tw-hub-name"></span><span class="tw-badge" id="tw-badge"></span>
+    </button>
+    <div class="tw-caption" id="tw-caption" aria-live="polite"></div>
+    <div class="td-tools" id="td-tools"></div>
 </div>
+
+<div id="tw-dock" class="cc-scope" aria-label="Barra degli strumenti"></div>
 
 <div id="coord-edit-strip" class="cc-scope">
     <div class="ces-in">
@@ -781,10 +777,13 @@
         <div class="ces-pending" id="ces-pending"></div>
         <div class="ces-btns">
             <button class="cc-btn" id="ces-sum" onclick="edSumToggle()" title="Resoconto di ferie, permessi e reperibilità per persona"><span class="msym">summarize</span><span class="ces-sum-l">Resoconto</span></button>
-            <button class="cc-btn ces-ico" id="ces-sumf" onclick="edSumMenu(event)" title="Scegli cosa mostrare nel resoconto" aria-label="Filtro del resoconto"><span class="msym">filter_list</span></button>
-            <button class="cc-btn ces-ico" id="ces-notes" onclick="edNotesToggle()" title="Note degli operatori" aria-label="Note degli operatori"><span class="msym">sticky_note_2</span><span class="ces-badge" style="display:none"></span></button>
-            <button class="cc-btn ces-ico" id="ces-alert" onclick="edAlertsToggle()" title="Avvisi" aria-label="Avvisi"><span class="msym">notifications_active</span></button>
-            <button class="cc-btn ces-ico" id="ces-hdr" onclick="edHdrToggle()" title="Nascondi la barra in alto" aria-label="Nascondi o mostra la barra in alto"><span class="msym">expand_less</span></button>
+            <button class="cc-btn ces-ico" id="ces-more" onclick="cesMoreToggle(event)" title="Altro: filtro del resoconto, note, avvisi, barra in alto" aria-label="Altro" aria-haspopup="true"><span class="msym">more_horiz</span><span class="ces-badge ces-more-badge" style="display:none"></span></button>
+            <div class="ces-more-pop" id="ces-more-pop" role="menu">
+                <button class="cc-btn" id="ces-sumf" onclick="edSumMenu(event)" title="Scegli cosa mostrare nel resoconto"><span class="msym">filter_list</span><span>Cosa mostrare nel resoconto</span></button>
+                <button class="cc-btn" id="ces-notes" onclick="edNotesToggle()" title="Note degli operatori"><span class="msym">sticky_note_2</span><span>Note degli operatori</span><span class="ces-badge" style="display:none"></span></button>
+                <button class="cc-btn" id="ces-alert" onclick="edAlertsToggle()" title="Avvisi"><span class="msym">notifications_active</span><span>Avvisi dopo ogni modifica</span></button>
+                <button class="cc-btn" id="ces-hdr" onclick="edHdrToggle()" title="Nascondi la barra in alto"><span class="msym">expand_less</span><span>Barra in alto</span></button>
+            </div>
         </div>
         <button class="cc-btn primary" id="ces-save" onclick="coordConfirmChanges()"><span class="msym">save</span>Salva</button>
         <button class="cc-btn" onclick="exitCoordEdit()">Esci</button>
@@ -1039,7 +1038,7 @@
 <header>
     <div class="header-main">
         <div class="app-brand">
-            <img src="logo.png" alt="Logo" onclick="asShowLastUpload()" title="Quando è stato caricato il file turni" onerror="this.style.display='none'">
+            <img src="logo.png" alt="Logo" onclick="asShowLastUpload()" title="Quando sono cambiati i turni" onerror="this.style.display='none'">
             <div class="brand-text">
                 <span class="app-title-text">Turni Autisti</span>
                 <span class="app-subtitle-text">Calendario 2026</span>
@@ -1277,7 +1276,7 @@
         <div class="modal-header">
             <div class="header-text">
                 <h3><span class="material-icons-round" style="margin-right:10px">badge</span> OPERO A NOME DI?</h3>
-                <span>PC Pronto Soccorso: scrivi nella colonna di questa persona. Il nome resta nello storico con data e ora</span>
+                <span id="dop-sub">PC Pronto Soccorso: scrivi nella colonna di questa persona. Il nome resta nello storico con data e ora</span>
             </div>
             <button class="btn-close-modal" onclick="desPSClose()"><span class="material-icons-round">close</span></button>
         </div>
@@ -1315,24 +1314,25 @@
 </div>
 
 <script src="js/01-avvio.js?v=2"></script>
-<script src="js/02-autisti.js?v=6"></script>
+<script src="js/02-autisti.js?v=9"></script>
 <script src="js/03-admin.js?v=2"></script>
-<script src="js/04-preferenze-menu.js?v=18"></script>
-<script src="js/05-regole-opzioni.js?v=9"></script>
-<script src="js/06-ferie-desiderate.js?v=3"></script>
-<script src="js/07-squadra-notifiche-excel.js?v=4"></script>
-<script src="js/08-funzioni-autisti.js?v=6"></script>
-<script src="js/09-note-mia-pagina-stampa.js?v=9"></script>
-<script src="js/10-coordinatore.js?v=1"></script>
-<script src="js/11-modifica-calendario.js?v=1"></script>
-<script src="js/12-reperibilita.js?v=14"></script>
-<script src="js/13-leggera-e-avvio-finale.js?v=6"></script>
+<script src="js/04-preferenze-menu.js?v=21"></script>
+<script src="js/05-regole-opzioni.js?v=12"></script>
+<script src="js/06-ferie-desiderate.js?v=4"></script>
+<script src="js/07-squadra-notifiche-excel.js?v=5"></script>
+<script src="js/08-funzioni-autisti.js?v=10"></script>
+<script src="js/09-note-mia-pagina-stampa.js?v=12"></script>
+<script src="js/10-coordinatore.js?v=5"></script>
+<script src="js/11-modifica-calendario.js?v=5"></script>
+<script src="js/12-reperibilita.js?v=16"></script>
+<script src="js/13-leggera-e-avvio-finale.js?v=9"></script>
 <script src="js/14-equita-nuova.js?v=2"></script>
 <script src="js/15-ritocchi.js?v=3"></script>
 <script src="js/16-chat.js?v=2"></script>
 <script src="js/17-vista-excel.js?v=2"></script>
 <script src="js/18-mi-offro.js?v=7"></script>
 <script src="js/19-gioco.js?v=2"></script>
+<script src="js/20-vista-ancora.js?v=3"></script>
 <!-- ══════════════ GUIDA DELL'APP (menu ☰ › Guida) ══════════════
      Blocco autonomo: stile, finestra e codice. Le animazioni sono piccole scene finte
      (un telefono disegnato) ma le voci dei menu vengono lette dal menu VERO dell'app,
@@ -1346,7 +1346,7 @@
     </div>
     <div class="gd-body" id="gd-body"><div class="gd-wrap" id="gd-wrap"></div></div>
 </div>
-<script src="js/guida.js?v=13"></script>
+<script src="js/guida.js?v=16"></script>
 <!-- ══════════════ ESEMPIO RICHIESTE (solo nelle app PROVA) ══════════════
      Linguetta rossa sotto quella blu delle Richieste: apre una copia di esempio del
      portale Richieste (cartella richieste-esempio). Legge i dati veri ma tutto quello che
