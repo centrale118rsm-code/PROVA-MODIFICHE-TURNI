@@ -1086,7 +1086,7 @@
             for(let m = 0; m < 12; m++) batch.set(cfgRef(monthDocName(year, m)), { cells: months[m] || {}, updatedAt: now, source: 'excel' });
             Object.keys(nextMonths).forEach(m => batch.set(cfgRef(monthDocName(year + 1, +m)), { cells: nextMonths[m], updatedAt: now, source: 'excel' }));
             if(Object.keys(repTurni).length) batch.set(repDocRef(), { turni: repTurni, cessioni: asExcelCessioni(repTurni), updatedAt: now }, { merge:true });
-            batch.update(cfgRef('settings'), { dataSource: 'firebase', activeYear: year, archivedYears: [], operatorConfig: Object.assign({}, operatorConfig, { baseNames }), migratedAt: now, autoSoloAppAt: now });
+            batch.set(cfgRef('settings'), { dataSource: 'firebase', activeYear: year, archivedYears: [], operatorConfig: Object.assign({}, operatorConfig, { baseNames }), migratedAt: now, autoSoloAppAt: now }, { merge:true });   // set: sull'ufficiale "settings" può non esistere ancora
             addLogWrite(batch, [], `Passaggio a Firebase: ${n} turni del ${year}${nNext ? ` e ${nNext} del ${year + 1}` : ''} copiati dal file Excel`);
             await batch.commit();
             sessionStorage.setItem('fb_mode_reloaded', '1');
@@ -1154,8 +1154,8 @@
         if(coordEditModeActive || pendingChangesCount() || !excelParsedData.length || !finalData.length) return;   // si riprova al prossimo controllo
         autoSoloBusy = true;
         try {
-            const doc = await cfgRef('settings').get({ source: 'server' }); if(!doc.exists) return;
-            const st = doc.data() || {};
+            const doc = await cfgRef('settings').get({ source: 'server' });
+            const st = doc.exists ? (doc.data() || {}) : {};   // documento mancante (prima apertura dell'ufficiale): si crea col passaggio
             if(st.dataSource === 'firebase') { location.reload(); return; }   // l'ha appena fatto un altro dispositivo
             if(st.autoSoloAppAt) return;
             await ccMigrateToFirebase(true);
