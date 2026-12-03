@@ -688,6 +688,31 @@
         @keyframes splashPop { from{opacity:0; transform:scale(0.6) translateY(10px);} to{opacity:1; transform:scale(1) translateY(0);} }
         @keyframes splashFadeIn { to{opacity:1;} }
         @keyframes splashDotPulse { 0%,100%{opacity:0.25; transform:scale(0.8);} 50%{opacity:1; transform:scale(1.15);} }
+        /* SCHERMATA DI BENVENUTO "rosso ECG" (dic 2026): rosso pieno, griglia da monitor, tracciato, cognome enorme */
+        #loader { justify-content:flex-start; align-items:stretch; text-align:left; color:#fff; font-family:'Plus Jakarta Sans',sans-serif;
+            padding:calc(env(safe-area-inset-top, 0px) + 26px) 24px calc(env(safe-area-inset-bottom, 0px) + 26px);
+            background:radial-gradient(90% 55% at 80% 30%, #e0062b 0%, transparent 70%), linear-gradient(180deg, #b0001f 0%, #3a000c 100%); }
+        #loader::before { animation:none; opacity:1; background-image:linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size:26px 26px; }
+        .spl-top { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .spl-logo { width:52px; height:52px; filter:drop-shadow(0 8px 16px rgba(0,0,0,.4)); }
+        .spl-chip { display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.15); font-size:12px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; }
+        .spl-chip b { width:8px; height:8px; border-radius:50%; background:#ff3355; box-shadow:0 0 10px #ff3355; animation:splBlink 1s steps(2) infinite; }
+        @keyframes splBlink { 50%{ opacity:.25; } }
+        #loader #splash-brand { flex:1; align-items:stretch; justify-content:center; }
+        .spl-ecg { position:absolute; left:-24px; top:50%; height:180px; width:calc(100% + 48px); transform:translateY(-50%); pointer-events:none; }
+        .spl-ecg path { fill:none; stroke:#fff; stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; stroke-dasharray:1400; stroke-dashoffset:1400; opacity:.7; animation:splEcg 2.2s linear infinite; filter:drop-shadow(0 0 6px #ff6b81) drop-shadow(0 0 14px #ff2443); }
+        @keyframes splEcg { to{ stroke-dashoffset:-1400; } }
+        .spl-hello { position:relative; font-size:15px; font-weight:800; letter-spacing:.26em; text-transform:uppercase; color:#ffb3c0; }
+        .spl-name { position:relative; display:block; margin:4px 0 0; font-family:'Anton','Plus Jakarta Sans',sans-serif; font-weight:400; font-size:clamp(58px, 18vw, 160px); line-height:.92; text-transform:uppercase; color:#fff;
+            transform:skewX(-8deg); transform-origin:left; text-shadow:0 0 40px rgba(255,36,67,.6);
+            white-space:normal; overflow-wrap:normal; word-break:keep-all; hyphens:none; animation:splIn .5s cubic-bezier(.2,.9,.2,1); }   /* mai spezzare il cognome: a capo solo tra le parole */
+        @keyframes splIn { from{ opacity:0; transform:skewX(-8deg) translateX(-40px); } }
+        .spl-tag { position:relative; align-self:flex-start; margin-top:14px; display:flex; font-weight:900; font-size:14px; letter-spacing:.1em; text-transform:uppercase; transform:skewX(-8deg); }
+        .spl-tag span { padding:8px 12px; background:#fff; color:#8a0018; }
+        .spl-tag span + span { background:#ffd400; color:#111; }
+        #loader #manual-upload { position:relative; z-index:1; margin:auto 0; text-align:center; }
+        #loader #manual-upload p { color:#fff !important; }
+        @media (min-width:900px) { #loader { padding:44px 64px; } .spl-ecg { left:-64px; width:calc(100% + 128px); } }
 
         /* MODALI */
         #shift-modal,#dinner-modal,#options-modal,#notif-center-modal,#wheel-modal,#race-modal {
