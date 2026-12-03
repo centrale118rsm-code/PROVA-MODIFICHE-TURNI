@@ -37,6 +37,7 @@
             });
             asNotes = items; asNotesLoaded = true; asRebuildNotes();
             if(doc.exists && !doc.data().migrated && Object.keys(items).length) asMigrateNotes(items);
+            if(!(doc.exists && doc.data().ngMigrated)) asMigrateNoteGiorni();
             asRefreshMarks();
             if(document.getElementById('as-notes-modal').classList.contains('open') && asNotesView && asNotesView.mode !== 'new') asRenderNotes();
         }, e => console.warn('Note non disponibili:', e));
@@ -44,11 +45,23 @@
     // Le note vecchie degli autisti ("Note e appuntamenti") passano una volta sola in "Note e chat"
     // (stesse note degli infermieri, campo noteCoordinatore di prefs). Id fissi "as_…": ripetere
     // non crea doppioni; alla fine il documento vecchio viene segnato migrated e non si rilegge più.
-    let asMigrating = false;
-    function asMigrateNotes(items) {
-        if(asMigrating || SERVER_MODE || !fbReady) return;
-        if(!opNotesReady || !drivers.length || !finalData.length) { setTimeout(() => asMigrateNotes(items), 3000); return; }
-        asMigrating = true;
+    // Dal 03/12/2026 anche le note della vecchia app ufficiale (collezione "note_giorni", che qui si
+    // legge soltanto) passano una volta sola in "Note e chat", con id fissi "ng_…" e segno ngMigrated.
+    const asMigrating = new Set();
+    function asMigrateNoteGiorni() {
+        if(asMigrating.has('ng_') || asMigrating.has('ng_get') || SERVER_MODE || !fbReady) return;
+        asMigrating.add('ng_get');
+        db.collection('note_giorni').get().then(q => {
+            const items = {}; q.forEach(d => { items[d.id] = d.data(); });
+            if(Object.keys(items).length) asMigrateNotes(items, 'ng_', 'ngMigrated');
+            else cfgRef('note').set({ ngMigrated: true, ngMigratedAt: new Date().toISOString() }, { merge: true }).catch(() => {});
+        }).catch(e => { console.warn('Note della vecchia app non leggibili:', e); asMigrating.delete('ng_get'); });
+    }
+    function asMigrateNotes(items, prefix, mark) {
+        prefix = prefix || 'as_'; mark = mark || 'migrated';
+        if(asMigrating.has(prefix) || SERVER_MODE || !fbReady) return;
+        if(!opNotesReady || !drivers.length || !finalData.length) { setTimeout(() => asMigrateNotes(items, prefix, mark), 3000); return; }
+        asMigrating.add(prefix);
         const out = {}, now = new Date().toISOString();
         const orig = n => { const d = noteDriverOf(n); return d ? d.originalName : String(n || '').toUpperCase(); };
         Object.keys(items).forEach(id => {
@@ -57,14 +70,14 @@
             if(!date && n.mese && n.giorno) { for(let r = 1; r < finalData.length; r++) { if(finalData[r][0].v === n.mese && parseInt(finalData[r][1].v) === parseInt(n.giorno)) { date = repRowDate(r) || ''; break; } } }
             const tos = n.destinatari === 'all' || !Array.isArray(n.destinatari) || !n.destinatari.length ? ['ALL'] : n.destinatari.map(orig);
             tos.forEach((to, k) => {
-                const nid = 'as_' + id + (tos.length > 1 ? '_' + k : '');
+                const nid = prefix + id + (tos.length > 1 ? '_' + k : '');
                 if(opNotes[nid]) return;
                 out[nid] = { author: orig(n.autoreNorm || n.autore || 'CENTRALE'), to, date, text: String(n.testo).slice(0, 500), pref: '', status: 'vista', createdAt: n.createdAt || now, updatedAt: now, push: false, fromOld: true };
             });
         });
-        const done = () => cfgRef('note').set({ migrated: true, migratedAt: now }, { merge: true });
+        const done = () => cfgRef('note').set({ [mark]: true, [mark + 'At']: now }, { merge: true });
         (Object.keys(out).length ? cfgRef('prefs').set({ [NOTE_FIELD]: out }, { merge: true }).then(done) : done())
-            .catch(e => { console.warn('Note vecchie non spostate:', e); asMigrating = false; });
+            .catch(e => { console.warn('Note vecchie non spostate:', e); asMigrating.delete(prefix); });
     }
     function asNoteTargets(key, d) { return (asNotesByDate[key] || []).filter(n => n.destinatari === 'all' || (Array.isArray(n.destinatari) && n.destinatari.some(x => asNorm(x) === asNorm(d.name)))); }
     function asOpenNotes(view) {

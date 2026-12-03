@@ -1309,7 +1309,7 @@
         if(!quiet) showRichiestaAlert(r.name, label, swap, periodo, reqId, info);
     }
     // Cessione di reperibilità dal portale: entra da sola nel calendario (nessuna approvazione).
-    function reqIsAutoCessione(r) { return !!r && r.type === 'copertura_reperibilita' && !r.obscured && r.autoApplied !== false; }
+    function reqIsAutoCessione(r) { return !!r && r.type === 'copertura_reperibilita' && !r.obscured && r.autoApplied !== false && !(r.needsAccept === true && !r.accepted); }   // dal 03/12 la cessione dai portali aspetta l'ok del collega
     // Ultima richiesta già vista dal coordinatore su questo telefono (data di invio della richiesta).
     function reqSeenKey() { return 'req_seen_ts_' + normalizeNameForMatch(coordinatorName || ''); }
     function reqMarkSeen(ts) {
