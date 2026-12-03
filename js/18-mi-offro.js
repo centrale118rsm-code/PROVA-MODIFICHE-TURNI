@@ -164,9 +164,10 @@ function moTake(k) {
 function moDrop(k) { vibrate(); if(moSetOffers([], [k])) { ccToast('Ritirata.'); moAfterChange(); } }
 
 // il titolare segna (o toglie) le sue fasce per cui cerca un sostituto
-function moCercaToggle(k) {
+async function moCercaToggle(k) {
     vibrate();
     const me = moMe(); if(!me) return;
+    if(!moData.cerca[k] && !(await ccConfirm('Cedi questa fascia?', `${moSlotLabel(k, true)}. Tutti i colleghi ricevono un avviso. Il primo che se la prende la trova inserita in automatico nei suoi turni e a te arriva un avviso e un messaggio in Chat.`, 'Cedo'))) return;
     const del = firebase.firestore.FieldValue.delete(), on = !!moData.cerca[k], who = moWhoHas(k);
     if(on) { delete moData.cerca[k]; moWrite({ cerca: { [k]: del } }); ccToast('Cessione annullata.'); }
     else { moData.cerca[k] = { by: me, at: new Date().toISOString() }; moWrite({ cerca: { [k]: moData.cerca[k] } }); ccToast('Messa in donazione: a tutti i colleghi arriva un avviso.'); }
@@ -283,12 +284,14 @@ function moVols(k) {
     if(lb && !out.includes(lb)) out.push(lb);
     return out.sort((a, b) => String(v[a] || '').localeCompare(String(v[b] || ''))).slice(0, 1);   // 03/12 (Mat): un solo volontario per fascia, vale il primo
 }
-function moVolToggle(k) {
+async function moVolToggle(k) {
     vibrate();
     const d = myCalDriver(); if(!d) { ccToast('Scegli prima chi sei.', true); return; }
     const me = d.originalName, del = firebase.firestore.FieldValue.delete(), on = moVols(k).includes(me);
     if(!on) { const why = moBlock(d, ...moSplit(k)); if(why) { ccToast(`Non puoi: ${why}.`, true); return; }
         const oth = moVols(k)[0]; if(oth) { ccToast(`Per questa fascia si è già offerto ${repDisplayName(oth)}.`, true); return; } }
+    const holder = moWhoHas(k), hn = holder ? repDisplayName(holder) : 'il reperibile';
+    if(!(await ccConfirm(on ? 'Ritiri la disponibilità?' : 'Ti offri per questa fascia?', on ? `${moSlotLabel(k, true)}. ${hn} riceve un messaggio in Chat.` : `${moSlotLabel(k, true)}, reperibile ${hn}. ${hn} riceve un messaggio in Chat. Se decide di dartela, viene inserita in automatico nei tuoi turni e ti arriva un avviso e un messaggio.`, on ? 'Ritiro' : 'Mi offro'))) return;
     moData.vol = moData.vol || {};
     const patch = {};
     Object.keys(moData.vol).forEach(x => { if(!moAlive(x)) { patch[x] = del; delete moData.vol[x]; } });   // le fasce passate si tolgono da sole
@@ -302,7 +305,8 @@ function moVolToggle(k) {
         moData.vol[k] = Object.assign({}, moData.vol[k], { [me]: now });
         ccToast('Segnato: i colleghi vedono che ti offri per questa fascia.');
     }
-    moWrite({ vol: patch }); moAfterChange();
+    if(moWrite({ vol: patch }) && holder && holder !== me) moChatThanks(holder, k, on ? 'unvol' : 'vol');
+    moAfterChange();
 }
 function mobIsOpen() { const m = document.getElementById('mob-modal'); return !!m && m.classList.contains('open'); }
 function openRepCal() {
@@ -480,8 +484,8 @@ async function moAssign(k, orig, by) {
     if(typeof repCessioniEdits !== 'undefined' && repHas(repCessioniEdits, k)) { ccToast('Su questa fascia c’è una modifica non salvata in Modifica turni: salvala o annullala prima.', true); return; }
     const txt = `${repDisplayName(orig)} coprirà ${REP_SLOTS[s].long} di ${repDateLabel(date, true)}` + (who && who !== orig ? ` al posto di ${by === who ? 'te' : repDisplayName(who)}.` : '.') + ' Il cambio compare subito nel calendario.';
     const taker = by === orig;
-    const ask = taker ? `Ti prendi ${REP_SLOTS[s].long} di ${repDateLabel(date, true)}${who ? ' al posto di ' + repDisplayName(who) : ''}? Entra subito nei tuoi turni e ${who ? repDisplayName(who) : 'il coordinatore'} riceve un avviso e un messaggio in Chat.` : txt;
-    if(!(await ccConfirm(by === 'COORD' ? 'Assegnare la fascia?' : taker ? 'Prendi la reperibilità?' : 'Confermi il cambio?', ask, by === 'COORD' ? 'Assegna' : taker ? 'Me la prendo' : 'Conferma'))) return;
+    const ask = taker ? `Ti prendi ${REP_SLOTS[s].long} di ${repDateLabel(date, true)}${who ? ' al posto di ' + repDisplayName(who) : ''}? Viene inserita in automatico nei tuoi turni e ${who ? repDisplayName(who) : 'il coordinatore'} riceve un avviso e un messaggio in Chat.` : (who && by === who) ? `Dai ${REP_SLOTS[s].long} di ${repDateLabel(date, true)} a ${repDisplayName(orig)}? Viene inserita in automatico nei turni: da quel momento la copre ${repDisplayName(orig)}, che riceve un avviso e un messaggio in Chat.` : txt;
+    if(!(await ccConfirm(by === 'COORD' ? 'Assegnare la fascia?' : taker ? 'Prendi la reperibilità?' : (who && by === who) ? 'Dai la tua reperibilità?' : 'Confermi il cambio?', ask, by === 'COORD' ? 'Assegna' : taker ? 'Me la prendo' : (who && by === who) ? 'La do' : 'Conferma'))) return;
     const now = new Date().toISOString(), del = firebase.firestore.FieldValue.delete(), batch = db.batch();
     const prev = R.ces[k] ? repToOrig(R.ces[k].newDriver) : '';
     const ces = orig === tit ? del : { date, slotIndex: s, timeSlot: REP_SLOTS[s].long.replace('–', '-'), originalDriver: repDisplayName(tit) || null, newDriver: repDisplayName(orig), requestId: 'mi-offro', updatedAt: now };
@@ -500,7 +504,7 @@ async function moAssign(k, orig, by) {
     Object.keys(offDel).forEach(n => { if(n !== orig && moData.off[n]) delete moData.off[n][k]; });
     repAfterRemoteChange(); moAfterChange(); if(ccSection === 'offerte') renderCcOfferte(); moNavCount();
     if(taker) { seenMark('a|' + k + '|' + now); if(who) moChatThanks(who, k); ccToast(`Fatto: ${REP_SLOTS[s].label} di ${repDateLabel(date)} è tua, è già nei turni.${who ? ' ' + repDisplayName(who) + ' riceve avviso e messaggio.' : ''}`); }
-    else ccToast(`Fatto: ${repDisplayName(orig)} copre ${REP_SLOTS[s].label} di ${repDateLabel(date)}. Gli arriva la notifica.`);
+    else { if(who && by === who && orig !== who) moChatThanks(orig, k, 'give'); ccToast(`Fatto: ${repDisplayName(orig)} copre ${REP_SLOTS[s].label} di ${repDateLabel(date)}. È già nei turni e riceve avviso${by === who ? ' e messaggio in Chat' : ''}.`); }
 }
 
 // ── Notifiche sul telefono (anche ad app chiusa) ─────────────────────────
@@ -543,7 +547,16 @@ function moOpenFromPush() { const go = () => { if(!finalData.length || !myCalDri
 
 function seenMark(id) { const x = moSeen(); x[id] = 1; x._v = 1; try { localStorage.setItem('mo_seen_v1', JSON.stringify(x)); } catch(e) {} }
 // Messaggio in Chat (conversazione a due) a chi ha messo in donazione la fascia
-function moChatThanks(holder, k) {
+// testi dei messaggi automatici in Chat (03/12/2026, Mat: tutto va segnalato ai diretti interessati)
+function moChatText(kind, other, k) {
+    const [date, s] = moSplit(k), first = (repDisplayName(other) || '').trim().split(/\s+/).pop(), nome = first ? first.charAt(0) + first.slice(1).toLowerCase() : '';
+    const hi = `Ciao${nome ? ' ' + nome : ''}! 👋\n`, when = `📅 ${repDateLabel(date, true)}\n🕐 ${REP_SLOTS[s].long}`;
+    if(kind === 'vol') return hi + `Mi offro per coprire la tua reperibilità:\n${when}\nSe vuoi, dal Calendario reperibilità puoi darmela con un tocco: viene inserita in automatico nei miei turni.`;
+    if(kind === 'unvol') return hi + `Ritiro la mia disponibilità per la tua reperibilità:\n${when}\nNon posso più coprirla.`;
+    if(kind === 'give') return hi + `Ti ho dato la mia reperibilità, come da tua disponibilità:\n${when}\nÈ già inserita in automatico nei tuoi turni. Grazie! 🚑`;
+    return hi + `Mi prendo io la tua reperibilità che avevi messo in donazione:\n${when}\nÈ già inserita in automatico nei turni, non devi fare nulla. Buon riposo! 🚑`;
+}
+function moChatThanks(holder, k, kind) {
     try {
         if(typeof chatWrite !== 'function') return;
         const me = chatMyDriverKey(); if(!me) return;
@@ -551,7 +564,7 @@ function moChatThanks(holder, k) {
         const [date, s] = moSplit(k), now = new Date().toISOString(), mid = chatNewId('m');
         const first = (repDisplayName(holder) || '').split(' ')[0];
         const nome = first ? first.charAt(0) + first.slice(1).toLowerCase() : '';
-        const text = `Ciao${nome ? ' ' + nome : ''}! 👋\nMi prendo io la tua reperibilità che avevi messo in donazione:\n📅 ${repDateLabel(date, true)}\n🕐 ${REP_SLOTS[s].long}\nÈ già segnata nei turni, non devi fare nulla. Buon riposo! 🚑`;
+        const text = moChatText(kind || 'take', holder, k);
         const patch = { msg: { [mid]: { c: cid, a: me, t: text, at: now } }, conv: { [cid]: chatData.conv[cid] ? { last: now } : { name: '', members: pair, by: me, at: now, last: now } } };
         if(!chatData.conv[cid]) chatData.conv[cid] = patch.conv[cid];
         chatData.msg[mid] = patch.msg[mid]; if(chatSeen) chatSeen.add(mid);
