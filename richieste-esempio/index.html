@@ -1923,6 +1923,13 @@
                 alert("Il collega deve essere una persona diversa dall'operatore.");
                 return;
             }
+            // 03/12/2026 (Mat): una data scritta male (anno sbagliato, es. "20206", o fine prima dell'inizio) dà errore e non si salva
+            {
+                const yNow = new Date().getFullYear(), okDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return false; const y = +m[1], d = new Date(y, +m[2] - 1, +m[3]); return y >= yNow - 1 && y <= yNow + 2 && d.getMonth() === +m[2] - 1 && d.getDate() === +m[3]; };
+                if (dFrom && !okDate(dFrom)) { alert(`La data "Dal giorno" non è valida (${dFrom}): controlla l'anno, deve essere fra ${yNow - 1} e ${yNow + 2}.`); return; }
+                if (dToRaw && !okDate(dToRaw)) { alert(`La data "Al giorno" non è valida (${dToRaw}): controlla l'anno, deve essere fra ${yNow - 1} e ${yNow + 2}.`); return; }
+                if (dFrom && dToRaw && dToRaw < dFrom) { alert("La data \"Al giorno\" è prima di \"Dal giorno\": controlla le date."); return; }
+            }
             if (!isSwap && dFrom && dToRaw && dToRaw < dFrom) {
                 alert("La data \"Al giorno\" è prima di \"Dal giorno\": controlla le date.");
                 return;
