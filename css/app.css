@@ -120,6 +120,7 @@
         .hdr-coord-exit:hover { background: #b91c1c; }
         .hdr-coord-exit:active { transform: scale(0.97); }
         body.coord-session .hdr-coord-exit { display: inline-flex; }
+        body.is-tester #hdr-coord-exit { display: none; }   /* TESTER: è sempre coordinatore, uscire non serve */
         .hdr-coord-edit { background: #2563eb; box-shadow: 0 4px 12px -4px rgba(37,99,235,0.7); margin-left: 6px; }
         .hdr-coord-edit:hover { background: #1d4ed8; }
         body.coord-edit-mode .hdr-coord-edit { background: #fff; color: #1d4ed8; border-color: #fff; }
@@ -1910,6 +1911,8 @@
         .cc-panel { background:var(--cc-surface); border:1px solid var(--cc-line); border-radius:var(--cc-r); margin-bottom:18px; }
         .cc-panel-head { display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--cc-line-2); }
         .cc-panel-head h3 { margin:0; font-size:14.5px; font-weight:600; flex:1; color:var(--cc-text); }
+        /* 03/12: titolo lungo + nota + link: sul telefono la nota va sotto invece di schiacciare il titolo */
+        .cc-panel-head { flex-wrap:wrap; row-gap:4px; } .cc-panel-head h3 { min-width:min(60%, 220px); }
         .cc-panel-head .cc-hint { font-size:12.5px; color:var(--cc-muted); }
         .cc-panel-body { padding:16px; }
         .cc-note { font-size:13px; color:var(--cc-muted); margin:0; }

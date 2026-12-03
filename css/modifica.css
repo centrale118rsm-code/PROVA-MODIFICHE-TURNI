@@ -146,6 +146,8 @@ body.cc-lock #tool-wheel { display: none; }
 /* Area coordinatore: menu più corto con "Altro", logo visibile */
 .cc-nav-extra { display: none; flex-direction: column; }
 .cc-nav-extra.open { display: flex; }
+/* 03/12 (controllo globale): sul telefono il menu è una riga che scorre, le voci di "Altro" stanno nella stessa riga */
+@media (max-width:760px) { .cc-nav-extra.open { display: contents; } }
 .cc-nav-more { opacity: .85; }
 .cc-nav button[data-sec="offerte"] .material-icons-round { font-size: 20px !important; width: 20px; }
 body.ces-more-open #tool-wheel { z-index: 2800; }

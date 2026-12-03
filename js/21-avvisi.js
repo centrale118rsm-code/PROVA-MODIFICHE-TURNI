@@ -24,7 +24,7 @@
     const avKind = n => { try { return notifKind(n); } catch (e) { return 'altro'; } };
     const avK = n => (typeof NT_KINDS !== 'undefined' && NT_KINDS[avKind(n)]) || { icon: 'notifications', color: '#64748b', title: 'Avviso' };
     const avTs = n => { try { return getNotifTs(n); } catch (e) { return n.ts || Date.now(); } };
-    const avPlain = h => { const d = document.createElement('div'); d.innerHTML = String(h || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+    const avPlain = h => { const d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, ' · '); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
     const avDetailHtml = n => n.detail !== undefined ? esc(n.detail) : (n.text || '');
     const avSnippet = n => { const t = avPlain(avDetailHtml(n)); const l = (n.items || []).map(i => i.label + ' ' + i.value).join(' · '); return [t, l].filter(Boolean).join(' · '); };
     const avTitle = n => n.title || avK(n).title;
