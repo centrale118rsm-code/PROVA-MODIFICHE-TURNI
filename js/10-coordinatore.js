@@ -1338,7 +1338,7 @@
         if(opNotesVer) notesAfterChange();   // le note degli operatori si vedono solo da coordinatore
     }
     function isCoordLoggedIn() { if(isTester()) return true; try { return sessionStorage.getItem(COORD_SESSION_KEY) === coordToken('coord-ok-v2'); } catch(e) { return false; } }
-    function updateCoordExitBtn() { document.body.classList.toggle('coord-session', isCoordLoggedIn()); }
+    function updateCoordExitBtn() { document.body.classList.toggle('coord-session', isCoordLoggedIn()); document.body.classList.toggle('is-tester', typeof isTester === 'function' && isTester()); }
     document.addEventListener('DOMContentLoaded', updateCoordExitBtn);
     // Pulsante rosso nella barra: esce subito (chiedendo prima delle modifiche non salvate).
     // Pulsante "Modifica turni" nella barra: apre subito il calendario in modifica
