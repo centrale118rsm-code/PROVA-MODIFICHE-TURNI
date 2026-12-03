@@ -713,6 +713,7 @@
         .spl-tag { position:relative; align-self:flex-start; margin-top:14px; display:flex; font-weight:900; font-size:14px; letter-spacing:.1em; text-transform:uppercase; transform:skewX(-8deg); }
         .spl-tag span { padding:8px 12px; background:#fff; color:#8a0018; }
         .spl-tag span + span { background:#ffd400; color:#111; }
+        .spl-ver { position:relative; margin-top:16px; font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:rgba(255,255,255,.7); }   /* versione dell'app sotto il nome (03/12, Mat): aggiornarla a ogni pubblicazione */
         #loader #manual-upload { position:relative; z-index:1; margin:auto 0; text-align:center; }
         #loader #manual-upload p { color:#fff !important; }
         @media (min-width:900px) { #loader { padding:44px 64px; } .spl-ecg { margin-left:-64px; width:calc(100% + 128px); height:120px; } }

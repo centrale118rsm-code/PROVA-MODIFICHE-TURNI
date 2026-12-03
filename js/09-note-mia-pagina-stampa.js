@@ -1072,21 +1072,9 @@
                 <div class="me4-bar" style="background:color-mix(in srgb, ${col} 18%, transparent)"><i style="width:${pc(q.done)}%;background:${col}"></i>${plan ? `<i class="plan" style="width:${pc(plan)}%;background:repeating-linear-gradient(135deg, ${col} 0 4px, color-mix(in srgb, ${col} 45%, transparent) 4px 8px)"></i>` : ''}</div>
                 <small>fatti ${fmt(q.done, r.h)} su ${q.max}${r.h ? 'h' : ''}${extra ? ' · ' + extra : ''}</small></div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
-        // ore (come in infermieri): ore del mese, fatte finora e saldo da gennaio, con il tasto "Le mie ore"
-        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : (today.getFullYear() > SHIFT_YEAR ? 11 : 0), mdays = all.filter(dd => dd.monthIdx === mi);
-        const worked = mdays.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const target = contractMinutesFor(getContractHours(d.idx), mdays.map(dd => dd.date), d.idx);
-        const workedSoFar = mdays.filter(dd => dd.date <= today).reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
-        const bal = computeDriverBalance(d.idx), balCls = bal <= -AI_THRESHOLD_LOW ? 'neg' : bal >= AI_THRESHOLD_HIGH ? 'pos' : '';
+        // 03/12 (Mat): tolta la scheda "Le mie ore" da La mia pagina (restano nel menu Ore)
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
-            <div class="me-card me2-card"><h4><span class="material-icons-round">schedule</span>Le mie ore</h4>
-                <div class="me-kv me-bal"><span>Saldo da gennaio a oggi</span><b class="${balCls}">${fmtHM(bal, true) || '0:00'}</b></div>
-                <div class="me-hours"><span>${MONTH_NAMES_IT[mi].charAt(0).toUpperCase() + MONTH_NAMES_IT[mi].slice(1)}</span><b>${fmtHM(worked)} <small>/ ${fmtHM(target)}</small></b></div>
-                <div class="me-bar"><i style="width:${Math.min(100, target ? worked / target * 100 : 0).toFixed(0)}%"></i></div>
-                <div class="me-kv"><span>Fatte finora nel mese</span><b>${fmtHM(workedSoFar)}</b></div>
-                <button class="me-more" onclick="closeMyPage();setTimeout(() => { openHoursModal(); setTimeout(() => openHoursDetail(${d.idx}, ${mi}), 350); }, 250)"><span class="material-icons-round">query_stats</span>Dettaglio delle mie ore</button>
-            </div>
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
                 <div class="me4-list">${rows.map(absRow).join('')}</div>
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
