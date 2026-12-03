@@ -1013,8 +1013,8 @@
     let coordOpTool = null;
     // Strumenti della faccia Assenze che chiedono qualcosa (prima stavano nella finestra della casella)
     const WHEEL_CELL_TOOLS = [
-        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#0f766e' },
-        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#475569' }
+        { id: 'perm', short: 'ORE PERM', icon: 'schedule',     label: 'Permesso a ore (legge o sindacale)', hint: 'tocca la casella: chiede le ore', fill: '#b45309' },
+        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#0e7490' }
     ];
     let coordCellTool = null;
     function wheelRingItems() {
@@ -1140,7 +1140,7 @@
         };
         const card = (q, note) => { const left = Math.round((q.max - q.used) * 100) / 100, plan = Math.round(Math.max(0, q.used - q.done) * 100) / 100;
             return `<div class="abd-c2" onclick="absToggle('${q.k}')">${ring(q)}<div class="abd-c2-t"><small>${q.label}</small><b>${absFmtQ(q.used, q.unit)} / ${q.max}${q.unit}</b>
-                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} fatti <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
+                <span class="abd-c2-s"><i class="done"></i>${absFmtQ(q.done, q.unit)} ${q.done === 1 && !q.unit ? 'fatto' : 'fatti'} <i class="plan"></i>${absFmtQ(plan, q.unit)} in programma</span>
                 <em class="${left < 0 ? 'over' : 'ok'}">${left < 0 ? 'oltre di ' + absFmtQ(-left, q.unit) : 'restano ' + absFmtQ(left, q.unit)}</em>${note ? `<small class="abd-c2-n">${note}</small>` : ''}</div></div>`; };
         const counters = det.querySelector('.abd-counters');
         if(counters) counters.outerHTML = `<div class="abd-counters2">${card(Q.co, r.nextF ? `di cui ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} nel ${SHIFT_YEAR + 1}` : '')}${card(Q.sp, (r.counts.pn || 0) ? `di cui ${r.counts.pn} per permessi notte` : '')}${card(Q.pn)}${card(Q.pl)}</div>${absMonthChart(r)}`;
@@ -1151,6 +1151,9 @@
             { ks: ['r'], label: 'Recuperi', col: typeColor('r') }, { ks: ['v'], label: 'Ferie res.', col: typeColor('v') }, { ks: ABS_OTHER.concat(['pl', 'ps']), label: 'Altre', col: '#94a3b8' } ];
         const m = Array.from({ length: 12 }, () => groups.map(() => 0));
         groups.forEach((g, gi) => g.ks.forEach(k => (r.dates[k] || []).forEach(dt => { if(dt.getFullYear() === SHIFT_YEAR) m[dt.getMonth()][gi]++; })));
+        // "Altre" dice cosa contiene (es. distacco speciale, festivi non lavorati)
+        const altre = groups[groups.length - 1], inAltre = altre.ks.filter(k => (r.dates[k] || []).some(dt => dt.getFullYear() === SHIFT_YEAR));
+        if(inAltre.length) altre.label = 'Altre: ' + inAltre.map(k => String((ABS_TYPES[k] || {}).label || SPECIAL_SUBCODES[k] || k).toLowerCase()).join(', ');
         const tot = m.map(a => a.reduce((x, y) => x + y, 0)), max = Math.max(4, ...tot), now = absTodayDate();
         if(!tot.some(Boolean)) return '';
         const bars = m.map((a, mi) => `<div class="abm-col ${now.getFullYear() === SHIFT_YEAR && mi === now.getMonth() ? 'now' : ''}" title="${MONTH_NAMES_IT[mi]}: ${tot[mi]} giorni${tot[mi] ? ' (' + groups.map((g, gi) => a[gi] ? g.label.toLowerCase() + ' ' + a[gi] : '').filter(Boolean).join(', ') + ')' : ''}">

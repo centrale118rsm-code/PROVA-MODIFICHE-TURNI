@@ -276,7 +276,7 @@
                 body:[{ grp:'A chi' }, { seg:['Coordinatore', 'Un collega', 'Tutti'], on:1 }, { field:'Collega', v:'LUCA', sel:true }, { field:'Messaggio', v:'Mi copri il pomeriggio?' }, row('notifications_active', 'Invia notifica sul telefono', 'Arriva sul telefono di LUCA', '#db2777', { sw:true }), { btn:'Invia', ic:'send', hit:true }] })] });
     T(cNo, { id:'chat', t:'Note e chat', icon:'forum', when:() => has('noteOpenHub'),
         sub:'Tutte le note che puoi vedere e le risposte, come una chat.',
-        steps:['Tasto <b>Mia pagina</b>, scheda <b>Chat</b>: le conversazioni come su WhatsApp, l’ultima in cima. Il numerino verde ti dice i messaggi nuovi.',
+        steps:['Tasto <b>Mia pagina</b>, scheda <b>Note e messaggi</b>: in alto le conversazioni come su WhatsApp, l’ultima in cima (il numerino verde ti dice i messaggi nuovi); sotto le note dei prossimi giorni.',
             'Tocca una nota per aprire la <b>chat</b>: scrivi sotto per rispondere.',
             'Chi ha scritto la nota, chi la riceve e chi ha già risposto vedono le risposte nuove.'],
         anim:[CAL({ st:0, say:'Tocca Mia pagina in basso', hold:1600 }), SCR({ title:'Note e chat', icon:'forum', col:'#7c3aed', st:1, say:'Tocca una nota per la chat',
@@ -499,8 +499,8 @@
                 body:[row('space_dashboard', 'Panoramica', '', '#2563eb'), row('fact_check', 'Da controllare', '', '#2563eb'), row('edit_calendar', 'Modifica turni', '', '#2563eb'), row('group', 'Operatori', '', '#2563eb'), row('sticky_note_2', 'Note', '', '#2563eb')] })] });
     T(cGe, { id:'modifica', t:'Modificare i turni con la ruota', icon:'edit_calendar', when:() => has('openCoordLoginModal'),
         sub:'Per il coordinatore: la ruota strumenti di Modifica turni.',
-        steps:['Area coordinatore › <b>Modifica turni</b>: in basso a destra c’è la <b>ruota strumenti</b>.',
-            'La ruota ha quattro facce: <b>Turni</b> (turni singoli e sequenze come +5 = P M N SM R), <b>Assenze</b> (con permesso a ore e ore a mano), <b>Reperibilità</b> (aggiungi, sposta, fasce e cessioni, elimina) e <b>Operatori</b>.',
+        steps:['Area coordinatore › <b>Modifica turni</b>: in basso a destra c’è la <b>ruota strumenti</b> (trascinando il centro la sposti).',
+            'Sopra la ruota ci sono quattro schede: <b>Turni</b> (turni singoli e sequenze come +5 = P M N SM R), <b>Assenze</b> (con permesso a ore e ore a mano), <b>Reperibilità</b> (aggiungi, sposta, fasce e cessioni, elimina) e <b>Operatori</b>.',
             'Scegli lo strumento e tocca le caselle; le modifiche restano <b>evidenziate</b> e in sospeso.',
             'Tocca <b>Salva</b> per renderle valide per tutti (gli interessati ricevono l’avviso), <b>Esci</b> per uscire.'],
         anim:[CAL({ wheel:true, st:1, say:'La ruota strumenti, in basso a destra', hold:2400 }), CAL({ wheel:true, hit:'c0-3', st:2, say:'Scegli lo strumento e tocca la casella' }), CAL({ wheel:true, st:3, pend:true, say:'Poi Salva', hold:2000 })] });

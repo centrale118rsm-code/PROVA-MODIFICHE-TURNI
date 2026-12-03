@@ -1054,27 +1054,43 @@
         // La mia pagina semplificata (28/11/2026, richiesta di Mat): solo le assenze fatte e
         // quelle che restano, e le note come una chat. Niente pallino con le iniziali.
         const all = buildDaysIndex(), today = new Date(); today.setHours(0, 0, 0, 0);
-        const ab = absCountFor(d, all);
+        const ab = absCountFor(d, all), Q = absQuota(ab);
+        // 02/12/2026 (revisione, come infermieri): "fatti" sono solo quelli fino a oggi, il resto è "in programma";
+        // le ferie 2026 messe a inizio 2027 si chiamano "da fare a inizio 2027" (non "residue").
         const rows = [
-            // ferie gialle; in arancione la parte messa nell'anno dopo come ferie residue (conta sempre sulle ferie)
-            { l: 'Ferie', u: ab.allow.co, m: ab.max.co, c: '#ca8a04', bar: '#facc15', res: ab.nextF || 0 },
-            { l: 'Permessi straordinari', u: ab.allow.sp, m: ab.max.sp, c: '#16a34a' },
-            { l: 'Permessi notte', u: ab.allow.pn, m: ab.max.pn, c: '#166534' },
-            { l: 'Permesso legge', u: (ab.hours && ab.hours.pl) || 0, m: 14, c: '#92400e', bar: '#b45309', h: true }
+            { l: 'Ferie', q: Q.co, c: '#ca8a04', bar: '#facc15', next: ab.nextF || 0 },
+            { l: 'Permessi straordinari', q: Q.sp, c: '#16a34a', note: (ab.counts.pn || 0) ? `di cui ${ab.counts.pn} per permessi notte` : '' },
+            { l: 'Permessi notte', q: Q.pn, c: '#166534' },
+            { l: 'Permesso legge', q: Q.pl, c: '#92400e', bar: '#b45309', h: true }
         ];
-        // barre orizzontali (29/11/2026, richiesta di Mat: niente cerchi). La parte piena è quanto hai fatto,
-        // il resto chiaro è quanto ti resta; nelle ferie la parte arancione sono le residue messe nell'anno dopo.
-        const absRow = r => { const left = r.m - r.u, res = Math.min(r.res || 0, r.u), pc = v => r.m ? Math.max(0, Math.min(100, v / r.m * 100)) : 0;
-            const col = r.bar || r.c, unit = r.h ? 'ore' : (Math.abs(left) === 1 ? 'giorno' : 'giorni');
-            return `<div class="me4-row"><div class="me4-top"><span>${r.l}</span><b style="color:${left < 0 ? '#dc2626' : r.c}">${left < 0 ? '+' + (-left) + ' oltre' : 'restano ' + left + ' ' + unit}</b></div>
-                <div class="me4-bar" style="background:color-mix(in srgb, ${col} 18%, transparent)"><i style="width:${pc(r.u - res)}%;background:${col}"></i>${res ? `<i style="width:${pc(res)}%;background:#f97316"></i>` : ''}</div>
-                <small>fatti ${r.u}${r.h ? ' ore' : ''} su ${r.m}${res ? ` · <em>${res} residue nel ${SHIFT_YEAR + 1}</em>` : ''}</small></div>`; };
+        const fmt = (v, h) => h ? permHFmt(v) : String(Math.round(v * 100) / 100);
+        const absRow = r => { const q = r.q, left = Math.round((q.max - q.used) * 100) / 100, plan = Math.max(0, Math.round((q.used - q.done) * 100) / 100);
+            const pc = v => q.max ? Math.max(0, Math.min(100, v / q.max * 100)) : 0, col = r.bar || r.c;
+            const unit = r.h ? '' : (Math.abs(left) === 1 ? ' giorno' : ' giorni');
+            const extra = [plan ? `in programma ${fmt(plan, r.h)}` : '', r.next ? `<em>${r.next} da fare a inizio ${SHIFT_YEAR + 1}</em>` : '', r.note || ''].filter(Boolean).join(' · ');
+            return `<div class="me4-row"><div class="me4-top"><span>${r.l}</span><b style="color:${left < 0 ? '#dc2626' : r.c}">${left < 0 ? 'oltre di ' + fmt(-left, r.h) + unit : 'restano ' + fmt(left, r.h) + unit}</b></div>
+                <div class="me4-bar" style="background:color-mix(in srgb, ${col} 18%, transparent)"><i style="width:${pc(q.done)}%;background:${col}"></i>${plan ? `<i class="plan" style="width:${pc(plan)}%;background:repeating-linear-gradient(135deg, ${col} 0 4px, color-mix(in srgb, ${col} 45%, transparent) 4px 8px)"></i>` : ''}</div>
+                <small>fatti ${fmt(q.done, r.h)} su ${q.max}${r.h ? 'h' : ''}${extra ? ' · ' + extra : ''}</small></div>`; };
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
+        // ore (come in infermieri): ore del mese, fatte finora e saldo da gennaio, con il tasto "Le mie ore"
+        const mi = today.getFullYear() === SHIFT_YEAR ? today.getMonth() : (today.getFullYear() > SHIFT_YEAR ? 11 : 0), mdays = all.filter(dd => dd.monthIdx === mi);
+        const worked = mdays.reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
+        const target = contractMinutesFor(getContractHours(d.idx), mdays.map(dd => dd.date), d.idx);
+        const workedSoFar = mdays.filter(dd => dd.date <= today).reduce((a, dd) => a + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
+        const bal = computeDriverBalance(d.idx), balCls = bal <= -AI_THRESHOLD_LOW ? 'neg' : bal >= AI_THRESHOLD_HIGH ? 'pos' : '';
         body.innerHTML = `
             <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
+            <div class="me-card me2-card"><h4><span class="material-icons-round">schedule</span>Le mie ore</h4>
+                <div class="me-kv me-bal"><span>Saldo da gennaio a oggi</span><b class="${balCls}">${fmtHM(bal, true) || '0:00'}</b></div>
+                <div class="me-hours"><span>${MONTH_NAMES_IT[mi].charAt(0).toUpperCase() + MONTH_NAMES_IT[mi].slice(1)}</span><b>${fmtHM(worked)} <small>/ ${fmtHM(target)}</small></b></div>
+                <div class="me-bar"><i style="width:${Math.min(100, target ? worked / target * 100 : 0).toFixed(0)}%"></i></div>
+                <div class="me-kv"><span>Fatte finora nel mese</span><b>${fmtHM(workedSoFar)}</b></div>
+                <button class="me-more" onclick="closeMyPage();setTimeout(() => { openHoursModal(); setTimeout(() => openHoursDetail(${d.idx}, ${mi}), 350); }, 250)"><span class="material-icons-round">query_stats</span>Dettaglio delle mie ore</button>
+            </div>
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
                 <div class="me4-list">${rows.map(absRow).join('')}</div>
                 ${extra.length ? `<div class="me2-extra">${extra.map(x => `<span>${x[0]} <b>${x[1]}</b> ${x[1] === 1 ? 'giorno' : 'giorni'}</span>`).join('')}</div>` : ''}
+                <button class="me-more" onclick="closeMyPage();setTimeout(() => { openAbsModal(); setTimeout(() => absOpenDetail(${d.idx}), 350); }, 250)"><span class="material-icons-round">event_busy</span>Dettaglio delle mie assenze</button>
             </div>
             <div id="me-tabs-wrap">${meTabsHtml(d)}</div>`;
         meChatScrollEnd();
@@ -1083,8 +1099,9 @@
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
     // Reperibilità e Ore. Le note e le loro risposte sono i messaggi della chat.
     let meTab = 'chat', meConv = null;
-    const ME_TABS = [['chat', 'forum', 'Messaggi'], ['rep', 'phone_in_talk', 'Reperibilità'], ['note', 'sticky_note_2', 'Note']];   // 29/11/2026: tolta la scheda Turni (Mat)
-    function meSetTab(t) { vibrate(); meTab = t; meConv = null; meRefreshTabs(); }
+    // 02/12/2026 (Mat): Note e Messaggi in una scheda sola: in alto le conversazioni, sotto le note per giorno
+    const ME_TABS = [['chat', 'forum', 'Note e messaggi'], ['rep', 'phone_in_talk', 'Reperibilità']];   // 29/11/2026: tolta la scheda Turni (Mat)
+    function meSetTab(t) { vibrate(); meTab = t === 'note' ? 'chat' : t; meConv = null; meRefreshTabs(); }
     function meOpenConv(k) { vibrate(); meConv = k; meRefreshTabs(); meChatScrollEnd(); }
     function meRefreshTabs() { const w = document.getElementById('me-tabs-wrap'), d = myCalDriver && myCalDriver(); if(w) w.innerHTML = meTabsHtml(d || meDriverNow()); }
     function meDriverNow() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
@@ -1094,7 +1111,8 @@
         const unread = meConvs().reduce((a, c) => a + c.unread, 0);
         const bar = `<div class="me3-tabs">${ME_TABS.map(([k, ic, l]) => `<button class="${meTab === k ? 'on' : ''}" onclick="meSetTab('${k}')"><span class="material-icons-round">${ic}</span>${l}${k === 'chat' && unread ? `<i>${unread}</i>` : ''}</button>`).join('')}</div>`;
         let body = '';
-        if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meConvListHtml();
+        if(meTab === 'note') meTab = 'chat';
+        if(meTab === 'chat') body = meConv ? meConvHtml(meConv) : meNotesMsgsHtml();
         else if(meTab === 'turni') body = meTurniHtml(d);
         else if(meTab === 'rep') body = meRepHtml(d);
         else body = meNoteHtml();
@@ -1176,9 +1194,17 @@
         return `<div class="me3-kpi"><b>${repHours(repMin)} h</b><small>di reperibilità a ${MONTH_NAMES_IT[mi]}</small></div>
             ${fut.length ? fut.map(k => { const dt = repDateObj(k); return `<div class="me3-li"><span class="dd"><b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small></span><span>${esc(dt.toLocaleDateString('it-IT', { weekday: 'long' }))}</span><em>${until(dt)}</em></div>`; }).join('') : '<div class="me3-empty">Nessuna reperibilità in calendario.</div>'}`;
     }
-    // scheda Note: tutte le note per giorno (prossime prima), toccando si va al giorno
-    function meNoteHtml() {
-        const t = ymd(new Date()), list = noteList().filter(n => !n.date || n.date >= repDateAdd(t, -7));
+    // scheda unica "Note e messaggi": conversazioni (come WhatsApp) e sotto le note dei giorni
+    function meNotesMsgsHtml() {
+        const t = ymd(new Date()), conv = meConvs(), days = noteList().filter(n => n.date && n.date >= repDateAdd(t, -7));
+        if(!conv.length && !days.length) return `<div class="me3-empty"><span class="material-icons-round">forum</span>Nessuna nota e nessun messaggio.<small>Per scriverne uno tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>`;
+        return (conv.length ? `<div class="me3-sec"><span class="material-icons-round">forum</span>Conversazioni</div>` + meConvListHtml().replace(/<p class="me3-hint">[\s\S]*?<\/p>/, '') : '')
+            + (days.length ? `<div class="me3-sec"><span class="material-icons-round">event_note</span>Note sui giorni<small>tocca per andare al giorno</small></div>` + meNoteHtml(true) : '')
+            + `<p class="me3-hint">Per una nuova nota o un nuovo messaggio tocca un giorno nel calendario e poi “Scrivi una nota”.</p>`;
+    }
+    // note per giorno (prossime prima), toccando si va al giorno
+    function meNoteHtml(onlyDated) {
+        const t = ymd(new Date()), list = noteList().filter(n => (!n.date && !onlyDated) || (n.date && n.date >= repDateAdd(t, -7)));
         if(!list.length) return '<div class="me3-empty"><span class="material-icons-round">sticky_note_2</span>Nessuna nota.<small>Per scriverne una tocca un giorno nel calendario e poi “Scrivi una nota”.</small></div>';
         return list.map(n => { const dt = n.date ? repDateObj(n.date) : null, mine = noteMine(n);
             return `<div class="me3-li me3-nt ${n.date && n.date < t ? 'past' : ''}" onclick="noteGo('${n.id}')"><span class="dd">${dt ? `<b>${dt.getDate()}</b><small>${esc(dt.toLocaleDateString('it-IT', { month: 'short' }))}</small>` : '<b>—</b>'}</span>

@@ -109,19 +109,25 @@
         dayChecksCache = { rows, days };
         return dayChecksCache;
     }
+    // dal riquadro dei controlli al giorno, già in modifica
+    function ccChecksGo(row) { enterCoordEdit(); setTimeout(() => { try { calGoRow(row); } catch(e) {} }, 450); }
     function renderChecksPanel() {
         const { rows, days } = dayChecks();
         const today = new Date(); today.setHours(0, 0, 0, 0); const end = new Date(today); end.setDate(end.getDate() + 30);
-        const items = [];
+        // 02/12/2026: un riquadro per giorno (prima ogni avviso era una riga: 15 righe quasi uguali)
+        const daysOut = []; let total = 0;
         days.filter(dd => dd.date >= today && dd.date <= end).forEach(dd => {
             const x = rows[dd.rowIdx]; if(!x) return;
-            const lbl = dd.date.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'short' });
-            x.day.forEach(m => items.push({ lbl, m, err: /nessun|assente/.test(m) || true }));
-            Object.entries(x.cells).forEach(([idx, c]) => { const d = getDriverByIdx(+idx); c.msgs.forEach(m => items.push({ lbl, m: (d ? d.name + ': ' : '') + m, err: c.err })); });
+            const msgs = x.day.map(m => ({ m, err: true }));
+            Object.entries(x.cells).forEach(([idx, c]) => { const d = getDriverByIdx(+idx); c.msgs.forEach(m => msgs.push({ m: (d ? d.name + ': ' : '') + m, err: c.err })); });
+            if(!msgs.length) return;
+            total += msgs.length;
+            daysOut.push({ lbl: dd.date.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'short' }), msgs, err: msgs.some(z => z.err), row: dd.rowIdx });
         });
-        const list = items.length ? `<ul class="cc-list">${items.slice(0, 40).map(it => `<li><span class="msym" style="color:var(${it.err ? '--cc-neg' : '--cc-warn'})">warning</span><span class="cc-grow">${esc(it.lbl)}<small>${esc(it.m)}</small></span></li>`).join('')}${items.length > 40 ? `<li><span class="cc-grow"><small>\u2026 e altri ${items.length - 40}</small></span></li>` : ''}</ul>`
+        const items = { length: total };
+        const list = daysOut.length ? `<ul class="cc-list cc-chk-days">${daysOut.slice(0, 20).map(g => `<li onclick="ccChecksGo(${g.row})" title="Vai al giorno nel calendario"><span class="msym" style="color:var(${g.err ? '--cc-neg' : '--cc-warn'})">warning</span><span class="cc-grow"><b>${esc(g.lbl)}</b>${g.msgs.length > 1 ? ` <em class="cc-chk-n">${g.msgs.length}</em>` : ''}${g.msgs.map(z => `<small>${esc(z.m)}</small>`).join('')}</span><span class="msym cc-chk-go">chevron_right</span></li>`).join('')}${daysOut.length > 20 ? `<li><span class="cc-grow"><small>\u2026 e altri ${daysOut.length - 20} giorni</small></span></li>` : ''}</ul>`
             : `<div class="cc-empty"><span class="msym">verified</span>Nessun problema di copertura o di regole nei prossimi 30 giorni.</div>`;
-        return `<div class="cc-panel"><div class="cc-panel-head"><h3>Controlli dei prossimi 30 giorni</h3><span class="cc-hint">${items.length} ${items.length === 1 ? 'avviso' : 'avvisi'}</span><button class="cc-link" onclick="enterCoordEdit()">Vedi nel calendario</button></div>${list}</div>`;
+        return `<div class="cc-panel"><div class="cc-panel-head"><h3>Controlli dei prossimi 30 giorni</h3><span class="cc-hint">${items.length} ${items.length === 1 ? 'avviso' : 'avvisi'} in ${daysOut.length} ${daysOut.length === 1 ? 'giorno' : 'giorni'}</span><button class="cc-link" onclick="enterCoordEdit()">Vedi nel calendario</button></div>${list}</div>`;
     }
 
     // ═══ CASELLE PERSONALIZZATE ══════════════════════════════════════════
