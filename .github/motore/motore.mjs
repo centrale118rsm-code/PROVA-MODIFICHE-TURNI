@@ -101,8 +101,11 @@ function buildMessages(X, old) {
     const seen = new Set(old.reqIds);
     for (const r of X.requests.filter(r => !seen.has(r.id)).reverse()) {
       const when = r.dateFrom ? ' dal ' + dayLabel(r.dateFrom) + (r.dateTo && r.dateTo !== r.dateFrom ? ' al ' + dayLabel(r.dateTo) : '') : '';
+      // ferie/permessi automatici: la conferma arriva dopo l'inserimento (messaggi "automatiche" qui sotto)
+      if (r.autoCell) continue;
       // cessione di reperibilità: è già nel calendario, al coordinatore arriva solo come informazione
-      if (r.kind === 'copertura_reperibilita' && r.auto !== false) out.push({ owner: '*coord*', title: 'Cessione di reperibilità (già inserita)', body: `${r.name || '—'} cede a ${r.swapWith || '—'}${r.dateFrom ? ' il ' + dayLabel(r.dateFrom) : ''}${r.timeSlot ? ' (' + r.timeSlot + ')' : ''}. Inserita in automatico: non serve fare nulla.`, tag: 'req-' + r.id });
+      if (r.kind === 'copertura_reperibilita' && r.auto) out.push({ owner: '*coord*', title: 'Cessione di reperibilità (già inserita)', body: `${r.name || '—'} cede a ${r.swapWith || '—'}${r.dateFrom ? ' il ' + dayLabel(r.dateFrom) : ''}${r.timeSlot ? ' (' + r.timeSlot + ')' : ''}. Inserita in automatico: non serve fare nulla.`, tag: 'req-' + r.id });
+      else if (r.auto) out.push({ owner: '*coord*', title: `${r.type} passato in automatico`, body: `${r.name || '—'}${r.swapWith ? ' con ' + r.swapWith : ''}${when}. Già nei turni: se non va bene lo annulli nell'app (Area coordinatore › Automatiche).`, tag: 'req-' + r.id });
       else out.push({ owner: '*coord*', title: 'Nuova richiesta dal portale', body: `${r.name || '—'}: ${r.type}${r.swapWith ? ' con ' + r.swapWith : ''}${when}`, tag: 'req-' + r.id });
     }
   }
@@ -110,7 +113,7 @@ function buildMessages(X, old) {
   // "*all*" = tutti, "*coord*" = i coordinatori, exclude = chi l'ha scritto; quelli dello
   // stesso gruppo per la stessa persona arrivano insieme. Solo degli ultimi 3 giorni; al primo
   // giro con questa funzione si segnano come già mandati senza inviarli (niente arretrati).
-  const extra = [].concat(X.moMsgs || [], X.noteMsgs || []);
+  const extra = [].concat(X.moMsgs || [], X.noteMsgs || [], X.autoMsgs || []);
   const recent = Date.now() - 3 * 86400000, groups = new Map();
   for (const m of extra) {
     if (!m || !m.key || sent[m.key] || (m.at && Date.parse(m.at) < recent)) continue;

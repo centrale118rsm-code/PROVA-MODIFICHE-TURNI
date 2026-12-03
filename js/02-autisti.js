@@ -71,23 +71,25 @@
             snap.forEach(doc => {
                 const x = doc.data(); if(!x || !x.date || x.slotIndex === undefined || x.slotIndex === null) return;
                 const p = String(x.date).split('-'); if(p.length !== 3) return;
-                m[ymd(new Date(+p[0], +p[1] - 1, +p[2])) + '_' + (+x.slotIndex)] = { newDriver: x.newDriver || '', originalDriver: x.originalDriver || '', requestId: x.requestId || '', id: doc.id, prod: true };
+                m[ymd(new Date(+p[0], +p[1] - 1, +p[2])) + '_' + (+x.slotIndex)] = { newDriver: x.newDriver || '', originalDriver: x.originalDriver || '', requestId: x.requestId || '', updatedAt: x.updatedAt || '', id: doc.id, prod: true };
             });
             asProdCessioni = m; repInvalidate(); if(typeof repAfterRemoteChange === 'function') repAfterRemoteChange();
         }, e => console.warn('Cessioni reperibilità non leggibili:', e));
         // cambi turno approvati (si applicano solo se attivi nella Bibbia, come nell'app in uso)
         db.collection('turno_overrides').onSnapshot(snap => {
             const m = {};
-            snap.forEach(doc => { const x = doc.data(); if(!x || !x.date || !x.driverA || !x.driverB) return; (m[x.date] = m[x.date] || []).push({ a: asNorm(x.driverA), b: asNorm(x.driverB) }); });
+            snap.forEach(doc => { const x = doc.data(); if(!x || !x.date || !x.driverA || !x.driverB) return; (m[x.date] = m[x.date] || []).push({ a: asNorm(x.driverA), b: asNorm(x.driverB), rid: x.requestId || '', kind: x.kind || 'cambio_turno', ts: x.updatedAt || '' }); });
             asSwaps = m; refreshAfterRemoteOverrides();
         }, e => console.warn('Cambi turno non leggibili:', e));
     }
     function asApplySwaps() {
-        if(!asBibbia.autoApplyCambioTurno || !Object.keys(asSwaps).length || !finalData.length) return;
+        if(!Object.keys(asSwaps).length || !finalData.length) return;
+        const ok = s => typeof auPasses === 'function' ? auPasses(s.rid, s.kind, s.ts) : !!asBibbia.autoApplyCambioTurno;   // spunte di Area coordinatore › Automatiche
         const header = finalData[0];
         for(let r = 1; r < finalData.length; r++) {
             const iso = repRowDate(r), sw = iso && asSwaps[iso]; if(!sw) continue;
             sw.forEach(s => {
+                if(!ok(s)) return;
                 const ia = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.a), ib = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.b);
                 if(ia < 3 || ib < 3) return;
                 const row = finalData[r], t = row[ia];
@@ -1300,16 +1302,24 @@
     function notifyCoordinatorOfNewRequest(r, reqId, quiet) {
         if(!isCoordinator) return;
         if(reqId && notifHistory.some(n => n.reqId === reqId && n.owner === prefOwner())) return;   // già notificata su questo telefono
+        if(typeof auSkipArrival === 'function' && auSkipArrival(r)) return;   // ferie/permesso automatico: arriva la conferma quando entra nei turni
         const { label, periodo, swap } = reqParts(r), info = reqIsAutoCessione(r);
         const msg = `<b>${esc(r.name || '—')}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}${info ? ' · inserita in automatico' : ''}</span>`;
         // la cessione di reperibilità è già nel calendario: solo un avviso informativo (tra turni e reperibilità)
-        const extra = info ? { kind: 'rep', title: 'Cessione di reperibilit\u00e0', detail: `${r.name || '—'}${swap} · ${periodo} · gi\u00e0 inserita in automatico` } : {};
+        const extra = info ? { kind: r.type === 'copertura_reperibilita' ? 'rep' : 'turni', title: r.type === 'copertura_reperibilita' ? 'Cessione di reperibilit\u00e0' : label + ' passato in automatico', detail: `${r.name || '—'}${swap} · ${periodo} · gi\u00e0 inserita in automatico` } : {};
         notifHistory.unshift(Object.assign({ id: Date.now()+Math.random(), ts: Date.now(), text: msg, read:false, archived:false, date:new Date().toLocaleString(), type:'richiesta', reqId: reqId || null, owner: prefOwner() }, extra));
         saveNotifications(); updateBadge();
         if(!quiet) showRichiestaAlert(r.name, label, swap, periodo, reqId, info);
     }
     // Cessione di reperibilità dal portale: entra da sola nel calendario (nessuna approvazione).
-    function reqIsAutoCessione(r) { return !!r && r.type === 'copertura_reperibilita' && !r.obscured && r.autoApplied !== false && !(r.needsAccept === true && !r.accepted); }   // dal 03/12 la cessione dai portali aspetta l'ok del collega
+    // Dal 03/12 vale anche per cambi turno e cambi riposo: quello che è spuntato in Area coordinatore › Automatiche.
+    function reqIsAutoCessione(r) {
+        if(!r || r.obscured) return false;
+        const pass = t => typeof auPasses === 'function' ? auPasses(r.id, t, r.timestamp) : t === 'copertura_reperibilita';
+        if(r.type === 'copertura_reperibilita') return r.autoApplied !== false && !(r.needsAccept === true && !r.accepted) && pass(r.type);   // la cessione dai portali aspetta l'ok del collega
+        if(r.type === 'cambio_turno' || r.type === 'cambio_riposo') return pass(r.type);
+        return false;
+    }
     // Ultima richiesta già vista dal coordinatore su questo telefono (data di invio della richiesta).
     function reqSeenKey() { return 'req_seen_ts_' + normalizeNameForMatch(coordinatorName || ''); }
     function reqMarkSeen(ts) {
