@@ -248,7 +248,7 @@ function chatNew() { chatPick = {}; chatView = 'new'; chatRender(); }
 function chatAddPeople() { chatPick = {}; chatMenu = false; chatView = 'add'; chatRender(); }
 function chatPeople() {
     const seen = new Set(), out = [];
-    (drivers || []).forEach(d => { const k = String(d.originalName || d.name || '').toUpperCase(); if(!k || d.hidden || seen.has(k) || k === 'OSPITE' || k === 'TEST' || (typeof TEST_OP !== 'undefined' && k === String(TEST_OP).toUpperCase())) return; seen.add(k); out.push({ k, n: d.name || k }); });
+    (drivers || []).forEach(d => { const k = String(d.originalName || d.name || '').toUpperCase(); if(!k || d.hidden || seen.has(k) || k === 'OSPITE' || k === 'TEST' || k === 'TESTER' || (typeof TEST_OP !== 'undefined' && k === String(TEST_OP).toUpperCase())) return; seen.add(k); out.push({ k, n: d.name || k }); });
     out.sort((a, b) => a.n.localeCompare(b.n, 'it'));
     out.unshift({ k: 'COORD', n: 'Coordinatore' });
     return out;
