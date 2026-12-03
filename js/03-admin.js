@@ -555,11 +555,12 @@
 
     // ── richieste del portale ──
     let admReqFilter = 'gestire';
-    const admReqPending = () => (admData ? admData.requests : []).filter(r => !r.obscured && !r.insertedInShifts && !reqIsAutoCessione(r));
+    const admAutoDone = r => reqIsAutoCessione(r) || (typeof auIsDone === 'function' && auIsDone(r.id));
+    const admReqPending = () => (admData ? admData.requests : []).filter(r => !r.obscured && !r.insertedInShifts && !admAutoDone(r));
     function admReqState(r) {
         if(r.obscured) return ['nascosta / rifiutata', 'muted'];
         if(r.insertedInShifts) return ['inserita nei turni', 'ok'];
-        if(reqIsAutoCessione(r)) return ['cessione automatica', 'info'];
+        if(admAutoDone(r)) return ['passata in automatico', 'info'];
         return ['da gestire', 'warn'];
     }
     function admReqWhen(r) {
@@ -579,7 +580,7 @@
                 ${admKpi('pending_actions', pend.length, 'Da gestire', pend.length ? 'la più vecchia ' + admAgo(Math.min(...pend.map(r => admMs(r.timestamp)))) : 'nessuna', pend.length ? 'warn' : 'ok')}
                 ${admKpi('inbox', all.length, 'Ricevute', 'ultime ' + all.length, 'info')}
                 ${admKpi('event_available', all.filter(r => r.insertedInShifts).length, 'Inserite nei turni', '', 'ok')}
-                ${admKpi('swap_horiz', all.filter(r => reqIsAutoCessione(r)).length, 'Cessioni automatiche', 'reperibilità', 'info')}
+                ${admKpi('bolt', all.filter(r => admAutoDone(r)).length, 'Passate in automatico', 'Area coordinatore › Automatiche', 'info')}
             </div>
             <div class="adm-toolbar"><div class="adm-seg">${[['gestire', 'Da gestire'], ['inserite', 'Inserite'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="${admReqFilter === k ? 'on' : ''}" onclick="admReqSet('${k}')">${l}</button>`).join('')}</div>
                 <button class="adm-btn sm" onclick="closeAdminPanel();setTimeout(()=>openCoordConsole('panoramica'),300)"><span class="material-icons-round">open_in_new</span>Gestisci nell’Area coordinatore</button></div>
@@ -651,7 +652,7 @@
         if(coordAsGuest.length) add('info', 'no_accounts', 'L’Area coordinatore viene usata come “Ospite”', `${coordAsGuest.length} sessioni negli ultimi 3 giorni: nel registro le modifiche risultano di “Ospite” e su quel dispositivo non arrivano gli avvisi delle richieste.`, "admGo('accessi')", 'Vedi accessi');
         const multi = admIdentityRows().filter(r => r.active.length > 1);
         if(multi.length) add('warn', 'how_to_reg', `${multi.length} ${multi.length === 1 ? 'nome è occupato' : 'nomi sono occupati'} da più dispositivi`, multi.slice(0, 5).map(r => `${r.nm} (${r.active.length})`).join(', ') + ': se qualcuno non riesce a scegliere il suo nome, liberalo.', "admGo('identita')", 'Gestisci');
-        const pend = admData.requests.filter(r => !r.obscured && !r.insertedInShifts && !reqIsAutoCessione(r)), old = pend.filter(r => admMs(r.timestamp) < Date.now() - 3 * 864e5);
+        const pend = admData.requests.filter(r => !r.obscured && !r.insertedInShifts && !admAutoDone(r)), old = pend.filter(r => admMs(r.timestamp) < Date.now() - 3 * 864e5);
         if(old.length) add('warn', 'pending_actions', `${old.length} ${old.length === 1 ? 'richiesta aspetta' : 'richieste aspettano'} da più di 3 giorni`, old.slice(0, 4).map(r => `${r.name || '—'} (${(RICHIESTE_TYPE_LABELS[r.type] || r.type || '').toLowerCase()})`).join(', '), 'window.openRichiestePanel && (closeAdminPanel(), window.openRichiestePanel())', 'Apri richieste');
         try {
             const today = ymd(new Date()), lim = repDateAdd(today, 30), R = repData(), C = dayChecks(); let cov = 0, norep = 0;
@@ -679,7 +680,7 @@
         const people = new Set(todayS.map(s => s.identity).filter(x => x && x !== 'Ospite'));
         const errs = admProblems(1), errN = errs.reduce((a, g) => a + g.n, 0);
         const M = admMotore(), subs = Object.values(admData.subs);
-        const pend = admData.requests.filter(r => !r.obscured && !r.insertedInShifts && !reqIsAutoCessione(r));
+        const pend = admData.requests.filter(r => !r.obscured && !r.insertedInShifts && !admAutoDone(r));
         let chk = 0; try { chk = chkOpenCount(); } catch(e) {}
         const issues = admIssues(), worst = issues.length ? issues[0].sev : 'ok';
         const head = { ok: ['verified', 'Tutto funziona', 'Nessun problema da segnalare.'], info: ['verified', 'Tutto funziona', 'Ci sono solo informazioni da leggere.'], warn: ['error_outline', 'Qualcosa da guardare', (n => n === 1 ? 'Un punto richiede attenzione.' : n + ' punti richiedono attenzione.')(issues.filter(i => i.sev !== 'info').length)], err: ['report', 'Ci sono problemi', (n => n === 1 ? 'Un problema da risolvere.' : n + ' problemi da risolvere.')(issues.filter(i => i.sev === 'err').length)] }[worst];

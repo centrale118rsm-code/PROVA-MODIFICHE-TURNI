@@ -72,7 +72,8 @@
         const tit = Object.assign({}, repExcelMap(), repTurniSaved, repTurniEdits);
         Object.keys(tit).forEach(k => { if(!tit[k]) delete tit[k]; });
         const ces = {};
-        if(TEAM_AS && asBibbia.autoSyncReperibilita !== false) Object.keys(asProdCessioni).forEach(k => { ces[k] = asProdCessioni[k]; });   // cessioni dell'app in uso
+        if(TEAM_AS) Object.keys(asProdCessioni).forEach(k => { const c = asProdCessioni[k], rid = typeof auPortalId === 'function' && auPortalId(c.requestId) ? c.requestId : '';   // cessioni dal portale: se spuntate in Automatiche
+            if(rid && typeof auPasses === 'function' ? auPasses(rid, 'copertura_reperibilita', c.updatedAt) : asBibbia.autoSyncReperibilita !== false) ces[k] = c; });
         Object.keys(repCessioniSaved).forEach(k => { ces[k] = repCessioniSaved[k]; });
         Object.keys(repCessioniEdits).forEach(k => { if(repCessioniEdits[k]) ces[k] = repCessioniEdits[k]; else delete ces[k]; });
         const days = {};
