@@ -1025,6 +1025,7 @@
             if(d.test) return;
             const a = absCountFor(d, all);
             operatori[d.originalName] = { name: d.name, co:{ used:a.allow.co, max:a.max.co }, str:{ used:a.allow.sp, max:a.max.sp }, pn:{ used:a.allow.pn, max:a.max.pn } };
+            if(typeof PERM_HOURLY !== 'undefined' && PERM_HOURLY.pl && a.hours) operatori[d.originalName].pl = { used: Math.round((a.hours.pl || 0) * 100) / 100, max: PERM_HOURLY.pl.max };   // ore di permesso legge (03/12: saldi nel portale)
         });
         const json = stableJson({ year: SHIFT_YEAR, operatori });
         if(json === saldiLast) return;
