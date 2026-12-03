@@ -1337,7 +1337,7 @@
         updateCoordExitBtn();
         if(opNotesVer) notesAfterChange();   // le note degli operatori si vedono solo da coordinatore
     }
-    function isCoordLoggedIn() { try { return sessionStorage.getItem(COORD_SESSION_KEY) === coordToken('coord-ok-v2'); } catch(e) { return false; } }
+    function isCoordLoggedIn() { if(isTester()) return true; try { return sessionStorage.getItem(COORD_SESSION_KEY) === coordToken('coord-ok-v2'); } catch(e) { return false; } }
     function updateCoordExitBtn() { document.body.classList.toggle('coord-session', isCoordLoggedIn()); }
     document.addEventListener('DOMContentLoaded', updateCoordExitBtn);
     // Pulsante rosso nella barra: esce subito (chiedendo prima delle modifiche non salvate).
@@ -1387,6 +1387,7 @@
             for(let r=1; r<data.length; r++) data[r].push({ v:"", subV:"", supV:"" });
         });
         // colonna dell'operatore di prova TEST (sempre in fondo, non sta nelle impostazioni condivise)
+        const oldT = header.indexOf('TEST'); if(oldT >= 3 && !header.includes(TEST_OP)) header[oldT] = TEST_OP;   // vecchio nome
         if(!header.includes(TEST_OP)) { header.push(TEST_OP); for(let r=1; r<data.length; r++) data[r].push({ v:"", subV:"", supV:"" }); }
         return data;
     }

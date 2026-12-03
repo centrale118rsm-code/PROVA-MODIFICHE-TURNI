@@ -283,7 +283,12 @@
     // COORDINATORE: account del coordinatore (invece di "Ospite"). TEST: operatore finto per le prove,
     // con una colonna sua che vede solo chi entra come TEST, fuori da ogni conteggio.
     // Tutti e due si scelgono con la password del coordinatore (chiesta una volta sola su ogni telefono).
-    const COORD_ID = 'COORDINATORE', TEST_OP = 'TEST';
+    const COORD_ID = 'COORDINATORE', TEST_OP = 'TESTER';   // 03/12/2026 (Mat): l'account TEST diventa TESTER, con tutti i permessi
+    // telefoni che erano entrati come TEST: passano a TESTER
+    try { ['infermieri_identity_name'].forEach(k => { if(localStorage.getItem(k) === 'TEST') localStorage.setItem(k, TEST_OP); });
+        if(localStorage.getItem('id_pw_ok_TEST') === '1') localStorage.setItem('id_pw_ok_' + TEST_OP, '1');
+        ['acct118_prova', 'acct118'].forEach(k => { const a = JSON.parse(localStorage.getItem(k) || 'null'); if(a && a.name === 'TEST') { a.name = TEST_OP; localStorage.setItem(k, JSON.stringify(a)); } }); } catch(e) {}
+    function isTester() { return typeof userIdentity !== 'undefined' && userIdentity === TEST_OP; }
     const PW_IDENTITIES = [COORD_ID, TEST_OP];
     const ID_PW_H = ['4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a'];   // password del coordinatore (03/12/2026: una sola, la stessa ovunque)
     function identityPwOk(pw) { return pwMatch(String(pw || '').trim().toLowerCase(), ID_PW_H); }
@@ -1110,7 +1115,7 @@
     async function selectIdentity(name) {
         vibrate();
         if(name !== userIdentity && PW_IDENTITIES.includes(name) && !identityPwRemembered(name)) {
-            const ok = await pwAsk({ icon: name === COORD_ID ? 'supervisor_account' : 'science', title: name, text: name === COORD_ID ? 'Account del coordinatore: inserisci la password.' : 'Operatore di prova, fuori da ogni conteggio: inserisci la password.', check: identityPwOk, cancel: true });
+            const ok = await pwAsk({ icon: name === COORD_ID ? 'supervisor_account' : 'science', title: name, text: name === COORD_ID ? 'Account del coordinatore: inserisci la password.' : 'Account tester: tutti i permessi (coordinatore compreso), fuori da ogni conteggio. Inserisci la password.', check: identityPwOk, cancel: true });
             if(!ok) return;
             try { localStorage.setItem('id_pw_ok_' + name, '1'); } catch(e) {}
         }
@@ -1246,7 +1251,8 @@
     }
     let richiesteListenerStarted = false;
     function checkIfIAmCoordinator() {
-        isCoordinator = userIdentity === COORD_ID || !!(userIdentity && coordinatorName && normalizeNameForMatch(userIdentity) === normalizeNameForMatch(coordinatorName))
+        if(userIdentity === 'TEST') userIdentity = TEST_OP;
+        isCoordinator = userIdentity === COORD_ID || userIdentity === TEST_OP || !!(userIdentity && coordinatorName && normalizeNameForMatch(userIdentity) === normalizeNameForMatch(coordinatorName))
             || AS_OPERATORI.includes(String(userIdentity || '').toUpperCase());   // autisti: Barbieri e Centrale ricevono le richieste
         if(isCoordinator && !richiesteListenerStarted && fbReady) { richiesteListenerStarted = true; listenIncomingRequests(); }
         if(opNotesVer) { notesAfterChange(); noteNotify(); }

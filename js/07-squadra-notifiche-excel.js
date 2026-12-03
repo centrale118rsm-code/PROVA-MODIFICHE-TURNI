@@ -197,7 +197,7 @@
         if(st.dataSource !== 'firebase') return { excel: true, overrides: st.manualOverrides || {} };
         const year = SHIFT_YEAR, removed = oc.removed || {};
         const names = (Array.isArray(oc.baseNames) ? oc.baseNames : []).concat((Array.isArray(oc.added) ? oc.added : []).map(o => o && o.name))
-            .filter(n => n && !removed[n] && !['TEST', 'COORDINATORE'].includes(String(n).trim().toUpperCase()));
+            .filter(n => n && !removed[n] && !['TEST', 'TESTER', 'COORDINATORE'].includes(String(n).trim().toUpperCase()));
         const uniq = [...new Set(names)];
         const grid = buildBlankYearData(year, uniq, NEXT_YEAR_MONTHS);
         const docs = await Promise.all(Array.from({ length: 12 }, (_, m) => infFbDoc(db, monthDocName(year, m)).catch(() => null)));
