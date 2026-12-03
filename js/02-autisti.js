@@ -524,7 +524,17 @@
             : (own ? `<button onclick="acctFamStart(true)"><span class="material-icons-round">family_restroom</span>Sono un familiare</button><button onclick="acctSwitchTeam('${ACCT_OTHER}')"><span class="material-icons-round">${ACCT_O.ico}</span>Sei un ${ACCT_O.one}? Entra con il tuo account</button>`
                    : `<button onclick="acctSwitchTeam('${ACCT_TEAM}')"><span class="material-icons-round">arrow_back</span>Torna agli ${ACCT_T.many}</button>`);
         const names = acctTeamNames(t);
-        if(!names.length) { box.innerHTML = `<div class="acct-wait">${own || !acctLoaded ? 'Carico i nomi…' : 'Elenco non ancora disponibile: riprova più tardi.'}</div>`; return; }
+        if(!names.length) {
+            // Primo accesso senza rete o rete lenta (03/12/2026): non restare fermi su "Carico i nomi…" senza spiegazioni
+            const off = navigator.onLine === false, slow = window.__acctWaitSlow;
+            if(!off && !slow && !window.__acctWaitT) window.__acctWaitT = setTimeout(() => { window.__acctWaitSlow = true; acctRenderList(); }, 15000);
+            if(!window.__acctOnl) { window.__acctOnl = true; window.addEventListener('online', () => { window.__acctWaitSlow = false; window.__acctWaitT = null; acctRenderList(); }); window.addEventListener('offline', () => acctRenderList()); }
+            const retry = `<button class="acct-retry" onclick="location.reload()" style="margin-top:12px;padding:10px 18px;border:none;border-radius:12px;background:#2563eb;color:#fff;font:800 14px 'Plus Jakarta Sans',sans-serif;cursor:pointer">Riprova</button>`;
+            box.innerHTML = off ? `<div class="acct-wait"><b>Sei senza connessione.</b><br>Per il primo accesso serve internet: accendi i dati o il Wi‑Fi e tocca Riprova.<br>${retry}</div>`
+                : slow && (own || !acctLoaded) ? `<div class="acct-wait"><b>Non riesco a caricare i nomi.</b><br>La connessione sembra lenta o assente: controllala e tocca Riprova.<br>${retry}</div>`
+                : `<div class="acct-wait">${own || !acctLoaded ? 'Carico i nomi…' : 'Elenco non ancora disponibile: riprova più tardi.'}</div>`;
+            return;
+        }
         const q = ((document.getElementById('acct-search') || {}).value || '').trim().toLowerCase();
         const hit = n => !q || (n + ' ' + acctFirst(t, n)).toLowerCase().includes(q);
         const btn = n => `<button class="acct-name" onclick="acctPick(this.dataset.n)" data-n="${esc(n)}">${acctMono(n)}<span class="acct-nm"><b>${esc(n)}</b>${acctFirst(t, n) ? `<span>${esc(acctFirst(t, n))}</span>` : ACCT_PW_NAMES.includes(n) ? '<span>Password coordinatore</span>' : ACCT_SHARED.includes(n) ? '<span>Infermieri e autisti</span>' : ''}</span><span class="material-icons-round acct-go">chevron_right</span></button>`;
@@ -535,6 +545,8 @@
     }
     function acctSwitchTeam(t) { vibrate(); acctListTeam = t; acctFamMode = false; const q = document.getElementById('acct-search'); if(q) q.value = ''; acctRenderList(); document.getElementById('acct-gate').scrollTop = 0; }
     function acctFamStart(on) { vibrate(); acctFamMode = !!on; acctListTeam = ACCT_TEAM; const q = document.getElementById('acct-search'); if(q) q.value = ''; acctRenderList(); document.getElementById('acct-gate').scrollTop = 0; }
+    // schermata d'accesso: dopo 15 s senza nomi (o senza rete) compare il messaggio con Riprova, anche se i dati non arrivano mai
+    setTimeout(() => { try { if(acctNeed && document.getElementById('acct-step-list')) acctRenderList(); } catch(e) {} }, 2000);
     function acctEye() {
         const show = document.getElementById('acct-pw').type === 'password';
         ['acct-pw', 'acct-pw2'].forEach(id => document.getElementById(id).type = show ? 'text' : 'password');

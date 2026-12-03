@@ -141,7 +141,7 @@
             const wd = dt => dt.toLocaleDateString('it-IT', { weekday:'short' });
             const from = start.getMonth() === prev.getMonth() ? `${wd(start)} ${start.getDate()}` : start.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'long' });
             out.push([n === 1 ? f(start) : `${from} \u2013 ${f(prev)}`, n === 1 ? '1 giorno' : n + ' giorni']); };
-        dates.slice().sort((a, b) => a - b).forEach(dt => { if(prev && (dt - prev) === 86400000) prev = dt; else { flush(); start = dt; prev = dt; } });
+        dates.slice().sort((a, b) => a - b).forEach(dt => { if(prev && Math.round((dt - prev) / 86400000) === 1) prev = dt; else { flush(); start = dt; prev = dt; } });
         flush(); return out;
     }
     function absRing(used, max, col) {
@@ -312,7 +312,7 @@
 
         // proiezione prossime settimane, in base ai turni già pianificati a calendario
         // settimane intere (lunedì–domenica), a partire da quella di domani (02/12/2026)
-        const wk0 = getWeekRange(new Date(refDate.getTime() + 864e5)).start;
+        const wk0 = getWeekRange((t => (t.setDate(t.getDate() + 1), t))(new Date(refDate))).start;
         let futureDays = days.filter(dd => dd.date >= wk0);
         let weeksMap = {};
         futureDays.forEach(dd => { let wk = ymd(getWeekRange(dd.date).start); (weeksMap[wk]=weeksMap[wk]||[]).push(dd); });
