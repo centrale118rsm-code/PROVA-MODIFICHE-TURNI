@@ -45,11 +45,12 @@
     function auOn(type) {
         const x = auCfg && auCfg.tipi && auCfg.tipi[type];
         if(x && typeof x.on === 'boolean') return x.on;
-        if(type === 'copertura_reperibilita') return !(typeof asBibbia !== 'undefined' && asBibbia.autoSyncReperibilita === false);
-        if(type === 'cambio_turno' || type === 'cambio_riposo') return !!(typeof asBibbia !== 'undefined' && asBibbia.autoApplyCambioTurno);
-        return false;
+        // scelta di Mat (03/12/2026): di base passano da soli solo cessioni di reperibilità e cambi turno/riposo
+        return type === 'copertura_reperibilita' || type === 'cambio_turno' || type === 'cambio_riposo';
     }
-    function auSince(type) { const x = auCfg && auCfg.tipi && auCfg.tipi[type]; return (x && x.since) || ''; }
+    // cambi turno: di base valgono quelli arrivati da questa scelta in poi (quelli di prima li ha già messi il coordinatore)
+    const AU_DEFAULT_SINCE = { cambio_turno: '2026-12-03T20:40:00.000Z', cambio_riposo: '2026-12-03T20:40:00.000Z' };
+    function auSince(type) { const x = auCfg && auCfg.tipi && auCfg.tipi[type]; return (x && x.since) || (!(x && typeof x.on === 'boolean') && AU_DEFAULT_SINCE[type]) || ''; }
     const auTs = v => typeof v === 'string' ? v : v && typeof v.toDate === 'function' ? v.toDate().toISOString() : '';
     // la richiesta entra nei turni? (annullata dal coordinatore = no, inserita a mano = sì; con la spunta
     // accesa passano da sole quelle arrivate da quando è stata accesa)
@@ -139,7 +140,8 @@
         m.innerHTML = `<div class="au-card" onclick="event.stopPropagation()"><div class="au-head"><span class="material-icons-round">bolt</span><b id="au-m-title"></b></div><div class="au-body" id="au-m-body"></div><div class="au-foot" id="au-m-foot"></div></div>`;
         m.onclick = auCloseModal; document.body.appendChild(m); return m;
     }
-    function auCloseModal() { const m = document.getElementById('au-modal'); if(m) m.classList.remove('open'); }
+    function auCloseModal() { const m = document.getElementById('au-modal'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 200); }
+    try { BACK_BUTTON_CLOSERS['au-modal'] = auCloseModal; } catch(e) {}
     function auShowModal(list) {
         const m = auModalEl(), ok = list.filter(x => x.how === 'auto'), ko = list.filter(x => x.how === 'bloccata');
         document.getElementById('au-m-title').textContent = ok.length && !ko.length ? (ok.length === 1 ? 'Passata in automatico' : ok.length + ' richieste passate in automatico') : !ok.length ? (ko.length === 1 ? 'Richiesta da inserire a mano' : ko.length + ' richieste da inserire a mano') : 'Richieste automatiche';
