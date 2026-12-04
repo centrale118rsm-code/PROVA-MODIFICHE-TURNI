@@ -310,8 +310,9 @@
         drivers.filter(d => !d.hidden && !d.test).forEach(d => { const c = workCode(dd.rowIdx, d.idx), n = d.name.toUpperCase(); if(c === 'M' || c === 'm' || c === 'M+N') by.M.push(n); if(c === 'P' || c === 'p') by.P.push(n); if(c === 'N' || c === 'M+N') by.N.push(n); });
         const cap = n => n.toLowerCase().replace(/(^|[\s'])\S/g, c => c.toUpperCase());
         const rows = [['M', 'Mattina'], ['P', 'Pomeriggio'], ['N', 'Notte']].map(([k, l]) => `<div class="mo-row mo-${k}"><b>${l}</b><span>${by[k].length ? by[k].map(n => n === me ? `<em>${esc(cap(n))}</em>` : esc(cap(n))).join(', ') : '<i>nessuno</i>'}</span></div>`).join('');
+        const evs = (typeof noteEventsOn === 'function' ? noteEventsOn(ymd(dd.date)) : []).map(n => `<div class="dst-ev" style="--ev:${NOTE_EV_COLORS[n.hl]}"><span class="material-icons-round">celebration</span><span><b>${esc(n.text || '')}</b><small>${esc(noteName(n))}</small></span></div>`).join('');   // 04/12: eventi per tutti
         m.innerHTML = `<div class="dst-box me-card me-oggi" onclick="event.stopPropagation()"><h4><span class="material-icons-round">groups</span>In turno<button type="button" class="dst-x" onclick="dayStaffClose()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></h4>
-            <small class="mo-day">${esc(dd.date.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }))}</small>${rows}</div>`;
+            <small class="mo-day">${esc(dd.date.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }))}</small>${evs}${rows}</div>`;
         m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
     }
     function dayStaffClose() { const m = document.getElementById('dst-modal'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 200); }

@@ -85,7 +85,7 @@ html.acct-ro #bnav .bn-chat, html.acct-fam #bnav .bn-chat, html.acct-ro .hdr-cha
 .ch-notes { flex:1; min-height:0; overflow:auto; padding:6px 14px 14px; }   /* note dei giorni dentro la Chat (03/12) */
 /* ═══ 04/12/2026 (Mat): tasto Chat/Note diviso in diagonale e sezione Note ═══ */
 #bnav .bn-chat .bn-cn { display:flex; align-items:center; height:24px; }
-#bnav .bn-chat .bn-cn .material-icons-round { font-size:17px; } #bnav .bn-chat .bn-cn .material-icons-round + .material-icons-round { font-size:15px; margin-left:-3px; margin-top:8px; }
+#bnav .bn-chat .bn-cn .material-icons-round { font-size:17px; } #bnav .bn-chat .bn-cn .material-icons-round + .material-icons-round { font-size:16px; margin-left:7px; }   /* 04/12 (Mat): icone staccate */
 #cn-pick { display:none; position:fixed; inset:0; z-index:6250; background:rgba(8,13,24,.5); backdrop-filter:blur(4px); align-items:flex-end; justify-content:center; padding:16px 14px calc(var(--bnav-h, 64px) + 14px); opacity:0; transition:opacity .2s; }
 #cn-pick.open { opacity:1; }
 @media (min-width:701px) { #cn-pick { align-items:center; padding:16px; } }

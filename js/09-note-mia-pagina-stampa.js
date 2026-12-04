@@ -15,6 +15,16 @@
     const NOTE_STATUS = { nuova: 'Inviata', vista: 'Vista dal coordinatore', fatta: 'Gestita dal coordinatore' };
     var opNotesReady = false;
     let opNotes = {}, opNotesVer = 0, noteIdxCache = null, noteEditCtx = null, edNotesOpen = false, edNotesAll = false;
+    // 04/12/2026 (Mat): nota "a tutti" con un giorno che fa lampeggiare quel giorno nel calendario
+    // (es. "Cena di Natale" il 17 dicembre). Campo hl = colore scelto ('' = non lampeggia).
+    const NOTE_EV_COLORS = { rosso: '#dc2626', arancio: '#f97316', verde: '#16a34a', viola: '#9333ea', blu: '#2563eb' };
+    function noteEventsOn(iso) { if(!iso || !opNotesVer) return []; return noteList().filter(n => n.hl && NOTE_EV_COLORS[n.hl] && noteTo(n) === 'ALL' && n.date === iso); }
+    function noteEvDateAttrs(iso) {
+        const ev = noteEventsOn(iso); if(!ev.length) return null;
+        const t = ev.map(n => n.text || '').filter(Boolean);
+        return { cls: ' note-ev', style: ` style="--ev:${NOTE_EV_COLORS[ev[0].hl]}"`, title: t.join(' · '), tag: `<span class="note-ev-tag"><span class="material-icons-round">celebration</span>${esc((t[0] || '').slice(0, 40))}</span>` };
+    }
+    function noteSetEv(k) { vibrate(); const c = noteEditCtx; if(!c) return; c.hl = c.hl === k ? '' : k; document.querySelectorAll('#note-modal .note-evc button').forEach(b => b.classList.toggle('on', b.dataset.c === c.hl)); }
     function noteIsCoord() { return !!isCoordinator || isCoordLoggedIn(); }
     function noteTo(n) { return (n && n.to) || 'COORD'; }
     function noteMeDriver() { return myCalDriver(); }
@@ -119,7 +129,7 @@
         if(!asCoord && prefOwner() === 'OSPITE') { ccToast('Per scrivere una nota scegli prima chi sei.', true); return; }
         const t0 = n ? noteTo(n) : (asCoord ? 'ALL' : 'COORD');
         noteEditCtx = { iso: n ? n.date || '' : (iso || ''), id: n ? n.id : null, pref: n ? n.pref || '' : '', asCoord,
-            kind: t0 === 'COORD' ? 'COORD' : (t0 === 'ALL' ? 'ALL' : 'ONE'), who: t0 !== 'COORD' && t0 !== 'ALL' ? t0 : '', push: n ? !!n.push : true };
+            kind: t0 === 'COORD' ? 'COORD' : (t0 === 'ALL' ? 'ALL' : 'ONE'), who: t0 !== 'COORD' && t0 !== 'ALL' ? t0 : '', push: n ? !!n.push : true, hl: n ? n.hl || '' : '' };
         let el = document.getElementById('note-modal');
         if(!el) {
             el = document.createElement('div'); el.id = 'note-modal'; el.className = 'cc-scope';
@@ -140,6 +150,8 @@
                 <label class="note-lbl" for="note-date">Giorno <small>(facoltativo)</small></label><input type="date" id="note-date" class="note-date-in" value="${esc(c.iso)}" onchange="noteEditCtx.iso=this.value">
                 <div id="note-pref-box" style="${c.kind === 'COORD' ? '' : 'display:none'}"><label class="note-lbl">Per questo giorno preferirei <small>(facoltativo)</small></label>
                 <div class="note-prefs">${Object.keys(NOTE_PREFS).map(k => `<button data-p="${k}" class="${c.pref === k ? 'on' : ''}" onclick="noteSetPref('${k}')">${NOTE_PREFS[k].label}</button>`).join('')}</div></div>
+                <div id="note-ev-box" class="note-ev-box" style="${c.kind === 'ALL' ? '' : 'display:none'}"><label class="note-lbl">Fai lampeggiare il giorno sul calendario <small>(facoltativo, serve il giorno)</small></label>
+                <div class="note-evc">${Object.keys(NOTE_EV_COLORS).map(k => `<button data-c="${k}" class="${c.hl === k ? 'on' : ''}" style="--ev:${NOTE_EV_COLORS[k]}" onclick="noteSetEv('${k}')" title="${k}"><span></span>${k}</button>`).join('')}</div></div>
                 <label class="note-lbl" for="note-text">Messaggio</label>
                 <textarea id="note-text" maxlength="500" rows="4">${esc(n ? n.text : '')}</textarea>
                 <label class="note-push" id="note-push-box"><input type="checkbox" id="note-push" ${c.push ? 'checked' : ''} onchange="noteEditCtx.push=this.checked;noteEdPriv()"><span class="material-icons-round">notifications_active</span><span><b>Invia notifica sul telefono</b><small id="note-push-t"></small></span></label>
@@ -169,6 +181,7 @@
         document.querySelectorAll('#note-modal .note-kinds button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
         document.getElementById('note-who').style.display = k === 'ONE' ? '' : 'none';
         document.getElementById('note-pref-box').style.display = k === 'COORD' ? '' : 'none';
+        const evb = document.getElementById('note-ev-box'); if(evb) evb.style.display = k === 'ALL' ? '' : 'none';
         noteEdPriv();
     }
     function noteSetPref(k) { vibrate(); if(!noteEditCtx) return; noteEditCtx.pref = noteEditCtx.pref === k ? '' : k; document.querySelectorAll('#note-modal .note-prefs button[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === noteEditCtx.pref)); }
@@ -179,11 +192,12 @@
         const pref = c.kind === 'COORD' ? c.pref || '' : '';
         if(!text && !pref) { ccToast('Scrivi il messaggio' + (c.kind === 'COORD' ? ' o scegli una preferenza.' : '.'), true); return; }
         if(c.kind === 'ONE' && !c.who) { ccToast('Scegli il collega a cui mandarla.', true); return; }
+        if(c.kind === 'ALL' && c.hl && !c.iso) { ccToast('Per farla lampeggiare scegli il giorno.', true); return; }
         vibrate();
         const now = new Date().toISOString(), old = c.id ? opNotes[c.id] : null, me = noteMeDriver();
         const id = c.id || ('n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
         // una nota cambiata torna "nuova": chi la riceve deve rileggerla
-        const val = { author: c.asCoord ? 'COORD' : (me ? me.originalName : prefOwner()), to: c.kind === 'ONE' ? c.who : c.kind, date: c.iso || '', text, pref, status: 'nuova', createdAt: old ? old.createdAt : now, updatedAt: now, push: c.kind !== 'COORD' && !!c.push };
+        const val = { author: c.asCoord ? 'COORD' : (me ? me.originalName : prefOwner()), to: c.kind === 'ONE' ? c.who : c.kind, date: c.iso || '', text, pref, status: 'nuova', createdAt: old ? old.createdAt : now, updatedAt: now, push: c.kind !== 'COORD' && !!c.push, hl: c.kind === 'ALL' && c.iso ? c.hl || '' : '' };
         if(c.asCoord) val.authorName = (userIdentity && userIdentity !== 'Ospite') ? userIdentity : (coordinatorName || '');
         noteCloseEditor();
         if(noteWrite(id, val)) ccToast(old ? 'Nota aggiornata' : 'Nota inviata a ' + noteToName(val));

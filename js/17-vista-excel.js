@@ -44,7 +44,8 @@
                 const row = finalData[i]; if(!row) continue;
                 const y = shiftRowYear(i), mi = MONTH_MAP[row[0].v], dn = parseInt(row[1].v), dt = new Date(y, mi, dn), wd = dt.getDay(), iso = ymd(dt);
                 const hol = HOLIDAYS[`${mi}-${dn}`], red = wd === 0 || wd === 6 || hol;
-                const dcell = `<td class="xl-d${red ? ' xl-red' : ''}${hol ? ' xl-hol' : ''}"${hol ? ` title="${esc(hol)}"` : ''}><b>${dn}</b> <span>${XL_WD[wd]}</span></td>`;
+                const nev = typeof noteEvDateAttrs === 'function' ? noteEvDateAttrs(iso) : null;   // 04/12: evento per tutti, lampeggia
+                const dcell = `<td class="xl-d${red ? ' xl-red' : ''}${hol ? ' xl-hol' : ''}${nev ? ' note-ev' : ''}"${nev ? nev.style + ` title="${esc(nev.title)}"` : hol ? ` title="${esc(hol)}"` : ''}><b>${dn}</b> <span>${XL_WD[wd]}</span>${nev ? nev.tag : ''}</td>`;
                 const tit = R.tit[iso] || '';
                 h += `<tr class="${iso === today ? 'xl-today' : ''}${wd === 0 ? ' xl-sun' : ''}" data-iso="${iso}">${dcell}${act.map((d, k) => { const c = xlCell(row[d.idx]);
                     return `<td class="xl-c ${c.cls}${me && d.idx === me.idx ? ' xl-me' : ''}" style="--pc:${col(d, k)}${c.bg ? ';--ab:' + c.bg : ''}">${esc(c.t)}</td>`; }).join('')}${dcell.replace('class="xl-d', 'class="xl-d xl-d2')}<td class="xl-rep">${tit ? esc(repDisplayName(tit)) : ''}</td></tr>`;
