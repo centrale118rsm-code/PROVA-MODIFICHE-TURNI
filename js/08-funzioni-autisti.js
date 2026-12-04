@@ -728,22 +728,24 @@
     // ═══ COPERTURA DEGLI AUTISTI IN MODIFICA ═══════════════════════════════
     // Mattina, pomeriggio e notte devono avere le ambulanze minime (soglie coverageMin,
     // di base 2 · 2 · 1, contando turnisti e diurnisti): sotto il minimo le caselle hanno
-    // il bordo arancio, sopra il minimo lampeggiano in rosso (solo in Modifica turni).
+    // il bordo arancio (solo in Modifica turni). Cerchiate di rosso SOLO quando due o più
+    // TURNISTI (codici maiuscoli M, P, N, M+N) sono nello stesso turno: i diurnisti (m, p)
+    // non contano per il rosso, quindi 3 autisti con un solo turnista vanno bene (Mat, 04/12/2026).
     // M+N conta sia per la mattina sia per la notte, come nei controlli del giorno.
     const NIGHT_STAFF_MIN = () => coverageMin.N;   // sotto questo numero la colonna data mostra quanti sono di notte
     function dayTurnistiCover(i) {
-        const cnt = { M: 0, P: 0, N: 0 }, who = {};
+        const cnt = { M: 0, P: 0, N: 0 }, tur = { M: 0, P: 0, N: 0 }, who = {}, isTur = {};
         drivers.forEach(d => {
             if(d.hidden) return;
             const c = workCode(i, d.idx), w = [];
             if(c === 'M' || c === 'm' || c === 'M+N') w.push('M');
             if(c === 'P' || c === 'p') w.push('P');
             if(c === 'N' || c === 'M+N') w.push('N');
-            if(w.length) { who[d.idx] = w; w.forEach(s => cnt[s]++); }
+            if(w.length) { who[d.idx] = w; isTur[d.idx] = /^[A-Z]/.test(c); w.forEach(s => { cnt[s]++; if(isTur[d.idx]) tur[s]++; }); }
         });
         const cls = {};
         Object.keys(who).forEach(idx => {
-            const st = who[idx].map(s => cnt[s] > coverageMin[s] ? 'hi' : (cnt[s] < coverageMin[s] ? 'lo' : ''));
+            const st = who[idx].map(s => (isTur[idx] && tur[s] >= 2) ? 'hi' : (cnt[s] < coverageMin[s] ? 'lo' : ''));
             cls[idx] = st.includes('hi') ? 'cov-hi' : (st.includes('lo') ? 'cov-lo' : '');
         });
         return { cnt, cls };
