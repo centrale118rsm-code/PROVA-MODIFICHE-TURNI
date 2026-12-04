@@ -85,6 +85,7 @@
             if(finalData.length && document.querySelector('#table-body tr[data-row]')) renderTable();
             if(edNotesOpen) edNotesRender();
             if(noteChatId) noteChatRender(true);
+            if(typeof chatBadges === 'function') chatBadges();   // numerino delle Note sul tasto Chat/Note
             if((document.getElementById('me-tabs-wrap') && meTab === 'chat') || (typeof chatIsOpen === 'function' && chatIsOpen() && chatView === 'notes')) { const ta = document.getElementById('me3-text'), keep = ta ? ta.value : ''; meRefreshTabs(); const tb = document.getElementById('me3-text'); if(tb && keep) tb.value = keep; if(meConv) meChatScrollEnd(); }
             const hub = document.getElementById('note-hub'); if(hub && hub.classList.contains('open')) noteHubRender();
             const cc = document.getElementById('coord-console');
@@ -136,7 +137,7 @@
                 <label class="note-lbl">A chi</label>
                 <div class="note-prefs note-kinds">${kinds.map(([k, l]) => `<button data-k="${k}" class="${c.kind === k ? 'on' : ''}" onclick="noteSetKind('${k}')">${l}</button>`).join('')}</div>
                 <select id="note-who" class="note-who" style="${c.kind === 'ONE' ? '' : 'display:none'}" onchange="noteEditCtx.who=this.value;noteEdPriv()"><option value="">Scegli il collega…</option>${people}</select>
-                ${asCoord ? `<label class="note-lbl" for="note-date">Giorno <small>(facoltativo)</small></label><input type="date" id="note-date" class="note-date-in" value="${esc(c.iso)}" onchange="noteEditCtx.iso=this.value">` : ''}
+                <label class="note-lbl" for="note-date">Giorno <small>(facoltativo)</small></label><input type="date" id="note-date" class="note-date-in" value="${esc(c.iso)}" onchange="noteEditCtx.iso=this.value">
                 <div id="note-pref-box" style="${c.kind === 'COORD' ? '' : 'display:none'}"><label class="note-lbl">Per questo giorno preferirei <small>(facoltativo)</small></label>
                 <div class="note-prefs">${Object.keys(NOTE_PREFS).map(k => `<button data-p="${k}" class="${c.pref === k ? 'on' : ''}" onclick="noteSetPref('${k}')">${NOTE_PREFS[k].label}</button>`).join('')}</div></div>
                 <label class="note-lbl" for="note-text">Messaggio</label>
@@ -327,7 +328,7 @@
         const l = noteReplies(n);
         const at = iso => iso ? new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
         return `<div class="nchat-orig"><b>${esc(noteName(n))}</b> ${noteToChip(n)} ${notePrefChip(n)}<p>${esc(n.text || '')}</p><small>scritta il ${esc(at(n.createdAt))}${n.updatedAt && n.updatedAt !== n.createdAt ? ' · modificata' : ''}</small></div>
-            ${l.length ? `<div class="nchat-sep">${l.length} ${l.length === 1 ? 'risposta' : 'risposte'}</div>` : `<div class="nchat-empty">Ancora nessuna risposta.${noteReplyAs(n) ? ' Scrivi tu la prima qui sotto.' : ''}</div>`}
+            ${l.length ? `<div class="nchat-sep">${l.length} ${l.length === 1 ? 'commento' : 'commenti'}</div>` : `<div class="nchat-empty">Ancora nessun commento.${noteReplyAs(n) ? ' Scrivi tu il primo qui sotto.' : ''}</div>`}
             ${l.map(r => { const me = noteReplyMine(r); return `<div class="nchat-msg ${me ? 'me' : ''}"><span class="who">${esc(me ? 'Tu' + (r.by === 'COORD' ? ' (coordinatore)' : '') : noteReplyName(r))}</span><div class="txt">${esc(r.text)}</div><div class="at">${esc(at(r.at))}${me ? `<button onclick="noteReplyDelete('${n.id}','${r.id}')" title="Elimina la risposta" aria-label="Elimina la risposta"><span class="material-icons-round">delete</span></button>` : ''}</div></div>`; }).join('')}`;
     }
     function noteChatRender(update) {
@@ -344,8 +345,8 @@
                 <div class="nchat-head"><span class="material-icons-round">forum</span><div><h4 id="nchat-title">Nota di ${esc(noteName(n))}</h4><small><span>${esc(noteWhen(n.date, true))}</span>${noteTo(n) === 'ALL' ? ' · a tutti' : ' · ' + (noteTo(n) === 'COORD' ? 'per il coordinatore' : 'per ' + esc(noteToName(n)))}</small></div>
                     <button class="cc-icon-btn" onclick="noteCloseChat()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
                 <div class="nchat-list">${noteChatListHtml(n)}</div>
-                ${as ? `<div class="nchat-as">Rispondi come <b>${esc(as.by === 'COORD' ? 'Coordinatore' + (as.byName ? ' (' + as.byName + ')' : '') : noteReplyName(as))}</b>${noteTo(n) === 'ALL' ? ' · la vedono tutti' : ' · la vede solo chi vede questa nota'}</div>
-                <div class="nchat-foot"><textarea id="nchat-text" rows="1" maxlength="500" placeholder="Scrivi una risposta…" oninput="this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px'"></textarea><button class="nchat-send" onclick="noteReplySend()" aria-label="Invia"><span class="material-icons-round">send</span></button></div>`
+                ${as ? `<div class="nchat-as">Commenti come <b>${esc(as.by === 'COORD' ? 'Coordinatore' + (as.byName ? ' (' + as.byName + ')' : '') : noteReplyName(as))}</b>${noteTo(n) === 'ALL' ? ' · la vedono tutti' : ' · la vede solo chi vede questa nota'}</div>
+                <div class="nchat-foot"><textarea id="nchat-text" rows="1" maxlength="500" placeholder="Scrivi un commento…" oninput="this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px'"></textarea><button class="nchat-send" onclick="noteReplySend()" aria-label="Invia"><span class="material-icons-round">send</span></button></div>`
                 : `<div class="nchat-foot"><div class="nchat-ro">Per rispondere scegli prima chi sei.</div></div>`}
             </div>`;
             const l2 = el.querySelector('.nchat-list'); setTimeout(() => { l2.scrollTop = l2.scrollHeight; }, 30);
