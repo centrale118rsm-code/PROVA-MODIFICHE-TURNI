@@ -6,7 +6,8 @@
         const se = document.scrollingElement || document.documentElement;
         document.body.classList.toggle('has-more-right', se.scrollWidth - (window.scrollX + window.innerWidth) > 8);
     }
-    window.addEventListener('scroll', moreRight, { passive: true }); window.addEventListener('resize', moreRight);
+    let moreRightRaf = 0; const moreRightSoon = () => { if(!moreRightRaf) moreRightRaf = requestAnimationFrame(() => { moreRightRaf = 0; moreRight(); }); };   // 04/12: una volta per fotogramma, non a ogni evento
+    window.addEventListener('scroll', moreRightSoon, { passive: true }); window.addEventListener('resize', moreRightSoon);
     const vis = id => { const e = document.getElementById(id); if(!e) return false; const cs = getComputedStyle(e); return cs.display !== 'none' && cs.visibility !== 'hidden' && (e.classList.contains('open') || e.classList.contains('show') || cs.display === 'flex' || cs.display === 'block'); };
     function bnavOn() {
         const nav = document.getElementById('bnav'); if(!nav) return;

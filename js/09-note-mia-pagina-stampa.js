@@ -18,7 +18,12 @@
     // 04/12/2026 (Mat): nota "a tutti" con un giorno che fa lampeggiare quel giorno nel calendario
     // (es. "Cena di Natale" il 17 dicembre). Campo hl = colore scelto ('' = non lampeggia).
     const NOTE_EV_COLORS = { rosso: '#dc2626', arancio: '#f97316', verde: '#16a34a', viola: '#9333ea', blu: '#2563eb' };
-    function noteEventsOn(iso) { if(!iso || !opNotesVer) return []; return noteList().filter(n => n.hl && NOTE_EV_COLORS[n.hl] && noteTo(n) === 'ALL' && n.date === iso); }
+    let noteEvCache = null;
+    function noteEventsOn(iso) {
+        if(!iso || !opNotesVer) return [];
+        if(!noteEvCache || noteEvCache.v !== opNotesVer) { const m = {}; noteList().forEach(n => { if(n.hl && NOTE_EV_COLORS[n.hl] && noteTo(n) === 'ALL' && n.date) (m[n.date] = m[n.date] || []).push(n); }); noteEvCache = { v: opNotesVer, m }; }
+        return noteEvCache.m[iso] || [];
+    }
     function noteEvDateAttrs(iso) {
         const ev = noteEventsOn(iso); if(!ev.length) return null;
         const t = ev.map(n => n.text || '').filter(Boolean);
