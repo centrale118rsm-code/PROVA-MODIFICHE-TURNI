@@ -1048,7 +1048,13 @@
     // Autisti: dal 5/10/2026 chi in quei giorni fa il diurnista lavora 6 giorni (lun–sab) da 6 ore,
     // quindi un'assenza giustificata vale ore settimanali ÷ 6 anche il sabato; i turnisti restano
     // a ÷ 5 dal lunedì al venerdì. Diurnista o turnista si capisce dai turni vicini (m/p/r minuscoli).
+    let diurnoCache = { data: null, ver: -1, map: {} };
     function isDiurnoDay(rowIdx, colIdx) {
+        if(diurnoCache.data !== finalData || diurnoCache.ver !== serviceSpanVer) diurnoCache = { data: finalData, ver: serviceSpanVer, map: {} };
+        const key = rowIdx + '|' + colIdx;
+        return key in diurnoCache.map ? diurnoCache.map[key] : (diurnoCache.map[key] = isDiurnoDayCalc(rowIdx, colIdx));
+    }
+    function isDiurnoDayCalc(rowIdx, colIdx) {
         const iso = repRowDate(rowIdx); if(!iso || iso < DIURNI6_FROM) return false;
         const kind = r => {
             const c = finalData[r] && finalData[r][colIdx]; if(!c) return null;
@@ -1308,9 +1314,18 @@
     // Il contratto conta solo nel periodo in servizio: dal primo all'ultimo giorno dell'anno in cui la
     // persona ha qualcosa in calendario (turno, riposo o assenza). Chi è entrato ad aprile non è "in
     // debito" per gennaio-marzo, e chi non ha più turni dopo una certa data smette di accumulare debito.
+    // 04/12/2026 (Mat): i diurnisti (dal 5/10/2026) devono 6 h al giorno dal lunedì al sabato, come gli
+    // infermieri; i turnisti 7 h 12 dal lunedì al venerdì. Per una persona si guarda giorno per giorno.
     function contractMinutesFor(weeklyHours, dates, driverIdx) {
         const sp = driverIdx === undefined ? null : serviceSpan(driverIdx);
-        return dates.filter(dt => isContractDay(dt) && (!sp || (dt >= sp.first && dt <= sp.last))).length * weeklyHours / CONTRACT_WORKDAYS * 60;
+        const inS = dt => !sp || (dt >= sp.first && dt <= sp.last);
+        if(driverIdx === undefined) return dates.filter(dt => isContractDay(dt) && inS(dt)).length * weeklyHours / CONTRACT_WORKDAYS * 60;
+        return dates.reduce((a, dt) => {
+            if(!inS(dt)) return a;
+            const r = repRowOfDate(ymd(dt));
+            if(r && isDiurnoDay(r, driverIdx)) return a + (dt.getDay() === 0 ? 0 : weeklyHours * 60 / 6);
+            return a + (isContractDay(dt) ? weeklyHours * 60 / CONTRACT_WORKDAYS : 0);
+        }, 0);
     }
     let serviceSpanCache = { data: null, ver: -1, map: {} }, serviceSpanVer = 0;
     function serviceSpan(driverIdx) {
