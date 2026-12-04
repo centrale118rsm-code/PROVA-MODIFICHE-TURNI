@@ -58,7 +58,7 @@
         document.body.classList.toggle('pref-no-times', !prefs.showTimes);
         document.body.classList.toggle('pref-no-times-d', prefs.showTimesD === false);
         document.body.classList.toggle('pref-no-repbar', !prefs.showRepBars);
-        document.body.classList.toggle('lite', typeof liteOn === 'function' ? liteOn() : !!(prefs.lite || liteDevice()));
+        document.body.classList.toggle('lite', typeof liteStyleOn === 'function' ? liteStyleOn() : !!(prefs.lite || liteDevice()));
         if(prefs.textSize === 'xbig') prefs.textSize = 'big';   // la vecchia "Molto grande" ora è Grande
         document.body.classList.toggle('pref-text-big', prefs.textSize === 'big');
         document.body.classList.toggle('pref-text-xbig', prefs.textSize === 'xbig');

@@ -14,7 +14,11 @@
         mbCache = list; mbFor = finalData; mbLen = finalData.length; return list;
     }
     // 02/12/2026: in Modifica turni dal telefono si disegnano solo i mesi vicini (si aggiungono scorrendo)
-    function liteOn() { return !!(prefs && (prefs.lite || liteDevice())) || (typeof coordEditModeActive !== 'undefined' && coordEditModeActive && twVP.w <= 700); }
+    // 04/12/2026 (Mat: "deve essere velocissima"): i mesi vicini si disegnano sempre a finestre, anche sul
+    // computer (prima il calendario intero: 700 giorni × tutte le colonne, secondi di attesa a ogni ridisegno).
+    // Lo stile alleggerito (niente animazioni e ombre) resta solo per chi lo sceglie o per i telefoni Android/iPhone.
+    function liteOn() { return true; }
+    function liteStyleOn() { return !!(prefs && (prefs.lite || liteDevice())); }
     function liteBlockOf(r) { return monthBlocks().findIndex(b => r >= b.start && r <= b.end); }
     function liteTodayRow() { const t = new Date(); t.setHours(0, 0, 0, 0); const d = buildDaysIndex().find(x => x.date.getTime() === t.getTime()); return d ? d.rowIdx : null; }
     function liteCheckRange() {
@@ -77,7 +81,7 @@
     // Tutte le caselle uguali: larghezza e altezza = quelle del contenuto più ingombrante
     // (più un piccolo margine). Si misura il calendario intero dopo ogni ridisegno; dopo una
     // modifica di poche righe si misurano solo quelle e le caselle possono solo crescere.
-    let cellFit = { w: 0, h: 0 };
+    let cellFit = { w: 0, h: 0 }, fitMode = '', fitSeen = new Set();
     function fitCalendarCells(onlyRows, headEl) {
         const table = document.getElementById('main-table'); if(!table) return;
         let headH = 0;
@@ -103,11 +107,17 @@
         let probe = document.getElementById('cell-probe');
         if(!probe) { probe = document.createElement('div'); probe.id = 'cell-probe'; probe.setAttribute('aria-hidden', 'true'); document.body.appendChild(probe); }
         const uniq = new Map(); cells.forEach(c => { const k = c.className + '|' + c.innerHTML; if(!uniq.has(k)) uniq.set(k, c); });
-        probe.innerHTML = ''; uniq.forEach(c => probe.appendChild(c.cloneNode(true)));
+        // 04/12/2026 (velocità): si misurano solo le caselle mai viste con queste impostazioni; le altre hanno già la loro misura
+        const fmk = (typeof calCompactOn === 'function' && calCompactOn() ? 'c' : 'n') + ((prefs && prefs.textSize) || '') + (document.body.className.match(/pref-no-times(-d)?|pref-no-repbar|pref-text-\w+/g) || []).join() + innerWidth;
+        if(fitMode !== fmk) { fitMode = fmk; fitSeen = new Set(); }
+        const fresh = [...uniq.keys()].filter(k => !fitSeen.has(k)), known = fitSeen.size > 0 && cellFit.w > 0;
+        if(!fresh.length && known) { if(headEl) { headH = Math.ceil(headEl.getBoundingClientRect().height); fitHead(); } return; }
+        fresh.forEach(k => fitSeen.add(k)); if(fitSeen.size > 3000) fitSeen = new Set(fresh);
+        probe.innerHTML = ''; fresh.forEach(k => probe.appendChild(uniq.get(k).cloneNode(true)));
         if(headEl) headH = Math.ceil(headEl.getBoundingClientRect().height);   // stessa lettura delle copie: un solo ricalcolo
         measure([...probe.children]); probe.innerHTML = '';
         fitHead();
-        if(onlyRows) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); }
+        if(onlyRows || known) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); }
         // 04/12/2026 (Mat): nei mesi ancora vuoti (es. maggio 2027) le caselle "-" sono strette e i nomi
         // in alto si accorciavano a "P…": si tiene la misura dei mesi con i turni (ricordata sul telefono).
         if(!onlyRows) {

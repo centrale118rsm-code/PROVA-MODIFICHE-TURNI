@@ -360,6 +360,7 @@
         .td-date.date-red small { color: #ef4444; }
         /* 04/12/2026 (Mat): giorno con un evento per tutti (nota "a tutti" con colore): lampeggia */
         .xl-d.note-ev, #main-table .td-date.note-ev { animation: noteEvBlink 1.3s ease-in-out infinite; color: var(--ev); }
+        body.lite #main-table .td-date.note-ev, body.lite .xl-d.note-ev { animation: noteEvBlink 1.3s ease-in-out infinite !important; }   /* lampeggia anche in modalità leggera */
         @keyframes noteEvBlink { 0%, 100% { background: color-mix(in srgb, var(--ev) 10%, var(--bg-card, #fff)); box-shadow: inset 0 0 0 2px var(--ev); } 50% { background: color-mix(in srgb, var(--ev) 42%, var(--bg-card, #fff)); box-shadow: inset 0 0 0 3px var(--ev); } }
         .note-ev-tag { display: flex; align-items: center; justify-content: center; gap: 1px; max-width: 100%; margin-top: 2px; font-size: 0.52rem; font-weight: 800; line-height: 1.1; color: #fff; background: var(--ev); border-radius: 5px; padding: 1px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
         .note-ev-tag .material-icons-round { font-size: 10px; flex: 0 0 auto; }

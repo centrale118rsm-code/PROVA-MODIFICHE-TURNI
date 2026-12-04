@@ -499,14 +499,15 @@
     // Una casella cambiata da un altro coordinatore arriva subito; una casella che qui è ancora
     // da salvare resta com'è (e al salvataggio si scrive solo lei, senza toccare le altre).
     function mergeRemoteOverrides(remote, inScope) {
-        const pend = pendingKeySet();
-        const keys = new Set([...Object.keys(remote), ...Object.keys(coordEditBaseline || {}), ...Object.keys(manualOverrides)]);
+        // 04/12/2026 (velocità): si guardano solo le caselle del mese arrivato (prima tutte, per ognuno dei 16 mesi)
+        const base = coordEditBaseline || {}, keys = new Set();
+        [remote, base, manualOverrides].forEach(o => Object.keys(o).forEach(k => { if(!inScope || inScope(k)) keys.add(k); }));
         keys.forEach(k => {
-            if(inScope && !inScope(k)) return;
             const r = remote[k];
-            if(!pend.has(k)) setOrDel(manualOverrides, k, r);
+            const was = JSON.stringify(base[k] || null), mine = JSON.stringify(manualOverrides[k] || null);
+            if(was === mine) setOrDel(manualOverrides, k, r);
             else {   // casella che sto modificando, cambiata nel frattempo da un altro coordinatore
-                const was = JSON.stringify((coordEditBaseline || {})[k] || null), now = JSON.stringify(r || null), mine = JSON.stringify(manualOverrides[k] || null);
+                const now = JSON.stringify(r || null);
                 if(was !== now && now !== mine) { coordConflicts[k] = r || null; coordConflictWarnSoon(); }
             }
             setOrDel(coordEditBaseline, k, r);
