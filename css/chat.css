@@ -84,11 +84,19 @@ html.acct-ro #bnav .bn-chat, html.acct-fam #bnav .bn-chat, html.acct-ro .hdr-cha
 .ch-msg.sel { outline-color:var(--primary); }
 .ch-notes { flex:1; min-height:0; overflow:auto; padding:6px 14px 14px; }   /* note dei giorni dentro la Chat (03/12) */
 /* ═══ 04/12/2026 (Mat): tasto Chat/Note diviso in diagonale e sezione Note ═══ */
-#bnav .bn-split { position:relative; padding:0; overflow:hidden; background:linear-gradient(to bottom right, transparent calc(50% - .75px), rgba(203,213,225,.55) calc(50% - .75px), rgba(203,213,225,.55) calc(50% + .75px), transparent calc(50% + .75px)); }
-#bnav .bn-split .bs-a, #bnav .bn-split .bs-b { position:absolute; display:flex; flex-direction:column; align-items:center; gap:0; font-size:9.5px; line-height:1.05; pointer-events:none; }
-#bnav .bn-split .bs-a { left:9%; top:2px; } #bnav .bn-split .bs-b { right:9%; bottom:2px; }
-#bnav .bn-split .material-icons-round { font-size:18px; }
-#bnav .bn-split .ch-badge { top:1px; left:auto; right:3px; margin:0; }
+#bnav .bn-chat .bn-cn { display:flex; align-items:center; height:24px; }
+#bnav .bn-chat .bn-cn .material-icons-round { font-size:17px; } #bnav .bn-chat .bn-cn .material-icons-round + .material-icons-round { font-size:15px; margin-left:-3px; margin-top:8px; }
+#cn-pick { display:none; position:fixed; inset:0; z-index:6250; background:rgba(8,13,24,.5); backdrop-filter:blur(4px); align-items:flex-end; justify-content:center; padding:16px 14px calc(var(--bnav-h, 64px) + 14px); opacity:0; transition:opacity .2s; }
+#cn-pick.open { opacity:1; }
+@media (min-width:701px) { #cn-pick { align-items:center; padding:16px; } }
+.cn-box { display:grid; grid-template-columns:1fr 1fr; gap:12px; width:min(520px,100%); transform:translateY(16px); transition:transform .2s; }
+#cn-pick.open .cn-box { transform:none; }
+.cn-tile { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:180px; border:none; border-radius:22px; color:#fff; cursor:pointer; font-family:'Plus Jakarta Sans',sans-serif; box-shadow:0 14px 30px -12px rgba(0,0,0,.45); }
+.cn-tile.chat { background:linear-gradient(145deg,#2563eb,#7c3aed); } .cn-tile.note { background:linear-gradient(145deg,#f59e0b,#ea580c); }
+.cn-tile:active { transform:scale(.97); }
+.cn-tile .material-icons-round { font-size:64px; }
+.cn-tile b { font-size:1.35rem; font-weight:900; } .cn-tile small { font-size:.8rem; font-weight:600; opacity:.9; padding:0 8px; text-align:center; }
+.cn-tile em { position:absolute; top:10px; right:12px; min-width:24px; height:24px; padding:0 7px; box-sizing:border-box; border-radius:12px; background:#fff; color:#0f172a; font:900 .8rem/24px 'Plus Jakarta Sans',sans-serif; font-style:normal; }
 .nt-badge { display:none; position:absolute; bottom:2px; left:3px; min-width:17px; height:17px; padding:0 4px; box-sizing:border-box; border-radius:9px; background:#f59e0b; color:#fff; font:800 10px/17px 'Plus Jakarta Sans',sans-serif; text-align:center; border:2px solid #0b2257; }
 .nt-badge.visible { display:block; }
 .hdr-notes { position:relative; } .hdr-notes .nt-badge { top:-4px; bottom:auto; left:auto; right:-4px; border-color:var(--bg-card); }

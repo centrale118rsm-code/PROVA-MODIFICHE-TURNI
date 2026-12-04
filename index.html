@@ -45,8 +45,8 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,add_task,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,bolt,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,dock_to_bottom,done_all,donut_large,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,more_horiz,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=48">
-    <link rel="stylesheet" href="css/chat.css?v=4">
+    <link rel="stylesheet" href="css/app.css?v=49">
+    <link rel="stylesheet" href="css/chat.css?v=5">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
     <link rel="stylesheet" href="css/modifica.css?v=7">
@@ -256,6 +256,16 @@
 </div>
 
 <div id="loader">
+<script>
+// 04/12/2026 (Mat): se l'app si riapre da sola poco dopo (il telefono l'ha ricaricata tornando
+// dall'altra app o dopo un po' in secondo piano) niente schermata di benvenuto: si torna subito ai turni.
+(function() { const k = 'app_alive_' + location.pathname.replace(/index\.html$/, '');
+    try { const t = +localStorage.getItem(k) || 0; if(Date.now() - t < 20 * 60000) document.getElementById('loader').classList.add('quick'); } catch(e) {}
+    const mark = () => { try { localStorage.setItem(k, String(Date.now())); } catch(e) {} };
+    setInterval(() => { if(document.visibilityState === 'visible') mark(); }, 30000);
+    document.addEventListener('visibilitychange', mark); addEventListener('pagehide', mark); setTimeout(mark, 4000);
+})();
+</script>
     <div id="auto-loader">
         <div class="spinner"></div>
         <h3 style="color:var(--text-main);margin:0;font-size:1.1rem;font-weight:800">Inizializzazione...</h3>
@@ -1330,7 +1340,7 @@
 <script src="js/13-leggera-e-avvio-finale.js?v=10"></script>
 <script src="js/14-equita-nuova.js?v=2"></script>
 <script src="js/15-ritocchi.js?v=3"></script>
-<script src="js/16-chat.js?v=5"></script>
+<script src="js/16-chat.js?v=6"></script>
 <script src="js/17-vista-excel.js?v=2"></script>
 <script src="js/18-mi-offro.js?v=14"></script>
 <script src="js/19-gioco.js?v=2"></script>
