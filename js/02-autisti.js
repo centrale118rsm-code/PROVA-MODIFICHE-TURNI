@@ -937,7 +937,12 @@
     function applySplashWelcome() {
         const helloEl = document.getElementById('splash-hello'); if(!helloEl) return;
         const h = new Date().getHours();
-        helloEl.textContent = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';   // 04/12/2026 (Mat): solo il saluto, niente nome, data o ora
+        const nm = userIdentity && userIdentity !== 'Ospite' ? String(userIdentity).toLowerCase().replace(/(^|[\s'-])\S/g, c => c.toUpperCase()) : '';
+        helloEl.textContent = (h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera') + (nm ? ',' : '');   // 04/12/2026 (Mat): saluto e nome di chi entra, niente data o ora
+        const nmEl = document.getElementById('splash-name'); if(nmEl) nmEl.textContent = nm;
+        // il nome non deve uscire dallo schermo: se è lungo la scritta si rimpicciolisce
+        const t = helloEl.parentNode; t.classList.toggle('has-nm', !!nm); t.style.fontSize = '';
+        for(let i = 0, f = parseFloat(getComputedStyle(t).fontSize); i < 30 && f > 22 && t.scrollWidth > window.innerWidth - 8; i++) { f -= 2; t.style.fontSize = f + 'px'; }
     }
     applySplashWelcome();
     function getDeviceLabel() {
