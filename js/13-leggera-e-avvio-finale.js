@@ -108,6 +108,15 @@
         measure([...probe.children]); probe.innerHTML = '';
         fitHead();
         if(onlyRows) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); }
+        // 04/12/2026 (Mat): nei mesi ancora vuoti (es. maggio 2027) le caselle "-" sono strette e i nomi
+        // in alto si accorciavano a "P…": si tiene la misura dei mesi con i turni (ricordata sul telefono).
+        if(!onlyRows) {
+            const fk = 'cell_fit_v1_' + (typeof calCompactOn === 'function' && calCompactOn() ? 'c' : 'n') + '_' + ((prefs && prefs.textSize) || 'normal') + '_' + (typeof liteOn === 'function' && liteOn() ? 'l' : 'f') + '_' + (innerWidth > 700 ? 'w' : 'p');
+            const hasData = cells.some(c => (c.textContent || '').replace(/[\s\-\u2013\u2014\u00b7]/g, '').length > 0);
+            let mem = null; try { mem = JSON.parse(localStorage.getItem(fk) || 'null'); } catch(e) {}
+            if(hasData && w && h) { try { localStorage.setItem(fk, JSON.stringify({ w, h })); } catch(e) {} }
+            else { if(mem && mem.w) { w = Math.max(w, mem.w); h = Math.max(h, mem.h); } if(cellFit.w) { w = Math.max(w, cellFit.w); h = Math.max(h, cellFit.h); } }
+        }
         if(!w || !h) return;
         cellFit = { w, h };
         const W = Math.ceil(w) + 11, H = Math.ceil(h) + 7;   // 28/11/2026 sera: Mat vuole le caselle un pochino più grandi (prima +5 e +1)
