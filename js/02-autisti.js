@@ -460,7 +460,7 @@
     const ACCT_T = ACCT_TEAMS[ACCT_TEAM], ACCT_O = ACCT_TEAMS[ACCT_OTHER];
     function acctRead() { try { const a = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return a && a.name && (ACCT_TEAMS[a.team] || a.team === 'all') ? a : null; } catch(e) { return null; } }
     // own = operatore di questa app · other = entrato dall'altra app (sola lettura) · fam = familiare (sola lettura) · need = serve l'accesso
-    function acctKind(a) { if(!a) return 'need'; if(a.name === TEST_OP && a.view !== 'fam') return 'own';   /* 04/12/2026 (Mat): TESTER vale in tutte e due le app */ if(a.team === 'all') return ACCT_SHARED_ID[a.name] ? 'own' : 'need'; if(a.view === 'fam') return a.team === ACCT_TEAM ? 'fam' : 'need'; return a.team === ACCT_TEAM ? 'own' : 'other'; }
+    function acctKind(a) { if(!a) return 'need'; if((a.name === TEST_OP || a.name === COORD_ID) && a.view !== 'fam') return 'own';   /* 04/12/2026 (Mat): TESTER e COORDINATORE valgono in tutte e due le app */ if(a.team === 'all') return ACCT_SHARED_ID[a.name] ? 'own' : 'need'; if(a.view === 'fam') return a.team === ACCT_TEAM ? 'fam' : 'need'; return a.team === ACCT_TEAM ? 'own' : 'other'; }
     const ACCT_ME0 = acctRead();
     let acctNeed = ACCT_ENABLED && !SERVER_MODE && acctKind(ACCT_ME0) === 'need';
     const ACCT_RO = (!ACCT_ENABLED || SERVER_MODE || acctNeed || acctKind(ACCT_ME0) === 'own') ? null : ACCT_ME0;
