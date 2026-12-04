@@ -688,8 +688,10 @@
                 byRow[dd.rowIdx] = { info, work, abs, inS };
                 weekTot += work + abs;
                 const M = month[dd.mk] || (month[dd.mk] = { tot: 0, tgt: 0, inS: false });
-                M.tot += work + abs; if(inS) { M.inS = true; if(isContractDay(dd.date)) M.tgt += perDay; }
-                if(inS) cum += work + abs - (isContractDay(dd.date) ? perDay : 0);
+                // ore dovute del giorno: autisti diurnisti 6 h lun–sab (contractDayMinutesAt), altrimenti la regola del contratto
+                const tg = typeof contractDayMinutesAt === 'function' ? contractDayMinutesAt(dd.rowIdx, d.idx) : (isContractDay(dd.date) ? perDay : 0);
+                M.tot += work + abs; if(inS) { M.inS = true; M.tgt += tg; }
+                if(inS) cum += work + abs - tg;
                 if(dd.date.getDay() === 0 || i === all.length - 1) { weekEnd[dd.rowIdx] = weekTot; balAfter[ymd(dd.date)] = cum; weekTot = 0; }
             });
             return { d, byRow, weekEnd, balAfter, month, inYear: sp.first.getFullYear() < 3000 };
