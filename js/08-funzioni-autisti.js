@@ -432,7 +432,7 @@
                 const seenKey = 'req_inserted_' + id; try { if(localStorage.getItem(seenKey)) return; localStorage.setItem(seenKey, '1'); } catch(e) {}
                 const tipo = (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || 'Richiesta').replace(/_/g, ' ');
                 const dal = r.dateFrom ? new Date(r.dateFrom).toLocaleDateString('it-IT') : '', al = r.dateTo ? new Date(r.dateTo).toLocaleDateString('it-IT') : dal;
-                notifHistory.unshift({ id: 'ins_' + id, ts: Date.now(), kind: 'richiesta', title: 'Richiesta inserita nei turni', detail: `${tipo}${dal ? ': dal ' + dal + ' al ' + al : ''}`, text: `<b>Richiesta inserita</b> — ${esc(tipo)}`, read: false, archived: false, date: new Date().toLocaleString(), type: 'turno' });
+                notifHistory.unshift({ owner: prefOwner(), id: 'ins_' + id, ts: Date.now(), kind: 'esito_ok', title: 'Richiesta inserita nei turni', detail: `${tipo}${dal ? ': dal ' + dal + ' al ' + al : ''}`, text: `<b>Richiesta inserita</b> — ${esc(tipo)}`, read: false, archived: false, date: new Date().toLocaleString(), type: 'turno' });
                 saveNotifications(); updateBadge();
                 showChangeAlert([`<b>✅ Richiesta inserita nei turni</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(tipo)}${dal ? ' · dal ' + dal + ' al ' + al : ''}</span>`]);
             });

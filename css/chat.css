@@ -99,6 +99,7 @@ html.acct-ro #bnav .bn-chat, html.acct-fam #bnav .bn-chat, html.acct-ro .hdr-cha
 .cn-tile em { position:absolute; top:10px; right:12px; min-width:24px; height:24px; padding:0 7px; box-sizing:border-box; border-radius:12px; background:#fff; color:#0f172a; font:900 .8rem/24px 'Plus Jakarta Sans',sans-serif; font-style:normal; }
 .nt-badge { display:none; position:absolute; bottom:2px; left:3px; min-width:17px; height:17px; padding:0 4px; box-sizing:border-box; border-radius:9px; background:#f59e0b; color:#fff; font:800 10px/17px 'Plus Jakarta Sans',sans-serif; text-align:center; border:2px solid #0b2257; }
 .nt-badge.visible { display:block; }
+.bn-chat .nt-badge { top:2px; bottom:auto; left:auto; right:50%; margin-right:5px; }   /* 04/12: in alto, non copre la scritta */
 .hdr-notes { position:relative; } .hdr-notes .nt-badge { top:-4px; bottom:auto; left:auto; right:-4px; border-color:var(--bg-card); }
 html.acct-ro .hdr-notes, html.acct-fam .hdr-notes { display:none; }
 .ch-hic.dn { background:rgba(245,158,11,.15); color:#b45309; }

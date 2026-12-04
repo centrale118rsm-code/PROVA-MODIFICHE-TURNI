@@ -586,19 +586,43 @@
                 else if(!v) removed.push({ label: lbl, value: 'era ' + show(o), k, from: o, to: '' });
                 else changed.push({ label: lbl, value: show(o) + ' \u2192 ' + show(v), k, from: o, to: v });
             });
+            // 04/12/2026 (Mat): un solo avviso "I tuoi turni sono cambiati" con TUTTI i giorni in ordine,
+            // e un avviso a parte quando ti viene aggiunta o tolta una reperibilità.
             const push = obj => notifHistory.unshift(Object.assign({ id: Date.now() + Math.random(), ts: Date.now(), read:false, archived:false, date: new Date().toLocaleString(), type:'turno', owner: prefOwner() }, obj));
-            const alerts = [];
-            if(added.length >= 3) {
-                const months = [...new Set(added.map(a => a.label.split(' ').slice(-1)[0]))].join(', ');
-                push({ kind:'nuovi', title:`Nuovi turni pubblicati`, detail:`${added.length} giorni assegnati (${months})`, items: added, text:`<b>Nuovi turni pubblicati</b> \u2014 ${added.length} giorni` });
-                alerts.push(`<b>🆕 Nuovi turni pubblicati</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${added.length} giorni assegnati (${months})</span>`);
-            } else added.forEach(a => { push({ kind:'nuovo', title:'Nuovo turno', detail:`${a.label}: ${a.value}`, text:`<b>🆕 Nuovo turno</b> \u2014 ${a.label}` }); alerts.push(`<b>🆕 Nuovo turno</b> \u2014 ${a.label}<br><span style="font-size:0.85rem;color:var(--text-sec)">${a.value}</span>`); });
-            if(changed.length > 3) {
-                push({ kind:'modifiche', title:'Turni modificati', detail:`${changed.length} giorni cambiati`, items: changed, text:`<b>Turni modificati</b> \u2014 ${changed.length} giorni` });
-                alerts.push(`<b>🔄 ${changed.length} turni modificati</b>`);
-            } else changed.forEach(a => { push({ kind:'modificato', title:'Turno modificato', detail:`${a.label}: ${a.value}`, text:`<b>🔄 Turno modificato</b> \u2014 ${a.label}` }); alerts.push(`<b>🔄 Turno modificato</b> \u2014 ${a.label}<br><span style="font-size:0.85rem;color:var(--text-sec)">${a.value}</span>`); });
-            removed.forEach(a => { push({ kind:'rimosso', title:'Turno rimosso', detail:`${a.label}: ${a.value}`, text:`<b>🗑️ Turno rimosso</b> \u2014 ${a.label}` }); alerts.push(`<b>🗑️ Turno rimosso</b> \u2014 ${a.label}<br><span style="font-size:0.85rem;color:var(--text-sec)">${a.value}</span>`); });
-            if(alerts.length) { saveNotifications(); updateBadge(); showChangeAlert2({ added, changed, removed }, myDriver && myDriver.name); if(document.getElementById('notif-center-modal').classList.contains('open')) renderNotifList(); }
+            const kDate = k => { const [m, d] = k.split('-'); return new Date(SHIFT_YEAR, MONTH_MAP[m] || 0, parseInt(d) || 1); };
+            const WD = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], dayLbl = k => WD[kDate(k).getDay()] + ' ' + formatNotifDateKey(k);
+            const byDate = (a, b) => kDate(a.k) - kDate(b.k);
+            const noRep = v => { const [code, sub] = (v || '').split('|'); const c = isRepStr(code) ? code.substring(0, code.indexOf('/')).trim() : code; return c + (sub ? '|' + sub : ''); };
+            const hasRep = v => isRepStr((v || '').split('|')[0]);
+            // i giorni dove cambia solo la reperibilità non sono "turni cambiati"
+            const sh = { added: [], changed: [], removed: [] }, repAdd = [], repDel = [];
+            added.concat(changed, removed).forEach(a => {
+                const f = noRep(a.from), t = noRep(a.to);
+                if(hasRep(a.to) && !hasRep(a.from)) repAdd.push({ label: dayLbl(a.k), value: 'aggiunta', k: a.k });
+                if(hasRep(a.from) && !hasRep(a.to)) repDel.push({ label: dayLbl(a.k), value: 'tolta', k: a.k });
+                if(f === t) return;
+                const x = { label: dayLbl(a.k), k: a.k, from: f, to: t };
+                if(!f) sh.added.push(Object.assign(x, { value: show(t) + ' (nuovo)' }));
+                else if(!t) sh.removed.push(Object.assign(x, { value: show(f) + ' → tolto' }));
+                else sh.changed.push(Object.assign(x, { value: show(f) + ' → ' + show(t) }));
+            });
+            const all = sh.added.concat(sh.changed, sh.removed).sort(byDate);
+            const alerts = all.length ? [1] : [];
+            if(all.length) {
+                const cnt = [sh.changed.length && `${sh.changed.length} ${sh.changed.length === 1 ? 'modificato' : 'modificati'}`, sh.added.length && `${sh.added.length} ${sh.added.length === 1 ? 'nuovo' : 'nuovi'}`, sh.removed.length && `${sh.removed.length} ${sh.removed.length === 1 ? 'tolto' : 'tolti'}`].filter(Boolean).join(', ');
+                if(sh.added.length >= 3 && !sh.changed.length && !sh.removed.length) {
+                    const months = [...new Set(sh.added.map(a => a.label.split(' ').slice(-1)[0]))].join(', ');
+                    push({ kind:'nuovi', title:'Nuovi turni pubblicati', detail:`${sh.added.length} giorni assegnati (${months})`, items: all, text:`<b>Nuovi turni pubblicati</b> — ${sh.added.length} giorni` });
+                } else push({ kind:'modifiche', title: all.length === 1 ? 'Un tuo turno è cambiato' : 'I tuoi turni sono cambiati', detail:`${all.length === 1 ? '1 giorno' : all.length + ' giorni'}: ${cnt}`, items: all, text:`<b>I tuoi turni sono cambiati</b> — ${cnt}` });
+            }
+            if(repAdd.length || repDel.length) {
+                const items = repAdd.concat(repDel).sort(byDate), one = items.length === 1;
+                const title = repAdd.length && repDel.length ? 'Le tue reperibilità sono cambiate' : repAdd.length ? (one ? 'Ti è stata aggiunta una reperibilità' : `Ti sono state aggiunte ${items.length} reperibilità`) : (one ? 'Ti è stata tolta una reperibilità' : `Ti sono state tolte ${items.length} reperibilità`);
+                push({ kind:'rep', title, detail: one ? items[0].label : items.length + ' giorni', items, text:`<b>${title}</b>` });
+                alerts.push(1);
+                if(!all.length) setTimeout(() => { try { showChangeAlert([`<b>📟 ${esc(title)}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${items.map(i => esc(i.label + ': ' + i.value)).join('<br>')}</span>`]); } catch(e) {} }, 300);
+            }
+            if(alerts.length) { saveNotifications(); updateBadge(); if(all.length) showChangeAlert2(sh, myDriver && myDriver.name); if(document.getElementById('notif-center-modal').classList.contains('open')) renderNotifList(); }
         }
         localStorage.setItem(snapKey, JSON.stringify(current));
         if(prefs.notifyRep !== false) checkReperibilitaReminder(myDriver);
@@ -635,7 +659,16 @@
         const me = prefOwner(); if(me === 'OSPITE') return;
         let ch = false; notifHistory.forEach(n => { if(!n.owner) { n.owner = me; ch = true; } }); if(ch) saveNotifications();
     }
-    function myNotifs() { const me = prefOwner(); return me === 'OSPITE' ? [] : notifHistory.filter(n => n.owner === me); }
+    // 04/12/2026 (Mat): chi non è coordinatore o TESTER vede solo gli avvisi che riguardano lui:
+    // turni cambiati, reperibilità aggiunte/tolte, esito delle sue richieste (ferie, permessi...).
+    function notifIsStaff() { return !!(typeof isCoordinator !== 'undefined' && isCoordinator) || (typeof isTester === 'function' && isTester()); }
+    function notifIsPersonal(n) {
+        const k = notifKind(n);
+        if(['nuovi', 'nuovo', 'modificato', 'modifiche', 'rimosso', 'domani', 'esito_ok', 'esito_no'].includes(k)) return true;
+        if(k === 'rep') return !/in donazione/i.test(n.title || '');
+        return k === 'richiesta' && /^ins_/.test(String(n.id));   // vecchio avviso "Richiesta inserita nei turni"
+    }
+    function myNotifs() { const me = prefOwner(); if(me === 'OSPITE') return []; const all = notifIsStaff(); return notifHistory.filter(n => n.owner === me && (all || notifIsPersonal(n))); }
     function saveNotifications() { localStorage.setItem('notifications_history_nurses', JSON.stringify(notifHistory)); }
     function updateBadge() { const c = myNotifs().filter(n => !n.read && !n.archived).length; const b = document.getElementById('notif-badge'); if(c > 0) b.classList.add('visible'); else b.classList.remove('visible'); const bb = document.getElementById('bnav-notif-badge'); if(bb) bb.classList.toggle('visible', c > 0); }
     function openNotifCenter() {
@@ -705,6 +738,8 @@
         nota:       { icon:'sticky_note_2',   color:'#7c3aed', title:'Nota' },
         richiesta:  { icon:'assignment',      color:'#7c3aed', title:'Nuova richiesta' },
         nota:       { icon:'sticky_note_2',   color:'#0d9488', title:'Nota per il coordinatore' },
+        esito_ok:   { icon:'verified',        color:'#16a34a', title:'Richiesta approvata' },
+        esito_no:   { icon:'block',           color:'#dc2626', title:'Richiesta rifiutata' },
         altro:      { icon:'notifications',   color:'#64748b', title:'Avviso' }
     };
     function notifKind(n) {

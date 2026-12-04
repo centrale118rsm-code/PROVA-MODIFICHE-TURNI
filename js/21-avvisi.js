@@ -16,7 +16,7 @@
         { k: 'rep', ico: 'phone_in_talk', lbl: 'Reperibilità' },
         { k: 'archivio', ico: 'archive', lbl: 'Archivio' }
     ];
-    const GROUP_OF = k => (k === 'richiesta' || k === 'nota') ? 'rich' : k === 'rep' ? 'rep' : 'turni';
+    const GROUP_OF = k => (k === 'richiesta' || k === 'nota' || k === 'esito_ok' || k === 'esito_no') ? 'rich' : k === 'rep' ? 'rep' : 'turni';
     const SENDER = { rich: 'Richieste', rep: 'Reperibilità', turni: 'Turni' };
     const avFrom = n => { const k = avKind(n); return k === 'nota' ? 'Note' : SENDER[GROUP_OF(k)]; };
     const avId = id => String(id);
@@ -189,7 +189,8 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
         const mine = avMine();
         box.innerHTML = FOLDERS.map(f => {
             const n = f.k === 'archivio' || f.k === 'star' ? 0 : mine.filter(x => !x.read && avIn(f.k, x)).length;
-            return `<button class="av-chip ${AV.folder === f.k ? 'on' : ''}" onclick="avFolder('${f.k}')"><span class="material-icons-round">${f.ico}</span>${f.lbl}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</button>`;
+            const lbl = f.k === 'rich' && !(typeof notifIsStaff === 'function' && notifIsStaff()) ? 'Le mie richieste' : f.lbl;   // 04/12: il dipendente vede solo le sue
+            return `<button class="av-chip ${AV.folder === f.k ? 'on' : ''}" onclick="avFolder('${f.k}')"><span class="material-icons-round">${f.ico}</span>${lbl}${n ? `<i>${n > 99 ? '99+' : n}</i>` : ''}</button>`;
         }).join('');
         const on = box.querySelector('.av-chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -356,6 +357,54 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
     window.updateArchiveAllBtnVisibility = function () {};
     window.clearAllNotif = window.avAllRead;
     window.avRender = avRender;
+    // ── 04/12/2026 (Mat): esito delle MIE richieste dal portale (ferie, permessi, cambi...) ──
+    // Approvata / rifiutata dal coordinatore e inserita nei turni: un avviso solo a chi l'ha chiesta.
+    // Lo stato visto si ricorda sul telefono: al primo avvio non arrivano gli arretrati.
+    const avReqNorm = n => String(n || '').toUpperCase().trim().replace(/\.$/, '');
+    const avReqVerdict = r => { const a = String(r.headNurseApproval || '').toLowerCase(); return (a === 'si' || a === 'approvata' || a === 'ok') ? 'ok' : (a === 'no' || a === 'rifiutata') ? 'no' : ''; };
+    function avReqSeen(me) { try { return JSON.parse(localStorage.getItem('av_req_seen_v1_' + me) || 'null'); } catch (e) { return null; } }
+    function avReqOnSnap(docs) {
+        const me = (typeof prefOwner === 'function') ? prefOwner() : 'OSPITE'; if (me === 'OSPITE') return;
+        const old = avReqSeen(me), first = !old, seen = old || {}, popups = [];
+        docs.forEach(d => {
+            const r = d.data() || {}, id = d.id; if (r.obscured || avReqNorm(r.name) !== avReqNorm(me)) return;
+            const v = avReqVerdict(r), ins = r.insertedInShifts ? 1 : 0, st = v + '|' + ins, was = seen[id];
+            seen[id] = st; if (first || was === st) return;   // richiesta nuova già decisa mentre l'app era chiusa: avvisa lo stesso
+            const [wv, wins] = (was || '|0').split('|');
+            const tipo = (typeof RICHIESTE_TYPE_LABELS !== 'undefined' && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || 'Richiesta').replace(/_/g, ' ');
+            const fd = x => x ? new Date(x).toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) : '';
+            const per = r.dateFrom ? (r.dateTo && r.dateTo !== r.dateFrom ? `dal ${fd(r.dateFrom)} al ${fd(r.dateTo)}` : `il ${fd(r.dateFrom)}`) : '';
+            const add = (kind, nid, title, detail, ico) => {
+                if (notifHistory.some(n => String(n.id) === nid)) return;
+                notifHistory.unshift({ id: nid, ts: Date.now(), kind, title, detail, text: `<b>${esc(title)}</b> — ${esc(detail)}`, read: false, archived: false, date: new Date().toLocaleString(), type: 'turno', owner: me, reqId: id });
+                popups.push(`<b>${ico} ${esc(title)}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(detail)}</span>`);
+            };
+            const what = tipo + (per ? ' · ' + per : '');
+            if (v === 'ok' && wv !== 'ok') add('esito_ok', 'esito_' + id + '_ok', 'La tua richiesta è stata approvata', what, '✅');
+            if (v === 'no' && wv !== 'no') add('esito_no', 'esito_' + id + '_no', 'La tua richiesta è stata rifiutata', what, '❌');
+            if (ins && wins !== '1') {
+                let done = false; try { done = !!localStorage.getItem('req_inserted_' + id); localStorage.setItem('req_inserted_' + id, '1'); } catch (e) {}
+                if (!done) add('esito_ok', 'ins_' + id, 'Richiesta inserita nei turni', what, '📅');
+            }
+        });
+        try { localStorage.setItem('av_req_seen_v1_' + me, JSON.stringify(seen)); } catch (e) {}
+        if (!popups.length) return;
+        saveNotifications(); updateBadge();
+        try { const m = document.getElementById('notif-center-modal'); if (m && m.classList.contains('open')) avRender(); } catch (e) {}
+        try { showChangeAlert(popups); } catch (e) {}
+    }
+    window.avReqOnSnap = avReqOnSnap;
+    let avReqOn = false;
+    function avReqListen() {
+        if (avReqOn || typeof db === 'undefined' || typeof fbReady === 'undefined' || !fbReady || (typeof SERVER_MODE !== 'undefined' && SERVER_MODE)) return;
+        if (typeof prefOwner !== 'function' || prefOwner() === 'OSPITE') return;
+        avReqOn = true;
+        const coll = typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni';
+        try { db.collection(coll).orderBy('timestamp', 'desc').limit(200).onSnapshot(snap => avReqOnSnap(snap.docs), e => { console.warn('Esiti richieste non leggibili:', e); avReqOn = false; }); }
+        catch (e) { avReqOn = false; }
+    }
+    setInterval(avReqListen, 5000); setTimeout(avReqListen, 3000);
+
     // indietro del telefono / Esc: prima chiude il dettaglio o la selezione
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return; const m = document.getElementById('notif-center-modal'); if (!m || !m.classList.contains('open')) return;
