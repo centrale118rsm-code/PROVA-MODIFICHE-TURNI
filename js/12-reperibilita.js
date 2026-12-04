@@ -765,7 +765,7 @@
         if(td) list = [td].concat(list);   // 04/12/2026 (Mat): anche in Modifica turni il TESTER vede e modifica tutte le colonne
         const me = prefMe(); rtMeIdx = me ? me.idx : null;
         // preferenza "la mia colonna per prima" (non in modifica turni: lì resta l'ordine vero)
-        if(me && prefs.myColFirst && !coordEditModeActive && list.includes(me)) list = [me].concat(list.filter(d => d !== me));
+        if(me && !coordEditModeActive && list.includes(me)) list = [me].concat(list.filter(d => d !== me));
         // colonne messe in evidenza toccando i nomi: affiancate per prime, nell'ordine in cui si toccano
         focusCols = focusCols.filter(i => list.some(d => d.idx === i));
         if(focusCols.length) list = focusCols.map(i => list.find(d => d.idx === i)).concat(list.filter(d => !focusCols.includes(d.idx)));
