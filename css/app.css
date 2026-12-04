@@ -577,7 +577,7 @@
         body.dark-mode .perm-note { background:#064e3b; color:#d1fae5; }
         /* copertura turnisti in Modifica turni: 1-2 = bordo arancio, 4+ = lampeggio rosso */
         body.coord-edit-mode td.cov-lo > .cell { outline:3px solid #f97316; outline-offset:-3px; }
-        body.coord-edit-mode td.cov-hi > .cell { outline:3px solid #dc2626; outline-offset:-3px; animation:covBlink 0.9s steps(1, end) infinite; }
+        body.coord-edit-mode td.cov-hi > .cell { outline:3px solid #dc2626; outline-offset:-3px; box-shadow:0 0 0 2px #dc2626; }   /* cerchiata di rosso, ferma (04/12/2026, Mat: niente lampeggio) */
         @keyframes covBlink { 0%, 49% { outline-color:#dc2626; box-shadow:0 0 0 2px #dc2626, 0 0 14px rgba(220,38,38,0.85); filter:none; } 50%, 100% { outline-color:#ef4444; box-shadow:none; filter:brightness(1.35) saturate(0.55); } }
         .ab-pill.wide { min-width:44px; padding:0 7px; }
         #ab-view-detail .abd-counters { grid-template-columns:repeat(4,1fr); }
