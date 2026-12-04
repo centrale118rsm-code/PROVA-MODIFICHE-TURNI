@@ -15,6 +15,10 @@
         return o;
     }
 
+    // Sessioni della nuova app (pannello admin: accessi e attività). Raccolta propria, mai quella
+    // della vecchia app (app_sessions): la prova scrive in "prova_autisti_accessi", l'ufficiale in "autisti_accessi".
+    function asSessRef() { return db.collection(DATA_NS + 'autisti_accessi'); }
+
     // ── Excel autisti (turni.xlsx) ──────────────────────────────────────
     // Riga 1: mesi ("GENNAIO . 1"), riga 2: giorni (in colonna 1 l'anno). Poi per ogni autista
     // una riga con i turni e, sotto, una riga con le assenze (codici minuscoli). Righe 29-32:
@@ -979,7 +983,7 @@
         listenAbsMinutes();     // ore delle assenze importate dal file Excel principale
         asListenProduction(); asStart();   // autisti: dati dell'app in uso (sola lettura), note, veicoli, scherzi
         try {
-            await asNoopRef().doc(sessionId).set({
+            await asSessRef().doc(sessionId).set({
                 device: getDeviceLabel(),
                 userAgent: navigator.userAgent,
                 identity: userIdentity || null,
@@ -994,7 +998,7 @@
         document.addEventListener('visibilitychange', sendHeartbeat);
         window.addEventListener('pagehide', () => {
             try {
-                asNoopRef().doc(sessionId).set({ online:false, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true });
+                asSessRef().doc(sessionId).set({ online:false, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true });
             } catch(e) {}
         });
     }
@@ -1031,7 +1035,7 @@
 
     function writeIdentityToSession() {
         if(!fbReady) return Promise.resolve();
-        return asNoopRef().doc(sessionId)
+        return asSessRef().doc(sessionId)
             .set({ identity: userIdentity || null, online: document.visibilityState === 'visible' }, { merge:true })
             .catch(e => console.error("Errore aggiornamento identità sessione:", e));
     }
@@ -1161,7 +1165,7 @@
         if(!fbReady) return;
         if(document.visibilityState !== 'visible' && !(e && e.type === 'visibilitychange')) return;
         if(LIVE.paused) return;   // in pausa: niente segnali
-        asNoopRef().doc(sessionId).set({
+        asSessRef().doc(sessionId).set({
             lastActive: firebase.firestore.FieldValue.serverTimestamp(),
             currentView: currentViewLabel,
             online: document.visibilityState === 'visible'
@@ -1191,7 +1195,7 @@
             online: document.visibilityState === 'visible'
         };
         if(changed) payload.viewHistory = sessionViewHistory;
-        asNoopRef().doc(sessionId).set(payload, { merge:true }).catch(()=>{});
+        asSessRef().doc(sessionId).set(payload, { merge:true }).catch(()=>{});
     }
 
     // ── Config remota (colori, nomi operatori, orari) ───────────────────────
