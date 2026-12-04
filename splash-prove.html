@@ -12,7 +12,10 @@
         .spl-hi > span { display:block; white-space:nowrap; }
         .spl-nm:empty { display:none; }
         .spl-hi:not(.has-nm) #splash-hello::after, .spl-nm::after { content:"."; color:#e11d48; }
-        .spl-stage { position:relative; width:min(84vw, 440px, 50vh); aspect-ratio:375/380; }
+        .spl-stage { position:relative; width:min(84vw, 440px, 44vh); aspect-ratio:375/380; }
+        /* nome della squadra sotto il logo, rosso e inclinato come il "118" (04/12, Mat) */
+        .spl-team { margin-top:clamp(22px, 4vh, 40px); padding:0 16px; max-width:100%; box-sizing:border-box; white-space:nowrap; font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:clamp(22px, 7.2vw, 48px); line-height:1; letter-spacing:.02em; text-transform:uppercase;
+            color:#d4101f; background:linear-gradient(180deg, #f0202f 0%, #c40c1a 55%, #9e0612 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; transform:skewX(-12deg); }
         .spl-mark, .spl-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; user-select:none; }
         .spl-lines { overflow:visible; }
         .spl-lines path { fill:none; stroke-width:1.6; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
@@ -32,6 +35,7 @@
         #loader .spl-lines { animation:splWipe 1.1s cubic-bezier(.45,0,.25,1) .2s both, splFade .5s ease 1.7s forwards !important; }
         #loader .spl-mark { animation:splWipe 1.1s cubic-bezier(.45,0,.25,1) .55s both !important; }
         #loader .spl-stage { animation:splBeat .5s ease 2.05s !important; }
+        #loader .spl-team { animation:splWipe .8s cubic-bezier(.45,0,.25,1) 1.2s both !important; }
         #loader .spl-stage::after { animation:splShadow .8s ease .9s forwards !important; }
         #loader .spl-shine::before { animation:splShine .9s cubic-bezier(.4,0,.2,1) 1.45s forwards !important; }
         #loader .spl-ecg path { animation:splEcg 1s cubic-bezier(.35,0,.65,1) 1.55s forwards !important; }
@@ -42,12 +46,12 @@
         @keyframes splShine { to{ transform:translateX(330%) skewX(-12deg); } }
         @keyframes splBeat { 0%,100%{ transform:none; } 35%{ transform:scale(1.035); } }   /* il logo "batte" quando l'ECG passa sul picco */
         @keyframes splEcg { to{ stroke-dashoffset:-1000; } }
-        @media (prefers-reduced-motion:reduce) { html #loader .spl-hi, html #loader .spl-lines, html #loader .spl-mark, html #loader .spl-ecg path, html #loader .spl-shine::before, html #loader .spl-stage { animation:none !important; } html #loader .spl-ecg { display:none; } html #loader .spl-lines { opacity:0; } }
+        @media (prefers-reduced-motion:reduce) { html #loader .spl-hi, html #loader .spl-lines, html #loader .spl-mark, html #loader .spl-ecg path, html #loader .spl-shine::before, html #loader .spl-stage, html #loader .spl-team { animation:none !important; } html #loader .spl-ecg { display:none; } html #loader .spl-lines { opacity:0; } }
         .spl-ver { display:none; }   /* versione dell'app: resta nel codice (aggiornarla a ogni pubblicazione) ma non si vede (04/12, Mat: solo il saluto) */
         #loader #manual-upload { position:relative; z-index:1; margin:auto 0; text-align:center; }
         #loader #manual-upload p { color:#0b0b0f !important; }
 
-.again{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);border:0;border-radius:999px;padding:12px 22px;font:800 14px 'Plus Jakarta Sans',sans-serif;background:#e11d48;color:#fff;box-shadow:0 6px 20px rgba(225,29,72,.35)}
+.again{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);border:0;border-radius:999px;padding:12px 22px;font:800 14px 'Plus Jakarta Sans',sans-serif;background:#e11d48;color:#fff;box-shadow:0 6px 20px rgba(225,29,72,.35)}
 </style></head><body>
 <p style="position:fixed;top:40%;width:100%;text-align:center;font:600 15px 'Plus Jakarta Sans',sans-serif;color:#64748b">(qui sotto ci sarebbero i turni)</p>
 <div id="loader">
@@ -59,6 +63,7 @@
             <svg class="spl-lines" viewBox="0 0 375 380" preserveAspectRatio="none" aria-hidden="true"><g class="lb"><path d="M236 33 L230 29 L201 42 L193 42 L190 35 L199 15 L199 11 L193 7 L155 8 L140 42 L134 46 L110 30 L103 30 L69 64 L69 68 L90 84 L90 89 L53 106 L49 110 L52 127 L55 131 L55 140 L64 144 L78 138 L85 130 L91 130 L94 133 L94 152 L90 164 L96 168 L134 167 L148 138 L148 132 L154 128 L162 130 L168 136 L178 137 L184 143 L190 143 L202 129 L211 123 L218 111 L218 106 L199 91 L199 86 L206 81 L238 68 L242 64 Z"/></g><g class="lr"><path d="M220 175 L218 173 L175 173 L151 191 L132 198 L128 198 L127 193 L132 181 L131 174 L87 173 L63 191 L43 198 L38 207 L37 219 L53 220 L55 222 L55 227 L7 348 L6 359 L59 360 L62 358 L119 214 L123 214 L124 219 L126 220 L141 220 L143 222 L143 227 L94 351 L94 358 L96 360 L149 359 L153 353 L193 248 L218 187 Z"/><path d="M362 186 L355 180 L343 175 L328 172 L306 171 L286 172 L263 176 L247 182 L239 187 L229 198 L220 218 L216 231 L216 243 L224 253 L230 256 L230 260 L213 266 L199 275 L194 282 L175 329 L174 340 L177 347 L185 354 L199 359 L225 362 L263 360 L284 355 L300 347 L313 332 L332 284 L332 272 L326 266 L318 263 L316 261 L316 257 L333 250 L341 244 L351 233 L365 199 L365 192 Z"/><path d="M275 269 L278 272 L278 277 L257 331 L248 338 L236 338 L233 335 L233 330 L255 275 L260 270 L265 268 Z"/><path d="M303 194 L307 198 L307 203 L292 241 L288 246 L284 248 L271 248 L268 245 L268 240 L284 201 L291 195 Z"/></g></svg>
             <svg class="spl-ecg" viewBox="-562.5 0 1500 380" preserveAspectRatio="none" aria-hidden="true"><path class="g" pathLength="1000" d="M-600 133 H164 L174 155 L194.5 100 L200 166 L219.7 111 L222.3 163 L228 135 L237 111.5 L241.6 132.5 H1000"/><path class="l" pathLength="1000" d="M-600 133 H164 L174 155 L194.5 100 L200 166 L219.7 111 L222.3 163 L228 135 L237 111.5 L241.6 132.5 H1000"/><path class="h" pathLength="1000" d="M-600 133 H164 L174 155 L194.5 100 L200 166 L219.7 111 L222.3 163 L228 135 L237 111.5 L241.6 132.5 H1000"/></svg>
         </div>
+        <div class="spl-team">Autisti soccorritori</div>
         <div class="spl-ver" id="splash-ver">Versione 2026.12.04</div>
     </div>
 </div>
