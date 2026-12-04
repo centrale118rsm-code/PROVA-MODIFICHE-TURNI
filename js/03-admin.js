@@ -9,6 +9,7 @@
         home:       ['Pannello di controllo', 'Tutte le cartelle: tocca quello che vuoi controllare'],
         panoramica: ['Panoramica', 'Stato dell’app e cose da guardare'],
         motore:     ['Motore notifiche', 'Il servizio su GitHub che manda le notifiche e aggiorna i calendari'],
+        attivita:   ['Attività', 'Cosa guardano, cosa aprono e cosa toccano, passo per passo'],
         persone:    ['Scheda di ognuno', 'Chi entra, da quali dispositivi, cosa fa e cosa può fare'],
         ruoli:      ['Ruoli e permessi', 'Cosa può fare ogni tipo di account'],
         richieste:  ['Richieste del portale', 'Cambi turno, cessioni, ferie e permessi chiesti dal portale'],
@@ -114,7 +115,7 @@
     }
     function admRenderTab() {
         if(!document.getElementById('admin-panel-modal') || document.getElementById('admin-panel-modal').style.display === 'none') return;
-        const f = { panoramica: admRenderPanoramica, errori: admRenderErrori, identita: admRenderIdentita, ruota: admRenderRuota, password: admRenderGate, account: admRenderAccounts, registro: admRenderRegistro, accessi: renderAdminAccessList, consumi: consRender, home: admRenderHome, motore: admRenderMotoreTab, persone: admRenderPersone, ruoli: admRenderRuoli, richieste: admRenderRichieste, desiderate: admRenderDesiderate, copie: admRenderCopie }[admTab];
+        const f = { panoramica: admRenderPanoramica, errori: admRenderErrori, identita: admRenderIdentita, ruota: admRenderRuota, password: admRenderGate, account: admRenderAccounts, registro: admRenderRegistro, accessi: renderAdminAccessList, consumi: consRender, home: admRenderHome, motore: admRenderMotoreTab, attivita: admRenderAttivita, persone: admRenderPersone, ruoli: admRenderRuoli, richieste: admRenderRichieste, desiderate: admRenderDesiderate, copie: admRenderCopie }[admTab];
         if(f) { try { f(); } catch(e) { console.warn('Pannello admin:', e); } }
     }
     const admLoadingHtml = () => `<div class="adm-empty"><span class="material-icons-round adm-spin">autorenew</span>Carico i dati…</div>`;
@@ -339,13 +340,13 @@
     // motore delle notifiche, richieste del portale, ferie desiderate, copie di sicurezza.
     const ADM_FOLDERS = [
         { id:'stato',   name:'Stato e salute',    desc:'Funziona tutto? Errori, motore, consumi', icon:'monitor_heart', color:'#16a34a', tabs:['panoramica', 'errori', 'motore', 'consumi'] },
-        { id:'persone', name:'Persone e accessi', desc:'Chi entra, da dove e cosa fa',            icon:'groups',        color:'#2563eb', tabs:['account', 'persone', 'accessi', 'identita', 'ruoli'] },
+        { id:'persone', name:'Persone e accessi', desc:'Chi entra, da dove e cosa fa',            icon:'groups',        color:'#2563eb', tabs:['attivita', 'account', 'persone', 'accessi', 'identita', 'ruoli'] },
         { id:'turni',   name:'Turni e richieste', desc:'Modifiche, richieste, ferie desiderate',  icon:'edit_calendar', color:'#d97706', tabs:['registro', 'richieste', 'desiderate'] },
         { id:'dati',    name:'Dati e sicurezza',  desc:'Copie di sicurezza ed esportazione',      icon:'shield',        color:'#0f766e', tabs:['copie', 'esporta', 'password'] },
         { id:'config',  name:'Configurazione',    desc:'Colori, nomi, orari e avvisi per tutti',  icon:'tune',          color:'#7c3aed', tabs:['aspetto', 'operatori', 'turni', 'testi'] },
         { id:'svago',   name:'Portale e svago',   desc:'Regole del portale, ruota e scherzi',     icon:'celebration',   color:'#db2777', tabs:['bibbia', 'ruota', 'scherzo'] }
     ];
-    const ADM_TAB_ICON = { account:'manage_accounts', panoramica:'dashboard', errori:'bug_report', motore:'smart_toy', consumi:'data_usage', persone:'contacts', accessi:'insights', identita:'how_to_reg', ruoli:'verified_user',
+    const ADM_TAB_ICON = { attivita:'travel_explore', account:'manage_accounts', panoramica:'dashboard', errori:'bug_report', motore:'smart_toy', consumi:'data_usage', persone:'contacts', accessi:'insights', identita:'how_to_reg', ruoli:'verified_user',
         registro:'history', richieste:'inbox', desiderate:'beach_access', copie:'backup', esporta:'file_download', password:'lock', aspetto:'palette', operatori:'badge', turni:'schedule', testi:'campaign', bibbia:'menu_book', ruota:'casino', scherzo:'celebration' };
     function admFoldToggle(id) { vibrate(); const f = document.querySelector(`#admin-panel-modal .adm-fold[data-fold="${id}"]`); if(f) f.classList.toggle('open'); }
     function admBackHome() {
@@ -368,6 +369,7 @@
             if(t === 'panoramica') { const i = admIssues(); return i.length ? [n(i.length, 'cosa da guardare', 'cose da guardare'), i[0].sev === 'err' ? 'err' : 'warn'] : ['tutto ok', 'ok']; }
             if(t === 'errori') { const e = admProblems(1); return e.length ? [n(e.length, 'tipo di errore', 'tipi di errore') + ' (24 h)', e.some(g => g.kind !== 'console') ? 'err' : 'warn'] : ['nessuno in 24 ore', 'ok']; }
             if(t === 'motore') { const M = admMotore(); if(!M) return [admMotoreData.pending ? 'controllo…' : 'GitHub non risponde', '']; return ['ultimo giro ' + admAgo(M.last), M.failed24 || !M.ok ? 'err' : Date.now() - M.last > 36e5 ? 'warn' : 'ok']; }
+            if(t === 'attivita') { const t0 = new Date().setHours(0, 0, 0, 0); const p = new Set(admReal().filter(x => (admMs(x.lastActive) || admMs(x.startTime)) >= t0).map(admSessName)); return [p.size + (p.size === 1 ? ' persona' : ' persone') + ' oggi', p.size ? 'ok' : '']; }
             if(t === 'persone') { const p = admPeople().filter(x => x.sess.length); return [n(p.length, 'persona attiva', 'persone attive') + ' (14 gg)', '']; }
             if(t === 'accessi') { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const s = admReal().filter(x => admMs(x.startTime) >= t0.getTime()); const on = admReal().filter(x => x.online).length; return [n(s.length, 'accesso', 'accessi') + ' oggi' + (on ? ' · ' + on + ' online' : ''), on ? 'ok' : '']; }
             if(t === 'identita') { const m = admIdentityRows().filter(r => r.active.length > 1); return m.length ? [n(m.length, 'nome doppio', 'nomi doppi'), 'warn'] : ['', '']; }
@@ -515,6 +517,7 @@
                 <div class="adm-card"><h4><span class="material-icons-round">devices</span>Dispositivi usati</h4>${Object.keys(dv).length ? `<div class="adm-rows">${Object.entries(dv).sort((a, b) => b[1].last - a[1].last).map(([k, v]) => `<div class="adm-row"><span class="material-icons-round">${/iphone|android|telefono|mobile/i.test(k) ? 'smartphone' : /ipad|tablet/i.test(k) ? 'tablet' : 'computer'}</span><div><b>${admEsc(k)}</b><small>${v.n} accessi · ultimo ${admAgo(v.last)}</small></div></div>`).join('')}</div>` : '<div class="adm-empty sm"><span class="material-icons-round">devices</span>Nessun dispositivo negli ultimi ' + ADM_DAYS + ' giorni</div>'}
                     ${idRow && idRow.active.length ? `<div class="adm-row-act"><button class="adm-btn sm" onclick="admGo('identita')"><span class="material-icons-round">how_to_reg</span>Nomi e identità</button></div>` : ''}</div>
             </div>
+            <div class="adm-card"><h4><span class="material-icons-round">travel_explore</span>Cosa guarda e cosa tocca</h4>${p.sess.length ? p.sess.slice().sort((a, b) => (admMs(b.lastActive) || admMs(b.startTime)) - (admMs(a.lastActive) || admMs(a.startTime))).slice(0, 10).map(s => actSessionCard(s, false)).join('') + (p.sess.length > 10 ? `<button class="adm-btn sm" onclick="actWho='${admEsc(p.name).replace(/'/g, '&#39;')}';actPeriod=14;admGo('attivita')"><span class="material-icons-round">travel_explore</span>Tutte le ${p.sess.length} aperture</button>` : '') : '<div class="adm-empty sm"><span class="material-icons-round">hourglass_empty</span>Nessuna apertura negli ultimi ' + ADM_DAYS + ' giorni</div>'}</div>
             <div class="adm-card"><h4><span class="material-icons-round">timeline</span>Cosa ha fatto</h4>${ev.length ? `<ul class="adm-tl">${ev.slice(0, 80).map(e => `<li class="k-${e.k}"><i><span class="material-icons-round">${e.ico}</span></i><span class="adm-tl-t">${admWhen(e.t)}</span><div>${e.h}</div>${e.s ? `<small>${admEsc(e.s)}</small>` : ''}</li>`).join('')}</ul>${ev.length > 80 ? `<small class="adm-muted">Mostrate le ultime 80.</small>` : ''}` : '<div class="adm-empty sm"><span class="material-icons-round">hourglass_empty</span>Nessuna attività registrata</div>'}</div>`;
     }
 
@@ -927,7 +930,7 @@
         document.getElementById('access-detail-last').innerText = formatLastActive(a.lastActive);
         const startMs = tsToMillis(a.startTime) || Date.now();
         document.getElementById('access-detail-body').dataset.start = startMs;
-        renderAccessDetailHistory(a.viewHistory || []);
+        renderAccessDetailHistory(a.viewHistory || [], a.acts || []);
         let m = document.getElementById('access-detail-modal'); m.style.display = 'flex';
         setTimeout(() => m.classList.add('open'), 10);
         if(!accessDetailTicker) accessDetailTicker = setInterval(refreshAccessDetailDuration, 1000);
@@ -946,8 +949,9 @@
         const h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
         document.getElementById('access-detail-duration').innerText = h > 0 ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m ${String(s).padStart(2,'0')}s`;
     }
-    function renderAccessDetailHistory(history) {
+    function renderAccessDetailHistory(history, acts) {
         const c = document.getElementById('access-detail-history'); if(!c) return;
+        if(acts && acts.length) { c.innerHTML = `<ul class="act-steps" style="margin:0 16px">${actSteps({ viewHistory: history, acts }).reverse().map(actStepHtml).join('')}</ul>`; return; }
         if(!history || history.length === 0) { c.innerHTML = `<div class="admin-empty"><span class="material-icons-round">visibility_off</span><br>Nessuna cronologia disponibile.</div>`; return; }
         const sorted = history.slice().reverse();
         c.innerHTML = sorted.map(h => `<div class="history-item">

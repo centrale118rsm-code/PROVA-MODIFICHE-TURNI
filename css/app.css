@@ -2801,6 +2801,25 @@
         .adm-tl li.k-req > i { border-color:#7c3aed; } .adm-tl li.k-req > i .material-icons-round { color:#7c3aed; }
         .adm-tl li.k-des > i { border-color:#16a34a; } .adm-tl li.k-des > i .material-icons-round { color:#16a34a; }
         .adm-tl li b { font-weight:700; } .adm-tl li small { display:block; color:var(--text-sec); font-size:.72rem; margin-top:1px; } .adm-tl-t { color:var(--text-sec); font-size:.7rem; font-weight:700; }
+        /* Attività di chi usa l'app (pannello admin) */
+        .act-tools { flex-wrap:wrap; gap:8px; }
+        .act-who { padding:7px 10px; border:1px solid var(--border); border-radius:10px; background:var(--bg-card); color:var(--text-main); font:700 .78rem 'Plus Jakarta Sans',sans-serif; max-width:100%; }
+        .act-sess { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:12px 14px; margin:0 0 10px; }
+        .act-sess.on { border-color:#16a34a; box-shadow:0 0 0 1px #16a34a33; }
+        .act-sess-h { display:flex; align-items:center; gap:10px; }
+        .act-sess-h b { font-size:.86rem; } .act-sess-h small { display:block; color:var(--text-sec); font-size:.72rem; margin-top:2px; }
+        .act-live { color:#16a34a; font-weight:800; }
+        .act-steps { list-style:none; margin:10px 0 0; padding:0; border-top:1px dashed var(--border); }
+        .act-steps li { display:flex; align-items:flex-start; gap:8px; padding:6px 0; font-size:.8rem; color:var(--text-main); border-bottom:1px dashed var(--border); }
+        .act-steps li:last-child { border-bottom:none; }
+        .act-steps li > .material-icons-round { font-size:16px; color:#2563eb; margin-top:1px; }
+        .act-steps li.act-tap > .material-icons-round { color:#7c3aed; } .act-steps li.act-day > .material-icons-round, .act-steps li.act-open > .material-icons-round { color:#d97706; } .act-steps li.act-app > .material-icons-round { color:#64748b; }
+        .act-steps li small { display:block; color:var(--text-sec); font-size:.7rem; margin-top:1px; }
+        .act-h { flex:0 0 40px; color:var(--text-sec); font-size:.72rem; font-weight:800; font-variant-numeric:tabular-nums; padding-top:1px; }
+        .act-more { margin-top:8px; } .act-none { font-size:.76rem; margin-top:8px; }
+        .act-bars { display:flex; flex-direction:column; gap:6px; }
+        .act-bar { display:grid; grid-template-columns:minmax(0,1fr) 34%  28px; align-items:center; gap:8px; font-size:.76rem; }
+        .act-bar span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .act-bar i { height:8px; border-radius:6px; background:#2563eb; min-width:4px; } .act-bar b { text-align:right; font-variant-numeric:tabular-nums; }
         /* ruoli */
         .adm-roles { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
         .adm-role { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:14px 16px; min-width:0; }

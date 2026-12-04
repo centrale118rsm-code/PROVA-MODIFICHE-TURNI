@@ -1052,7 +1052,7 @@
             if(SERVER_MODE || !fbReady) return;
             const e = { t: Date.now(), mode: wheelMode, winner: String(winner || ''), slot: wheelMode === 'slots' ? String(wheelSlots[wheelCurrentSlotIdx] || '') : '', n: (wheelNamesOnWheel || []).length, by: userIdentity || '' };
             const FV = firebase.firestore.FieldValue;
-            asNoopRef().doc(sessionId).set({ wheelLog: FV.arrayUnion(e), wheelSpins: FV.increment(1) }, { merge:true }).catch(() => {});
+            asSessRef().doc(sessionId).set({ wheelLog: FV.arrayUnion(e), wheelSpins: FV.increment(1) }, { merge:true }).catch(() => {});
         } catch(e) {}
     }
     function renderWheelAssignList() {

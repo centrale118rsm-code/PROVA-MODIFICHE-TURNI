@@ -441,29 +441,17 @@
         }, e => console.warn('Richieste non disponibili:', e));
     }
 
-    // ── Sessioni dell'app autisti in uso (sola lettura, per l'area admin) ──
-    // Le stesse sessioni lette una volta sola (pannello admin): ultimi giorni, sola lettura.
+    // ── Sessioni dell'app (per l'area admin) ──
+    // Dal 04/12/2026 la nuova app scrive le sue sessioni (con schermate e tocchi) in asSessRef():
+    // stessa forma delle sessioni infermieri (startTime, lastActive, viewHistory, acts…).
     async function asSessionsGet(since) {
         if(!fbReady) return { docs: [] };
-        const ms = s => { const t = Date.parse(s || ''); return isNaN(t) ? null : { toMillis: () => t }; };
-        const snap = await db.collection('app_sessions').orderBy('startedAt', 'desc').limit(400).get();
-        const from = since && since.toMillis ? since.toMillis() : 0;
-        return { docs: snap.docs.map(d => { const x = d.data(), last = ms(x.lastActiveAt), st = ms(x.startedAt);
-            return { id: d.id, data: () => ({ identity: x.user && x.user !== 'Non identificato' ? x.user : null, device: x.device || '', userAgent: x.userAgent || '',
-                currentView: x.views ? Object.keys(x.views).slice(-1)[0] || 'App autisti in uso' : 'App autisti in uso',
-                viewHistory: x.views ? Object.keys(x.views).map(v => ({ view: v })) : [],
-                lastActive: last, startTime: st, online: !!last && Date.now() - last.toMillis() < 100000 }) }; })
-            .filter(d => { const t = d.data().startTime; return !from || (t && t.toMillis() >= from); }) };
+        return asSessRef().where('startTime', '>=', since).orderBy('startTime', 'desc').limit(1500).get();
     }
     function asSessionsQuery() {
         return { onSnapshot(cb, err) {
             if(!fbReady) return () => {};
-            const ms = s => { const t = Date.parse(s || ''); return isNaN(t) ? null : { toMillis: () => t }; };
-            return db.collection('app_sessions').orderBy('startedAt', 'desc').limit(50).onSnapshot(snap => {
-                cb({ docs: snap.docs.map(d => { const x = d.data(); const last = ms(x.lastActiveAt);
-                    return { id: d.id, data: () => ({ identity: x.user && x.user !== 'Non identificato' ? x.user : null, device: x.device || '', currentView: x.views ? Object.keys(x.views).slice(-1)[0] || 'App autisti in uso' : 'App autisti in uso',
-                        lastActive: last, startTime: ms(x.startedAt), online: !!last && Date.now() - last.toMillis() < 100000, viewHistory: [] }) }; }) });
-            }, err);
+            return asSessRef().orderBy('lastActive', 'desc').limit(200).onSnapshot(cb, err);
         } };
     }
 

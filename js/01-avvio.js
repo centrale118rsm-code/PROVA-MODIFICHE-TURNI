@@ -130,7 +130,7 @@
         if(was) return;
         try { if(typeof pendingChangesCount === 'function' && pendingChangesCount() > 0 && typeof draftSaveNow === 'function') draftSaveNow(); } catch(e) {}
         LIVE.subs.forEach(e => e.stop());
-        try { if(fbReady && typeof sessionId !== 'undefined') asNoopRef().doc(sessionId).set({ online:false, paused: why, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => {}); } catch(e) {}
+        try { if(fbReady && typeof sessionId !== 'undefined') asSessRef().doc(sessionId).set({ online:false, paused: why, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => {}); } catch(e) {}
     }
     function liveResume(claim) {
         if(!LIVE.paused) return;
@@ -138,7 +138,7 @@
         if(claim) liveTabsClaim();
         const o = document.getElementById('live-pause'); if(o) o.classList.remove('show');
         LIVE.subs.forEach(e => e.start());
-        try { if(fbReady && typeof sessionId !== 'undefined') asNoopRef().doc(sessionId).set({ online: document.visibilityState === 'visible', paused: null, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => {}); } catch(e) {}
+        try { if(fbReady && typeof sessionId !== 'undefined') asSessRef().doc(sessionId).set({ online: document.visibilityState === 'visible', paused: null, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => {}); } catch(e) {}
         try { if(typeof ccToast === 'function') ccToast('Turni di nuovo aggiornati in tempo reale'); } catch(e) {}
     }
     function liveShow() {
