@@ -638,7 +638,6 @@
         body.dark-mode tr.today td { background: #3b1406 !important; border-color: #ea580c !important; }
 
         /* LOADER */
-        #loader.quick { opacity:0 !important; pointer-events:none; }   /* riapertura veloce: niente benvenuto (04/12/2026) */
         #loader {
             position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center;
             flex-direction:column; text-align:center; padding:20px;
