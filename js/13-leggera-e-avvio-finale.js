@@ -1202,6 +1202,26 @@
         backToast('Premi di nuovo indietro per uscire');
         backExitTimer = setTimeout(() => { backExitTimer = null; backPushGuard(); }, 2500);
     });
+    // 04/12/2026 (Mat): i tasti della barra in basso (e quelli in alto) aprono UNA pagina alla volta:
+    // se sei in Avvisi e tocchi Mia pagina, Avvisi si chiude e si apre Mia pagina (e viceversa).
+    const NAV_PAGES = { me: ['me-modal'], notif: ['notif-center-modal'], chat: ['chat-modal', 'cn-pick'], menu: ['menu-dropdown'], oggi: [] };
+    const NAV_CLOSE = { 'chat-modal': () => closeChat(), 'me-modal': () => closeMyPage(), 'notif-center-modal': () => closeNotifCenter(), 'menu-dropdown': () => closeMenu() };
+    function navKeyOf(b) {
+        if(b.dataset && b.dataset.k && NAV_PAGES[b.dataset.k]) return b.dataset.k;
+        const oc = b.getAttribute('onclick') || '';
+        return /openMyPage/.test(oc) ? 'me' : /openNotifCenter/.test(oc) ? 'notif' : /openChat|openNotes|openChatNotePick/.test(oc) ? 'chat' : /toggleMenu/.test(oc) ? 'menu' : /scrollToToday/.test(oc) ? 'oggi' : null;
+    }
+    function navCloseOthers(key) {
+        const keep = NAV_PAGES[key] || [];
+        backOverlays().forEach(el => {
+            if(keep.includes(el.id)) return;
+            try { const f = NAV_CLOSE[el.id] || BACK_BUTTON_CLOSERS[el.id]; if(f) f(); else backGenericClose(el); } catch(e) { console.warn('Barra:', e); }
+        });
+    }
+    document.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('#bnav > button, .app-actions > .hdr-btn'); if(!b) return;
+        const k = navKeyOf(b); if(k) navCloseOthers(k);
+    }, true);
 
     // ══════════════════════════════════════════════════════════════════
     // MANIGLIA LATERALE — apre/chiude il pannello Richieste trascinando in orizzontale.

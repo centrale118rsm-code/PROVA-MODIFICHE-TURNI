@@ -288,7 +288,29 @@
     try { ['infermieri_identity_name'].forEach(k => { if(localStorage.getItem(k) === 'TEST') localStorage.setItem(k, TEST_OP); });
         if(localStorage.getItem('id_pw_ok_TEST') === '1') localStorage.setItem('id_pw_ok_' + TEST_OP, '1');
         ['acct118_prova', 'acct118'].forEach(k => { const a = JSON.parse(localStorage.getItem(k) || 'null'); if(a && a.name === 'TEST') { a.name = TEST_OP; localStorage.setItem(k, JSON.stringify(a)); } }); } catch(e) {}
-    function isTester() { return typeof userIdentity !== 'undefined' && userIdentity === TEST_OP; }
+    // 04/12/2026 (Mat): entrando come TESTER si sceglie se avere autorizzazioni illimitate ('full')
+    // o simulare un dipendente ('dip': niente coordinatore né admin, avvisi solo personali, colonna TESTER).
+    function testerMode() { try { return localStorage.getItem('tester_mode') || ''; } catch(e) { return ''; } }
+    function isTester() { return typeof userIdentity !== 'undefined' && userIdentity === TEST_OP && testerMode() !== 'dip'; }
+    let testerAsking = false;
+    async function testerChooseMode(force) {
+        if(testerAsking || typeof userIdentity === 'undefined' || userIdentity !== TEST_OP || typeof ccDialog !== 'function') return;
+        if(!force && testerMode()) return;
+        testerAsking = true; const was = testerMode();
+        try {
+            try { closeMenu(); } catch(e) {}
+            const v = await ccDialog('Accesso TESTER', 'Come vuoi usare l’app? Puoi cambiarlo quando vuoi dal Menu.', [
+                { label: 'Simula un dipendente', kind: '', value: 'dip' },
+                { label: 'Autorizzazioni illimitate', kind: 'primary', value: 'full' }]);
+            if(!v) { if(!was) try { localStorage.setItem('tester_mode', 'full'); } catch(e) {} return; }
+            try { localStorage.setItem('tester_mode', v); } catch(e) {}
+            if(v !== (was || 'full')) location.reload();
+        } finally { testerAsking = false; }
+    }
+    setTimeout(function testerBootAsk() {
+        try { if(userIdentity !== TEST_OP) { localStorage.removeItem('tester_mode'); return; } } catch(e) { return; }
+        if(!testerMode()) testerChooseMode();
+    }, 2500);
     const PW_IDENTITIES = [COORD_ID, TEST_OP];
     const ID_PW_H = ['4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a'];   // password del coordinatore (03/12/2026: una sola, la stessa ovunque)
     function identityPwOk(pw) { return pwMatch(String(pw || '').trim().toLowerCase(), ID_PW_H); }
@@ -1250,14 +1272,15 @@
     // in arrivo dal portale Richieste vengono inviate SOLO a chi risulta loggato
     // con lo stesso nome qui impostato. ──────────────────────────────────────
     let coordinatorName = COORD_DEFAULT;
-    let isCoordinator = userIdentity === TEST_OP;   // TESTER: coordinatore da subito (04/12/2026)
+    let isCoordinator = userIdentity === TEST_OP && testerMode() !== 'dip';   // TESTER: coordinatore da subito (04/12/2026), tranne se simula un dipendente
     function normalizeNameForMatch(n) {
         return (n || "").toString().toUpperCase().trim();
     }
     let richiesteListenerStarted = false;
     function checkIfIAmCoordinator() {
         if(userIdentity === 'TEST') userIdentity = TEST_OP;
-        isCoordinator = userIdentity === COORD_ID || userIdentity === TEST_OP || !!(userIdentity && coordinatorName && normalizeNameForMatch(userIdentity) === normalizeNameForMatch(coordinatorName))
+        try { if(userIdentity === TEST_OP) { if(!testerMode()) setTimeout(() => testerChooseMode(), 900); } else if(userIdentity) localStorage.removeItem('tester_mode'); } catch(e) {}   // 04/12: TESTER sceglie la modalità
+        isCoordinator = userIdentity === COORD_ID || (userIdentity === TEST_OP && testerMode() !== 'dip') || !!(userIdentity && coordinatorName && normalizeNameForMatch(userIdentity) === normalizeNameForMatch(coordinatorName))
             || AS_OPERATORI.includes(String(userIdentity || '').toUpperCase());   // autisti: Barbieri e Centrale ricevono le richieste
         if(isCoordinator && !richiesteListenerStarted && fbReady) { richiesteListenerStarted = true; listenIncomingRequests(); }
         if(opNotesVer) { notesAfterChange(); noteNotify(); }
