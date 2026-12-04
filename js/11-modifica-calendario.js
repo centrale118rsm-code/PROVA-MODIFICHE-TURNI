@@ -306,6 +306,8 @@
         }
         let td = e.target.closest('td[data-col]'); if(!td) return;
         e.preventDefault();
+        // 04/12/2026 (Mat): PL e PS dalla ruota chiedono subito giornata intera o quante ore (niente più orologio a parte)
+        if(!coordPaintTool.clear && (coordPaintTool.subV === 'pl' || coordPaintTool.subV === 'ps') && typeof PERM_HOURLY !== 'undefined') { sepPermKind = coordPaintTool.subV; openCellToolPopup(+td.dataset.col, +td.dataset.row, 'perm'); return; }
         coordPainting = true; coordPaintBatchEntries = []; coordPaintTouchedKeys = new Set();
         paintOneCell(+td.dataset.row, +td.dataset.col);
     }

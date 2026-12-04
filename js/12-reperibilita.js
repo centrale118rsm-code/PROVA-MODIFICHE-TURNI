@@ -762,7 +762,7 @@
         let list = (selectedDrivers.size === 0) ? visibleDrivers : visibleDrivers.filter(d => selectedDrivers.has(d.idx));
         const td = testColVisible() && drivers.find(d => d.test);
         // da TEST si vede per prima; in Modifica turni da TEST resta solo la sua colonna, così le prove non toccano i colleghi
-        if(td) list = coordEditModeActive ? [td] : [td].concat(list);
+        if(td) list = [td].concat(list);   // 04/12/2026 (Mat): anche in Modifica turni il TESTER vede e modifica tutte le colonne
         const me = prefMe(); rtMeIdx = me ? me.idx : null;
         // preferenza "la mia colonna per prima" (non in modifica turni: lì resta l'ordine vero)
         if(me && prefs.myColFirst && !coordEditModeActive && list.includes(me)) list = [me].concat(list.filter(d => d !== me));
