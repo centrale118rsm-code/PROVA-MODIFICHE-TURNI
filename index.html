@@ -37,7 +37,7 @@
     <script>/* account personali (solo le prove): chi non ha ancora fatto l'accesso vede SUBITO la schermata d'accesso; chi l'ha fatto non la vede mai.
        Stessa chiave nell'app infermieri: entrare in una vale per tutte e due (l'altra app si vede in sola lettura). */
     (function(){try{if(/[?&]server(=|&|$)/.test(location.search))return;var T='aut',h=document.documentElement,a=null;try{a=JSON.parse(localStorage.getItem('acct118_prova')||'null');}catch(e){}
-    if(!a||!a.name||(a.view==='fam'&&a.team!==T)){h.classList.add('acct-need');return;}if(a.view==='fam'){h.classList.add('acct-ro','acct-fam');return;}if(a.team!==T&&a.team!=='all'&&a.name!=='TESTER'&&a.name!=='COORDINATORE')h.classList.add('acct-ro');}catch(e){}})();</script>
+    if(!a||!a.name||(a.view==='fam'&&a.team!==T)){h.classList.add('acct-need');return;}if(a.view==='fam'){h.classList.add('acct-ro','acct-fam');return;}if(a.team!==T&&a.team!=='all'&&a.name!=='TESTER'&&a.name!=='COORDINATORE'&&!(a.team==='aut'&&a.name==='BARBIERI'))h.classList.add('acct-ro');}catch(e){}})();</script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -1321,7 +1321,7 @@
 </div>
 
 <script src="js/01-avvio.js?v=2"></script>
-<script src="js/02-autisti.js?v=24"></script>
+<script src="js/02-autisti.js?v=25"></script>
 <script src="js/03-admin.js?v=6"></script>
 <script src="js/04-preferenze-menu.js?v=32"></script>
 <script src="js/05-regole-opzioni.js?v=16"></script>
