@@ -957,6 +957,7 @@
     function desAdminOpen() {
         document.getElementById('des-mode-menu').classList.remove('open');
         if(desAdmin) { desAdminExit(); return; }
+        if(typeof isTester === 'function' && isTester()) { desAdmin = true; vibrate(); desRenderAll(false); desToast('Admin: puoi modificare le desiderate di tutti'); if(desMode === 'anno') desSetMode('tutti'); return; }   // 04/12/2026: TESTER senza password
         const m = document.getElementById('des-admin'); document.getElementById('da-pw').value = ''; document.getElementById('da-err').textContent = '';
         m.style.display = 'flex'; setTimeout(() => { m.classList.add('open'); document.getElementById('da-pw').focus(); }, 10);
     }

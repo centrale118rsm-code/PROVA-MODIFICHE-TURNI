@@ -418,10 +418,15 @@
         let discrepancy = Math.abs(totalMinutesA - totalMinutesB);
 
         let deltaTotal = totalMinutesA - targetHoursTotal*60;
+        // revisione 2/12: se il periodo arriva oltre oggi i numeri contano anche i turni già messi: lo si dice,
+        // così non si confonde con il saldo "ad oggi" scritto sopra
+        const hcRef = refDateForBalance(), hcFut = periodDays.some(dd => dd.date > hcRef);
+        const hcPer = hoursPeriod === 'anno' ? 'a fine anno' : hoursPeriod === 'mese' ? 'a fine mese' : 'a fine settimana';
         document.getElementById('hc-summary-row').innerHTML = `
-            <div class="hc-summary-box"><div class="hc-summary-num">${formatHM(totalMinutesA)}</div><div class="hc-summary-lbl">Ore lavorate</div></div>
+            <div class="hc-summary-box"><div class="hc-summary-num">${formatHM(totalMinutesA)}</div><div class="hc-summary-lbl">${hcFut ? 'Ore previste' : 'Ore lavorate'}</div></div>
             <div class="hc-summary-box"><div class="hc-summary-num">${formatHM(targetHoursTotal*60)}</div><div class="hc-summary-lbl">Contrattuali</div></div>
-            <div class="hc-summary-box ${deltaTotal>=0?'ok':'low'}"><div class="hc-summary-num">${deltaTotal>=0?'+':''}${formatHM(deltaTotal)}</div><div class="hc-summary-lbl">Differenza</div></div>`;
+            <div class="hc-summary-box ${deltaTotal>=0?'ok':'low'}"><div class="hc-summary-num">${deltaTotal>=0?'+':''}${formatHM(deltaTotal)}</div><div class="hc-summary-lbl">${hcFut ? 'Previsto ' + hcPer : 'Differenza'}</div></div>
+            ${hcFut ? `<div class="hc-summary-note">Previsto ${hcPer} se i turni restano questi. Il saldo vero di oggi è quello in alto (“Ad oggi”).</div>` : ''}`;
 
         let badgeEl = document.getElementById('hc-check-badge');
         if(discrepancy > 1 || unrecognizedCodes.size) {
@@ -900,7 +905,7 @@
     async function renderCcHistory(keepForm) {
         const main = document.getElementById('cc-main');
         if(!keepForm || !document.getElementById('hist-list')) {
-            const ops = drivers.filter(d => !d.removed).map(d => `<option value="${esc(d.originalName)}" ${histWho === d.originalName ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
+            const ops = drivers.filter(d => !d.removed && !d.test).map(d => `<option value="${esc(d.originalName)}" ${histWho === d.originalName ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
             main.innerHTML = `
                 <div class="cc-panel"><div class="cc-panel-body">
                     <div class="cc-inline-form hist-form">

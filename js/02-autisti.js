@@ -342,7 +342,9 @@
         return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
     }
     function gateOkHash() { try { return localStorage.getItem(GATE_OK_KEY) || ''; } catch(e) { return ''; } }
-    function gateLocked() { return GATE_ENABLED && !SERVER_MODE && !!(appGate && appGate.on && appGate.hash) && gateOkHash() !== appGate.hash && gateSessionHash !== appGate.hash; }
+    // 04/12/2026 (Mat): TESTER ha libero accesso, niente password d'ingresso dell'app
+    function testerHere() { if(typeof isTester === 'function' && isTester()) return true; try { return localStorage.getItem('infermieri_identity_name') === TEST_OP || /"name":"TESTER"/.test(localStorage.getItem('acct118_prova') || '') || /"name":"TESTER"/.test(localStorage.getItem('acct118') || ''); } catch(e) { return false; } }
+    function gateLocked() { return !testerHere() && GATE_ENABLED && !SERVER_MODE && !!(appGate && appGate.on && appGate.hash) && gateOkHash() !== appGate.hash && gateSessionHash !== appGate.hash; }
     function gateApply(g) {
         const prevSig = JSON.stringify([appGate, appGatePw]);
         appGatePw = (g && typeof g === 'object' && typeof g.pw === 'string') ? g.pw : '';
@@ -436,7 +438,7 @@
     const ACCT_T = ACCT_TEAMS[ACCT_TEAM], ACCT_O = ACCT_TEAMS[ACCT_OTHER];
     function acctRead() { try { const a = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return a && a.name && (ACCT_TEAMS[a.team] || a.team === 'all') ? a : null; } catch(e) { return null; } }
     // own = operatore di questa app · other = entrato dall'altra app (sola lettura) · fam = familiare (sola lettura) · need = serve l'accesso
-    function acctKind(a) { if(!a) return 'need'; if(a.team === 'all') return ACCT_SHARED_ID[a.name] ? 'own' : 'need'; if(a.view === 'fam') return a.team === ACCT_TEAM ? 'fam' : 'need'; return a.team === ACCT_TEAM ? 'own' : 'other'; }
+    function acctKind(a) { if(!a) return 'need'; if(a.name === TEST_OP && a.view !== 'fam') return 'own';   /* 04/12/2026 (Mat): TESTER vale in tutte e due le app */ if(a.team === 'all') return ACCT_SHARED_ID[a.name] ? 'own' : 'need'; if(a.view === 'fam') return a.team === ACCT_TEAM ? 'fam' : 'need'; return a.team === ACCT_TEAM ? 'own' : 'other'; }
     const ACCT_ME0 = acctRead();
     let acctNeed = ACCT_ENABLED && !SERVER_MODE && acctKind(ACCT_ME0) === 'need';
     const ACCT_RO = (!ACCT_ENABLED || SERVER_MODE || acctNeed || acctKind(ACCT_ME0) === 'own') ? null : ACCT_ME0;
@@ -1248,7 +1250,7 @@
     // in arrivo dal portale Richieste vengono inviate SOLO a chi risulta loggato
     // con lo stesso nome qui impostato. ──────────────────────────────────────
     let coordinatorName = COORD_DEFAULT;
-    let isCoordinator = false;
+    let isCoordinator = userIdentity === TEST_OP;   // TESTER: coordinatore da subito (04/12/2026)
     function normalizeNameForMatch(n) {
         return (n || "").toString().toUpperCase().trim();
     }
@@ -1386,6 +1388,7 @@
     // quella del coordinatore apre l'area coordinatore.
     function openAdminLoginModal() {
         closeMenu();
+        if(typeof isTester === 'function' && isTester()) { setTimeout(() => openCoordConsole(), 200); return; }   // 04/12/2026 (Mat): TESTER entra senza password
         document.getElementById('admin-pw-input').value = "";
         document.getElementById('admin-pw-error').innerText = "";
         const coordIn = typeof isCoordLoggedIn === 'function' && isCoordLoggedIn();
