@@ -901,7 +901,9 @@
         const pClass = countP <= 1 ? 'dsc-p dsc-alert-3' : 'dsc-p';
         const chk = coordEditModeActive ? dayChecks().rows[i] : null;
         if(chk && chk.day.length) dateClass += ' chk-warn';
-        let html = `<td class="${dateClass}"${coordEditModeActive ? '' : ` onclick="event.stopPropagation();dayStaffOpen(${i})"`}${chk && chk.day.length ? ` title="${esc(chk.day.join(' \u00b7 '))}"` : ''}>${dNum}<small>${dayWeek}</small>${holidayName?`<div class="holiday-name">${String(holidayName).toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}</div>`:""}<div class="day-staff-counts"><span class="${mClass}" title="Operatori mattina">M<b>${countM}</b></span><span class="${pClass}" title="Operatori pomeriggio">P<b>${countP}</b></span>${nightBadge}</div></td>`;
+        const nev = typeof noteEvDateAttrs === 'function' ? noteEvDateAttrs(ymd(dateObj)) : null;   // 04/12: evento per tutti, il giorno lampeggia
+        if(nev) dateClass += nev.cls;
+        let html = `<td class="${dateClass}"${nev ? nev.style : ''}${coordEditModeActive ? '' : ` onclick="event.stopPropagation();dayStaffOpen(${i})"`}${chk && chk.day.length ? ` title="${esc(chk.day.join(' \u00b7 '))}"` : nev ? ` title="${esc(nev.title)}"` : ''}>${dNum}<small>${dayWeek}</small>${nev ? nev.tag : ''}${holidayName?`<div class="holiday-name">${String(holidayName).toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}</div>`:""}<div class="day-staff-counts"><span class="${mClass}" title="Operatori mattina">M<b>${countM}</b></span><span class="${pClass}" title="Operatori pomeriggio">P<b>${countP}</b></span>${nightBadge}</div></td>`;
 
         let prevRow = finalData[i-1];
         const isoDate = ymd(dateObj); fmtDateCtx = isoDate;

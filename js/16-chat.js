@@ -168,10 +168,6 @@ function chatListHtml() {
         <div class="ch-rc"><div class="ch-r1"><b>${esc(chatTitle(c))}</b><small class="${n ? 'new' : ''}">${esc(chatWhen(last ? last.at : c.at))}</small></div>
         <div class="ch-r2"><span>${last ? (chatIsMe(last.a) ? '<span class="material-icons-round ch-tick">done_all</span>' : chatIsGroup(c) ? esc(chatName(last.a).split(' ')[0]) + ': ' : '') + esc(last.t) : '<i>nessun messaggio</i>'}</span>${n ? `<em>${n}</em>` : ''}</div></div></div>`;
     return chatHead('Chat', 'Con un collega o con un gruppo, come su WhatsApp', false) + `<div class="ch-scroll">
-        <div class="ch-pins">
-            <div class="ch-row pin" onclick="chatOpen('${esc(selfId)}')"><span class="ch-av self"><span class="material-icons-round">edit_note</span></span>
-                <div class="ch-rc"><div class="ch-r1"><b>I miei appunti</b></div><div class="ch-r2"><span>${selfLast ? esc(selfLast.t) : 'Messaggi a te stesso, li vedi solo tu'}</span></div></div></div>
-        </div>
         ${convs.length ? `<div class="ch-sec">Conversazioni</div>` + convs.map(x => row(x.c, x.last, x.n)).join('') : `<div class="ch-empty small"><span class="material-icons-round">chat_bubble_outline</span>Ancora nessuna conversazione.<small>Tocca “Nuova chat”: scegli una persona, oppure più persone e dai un nome al gruppo.</small></div>`}
         ${chatReady ? '' : '<div class="ch-load">Collegamento…</div>'}
     </div>
