@@ -359,13 +359,13 @@ function chatBadges() {
     document.querySelectorAll('.nt-badge').forEach(b => { b.textContent = k > 99 ? '99+' : k; b.classList.toggle('visible', k > 0); });
 }
 (function chatInstall() {
-    // 04/12/2026 (Mat): Mia pagina sta a destra, vicino al Menu; Chat · Note subito dopo Oggi
-    const bme = document.querySelector('#bnav button:first-child');
+    // 04/12/2026 (Mat): Chat · Note per primo; Mostra oggi (pallino) e Menu a destra
+    const bme = document.getElementById('bnav');
     if(bme && !document.querySelector('#bnav button[data-k="chat"]')) {
         const b = document.createElement('button'); b.dataset.k = 'chat'; b.className = 'bn-chat'; b.setAttribute('aria-label', 'Chat e note');
         b.setAttribute('onclick', 'event.stopPropagation();openChatNotePick()');
         b.innerHTML = '<span class="bn-cn"><span class="material-icons-round">forum</span><span class="material-icons-round">sticky_note_2</span></span>Chat · Note<i class="ch-badge"></i><i class="nt-badge"></i>';
-        bme.insertAdjacentElement('afterend', b);
+        bme.insertAdjacentElement('afterbegin', b);
     }
     const hme = Array.from(document.querySelectorAll('.app-actions .hdr-btn')).find(x => /scrollToToday/.test(x.getAttribute('onclick') || ''));
     if(hme && !document.getElementById('hdr-chat')) {
