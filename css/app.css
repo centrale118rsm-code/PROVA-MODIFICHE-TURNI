@@ -4476,3 +4476,7 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
         .ab-team-lbl { grid-column:1 / -1; font-size:12.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-sec); margin:6px 2px -2px; }
         @media (min-width: 700px) { .ab-mine-g { grid-template-columns:repeat(4, 1fr); } }
         .hc-summary-note { flex-basis:100%; font-size:12.5px; color:var(--text-sec); text-align:center; line-height:1.4; }
+
+/* 04/12/2026 (Mat): colore del turno dei turnisti (5 turni, come nel vecchio Excel): striscia a sinistra */
+#main-table tbody td.tl > .cell { box-shadow: inset 5px 0 0 var(--tl); }
+body.coord-edit-mode #main-table tbody td.tl.cov-hi > .cell { box-shadow: 0 0 0 2px #dc2626; }

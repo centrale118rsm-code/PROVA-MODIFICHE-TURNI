@@ -28,6 +28,28 @@
     function repDateAdd(iso, n) { const p = iso.split('-').map(Number); return ymd(new Date(p[0], p[1]-1, p[2] + n)); }
     function repDateObj(iso) { const p = iso.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
     function repDateLabel(iso, long) { return iso ? repDateObj(iso).toLocaleDateString('it-IT', long ? { weekday:'long', day:'numeric', month:'long' } : { day:'2-digit', month:'2-digit' }) : ''; }
+    // ═══ COLORE DEL TURNO (04/12/2026, Mat, solo prova autisti) ═══════════════════════
+    // Come nel vecchio Excel: i 5 turni dei turnisti (ciclo P, M, N, SM, R sfalsato di un giorno)
+    // hanno ognuno il suo colore, legato al medico che fa la stessa sequenza. Il turno si ricava
+    // dal giorno e dal codice: (giorni dal 01/01/2026 − posizione nel ciclo) mod 5.
+    // Al 01/01/2026: Pazzaglia turno 1 (rosso), Barbieri 2 (verde), Volpini 3 (arancio),
+    // Ghiotti 4 (blu), Sarti 5 (rosa), come le intestazioni del foglio TURNI.
+    const TURNO_LINES = [
+        { c:'#ef4444', med:'D.ssa Isola' }, { c:'#16a34a', med:'Dr. V.' }, { c:'#f59e0b', med:'Dr. Cecchetti' },
+        { c:'#0284c7', med:'D.ssa Manuzzi' }, { c:'#e879f9', med:'Dr. Amelio' }
+    ];
+    const TURNO_POS = { P:0, M:1, 'M+N':1, N:2, SM:3, S:3, R:4 }, TURNO_T0 = Date.UTC(2026, 0, 1);
+    function turnoLineRaw(r, idx) {
+        const iso = repRowDate(r); if(!iso) return -1;
+        const c = workCode(r, idx), p = TURNO_POS[c]; if(p === undefined) return -1;
+        const days = Math.round((Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) - TURNO_T0) / 864e5);
+        return (((days - p) % 5) + 5) % 5;
+    }
+    // colore solo se anche il giorno prima o dopo è sullo stesso turno (un R isolato non conta)
+    function turnoLineOf(r, idx) {
+        const l = turnoLineRaw(r, idx); if(l < 0) return -1;
+        return (turnoLineRaw(r - 1, idx) === l || turnoLineRaw(r + 1, idx) === l) ? l : -1;
+    }
     function repRowDate(rowIdx) {
         const row = finalData[rowIdx]; if(!row || rowIdx < 1) return null;
         const mi = MONTH_MAP[row[0].v], dn = parseInt(row[1].v);
@@ -918,8 +940,9 @@
             const orig = String(d.originalName || d.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;');
             const click = `handleCellClick(${i},${d.idx},'${mName}',${dNum},'${dayWeek}','${rawVal.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')`.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
             const sel = coordEditModeActive && coordSelectedCell && coordSelectedCell.row === i && coordSelectedCell.col === d.idx;
-            const tdCls = [sel ? 'coord-selected' : '', d.idx === rtMeIdx ? 'me-col' : '', cover ? cover.cls[d.idx] || '' : '', colFocusCls(d.idx)].filter(Boolean).join(' ');
-            html += `<td${tdCls ? ` class="${tdCls}"` : ''} data-row="${i}" data-col="${d.idx}" data-month="${mName}" data-day="${dNum}" data-orig="${orig}" onclick="${click}">${noteFlagHtml(isoDate, d.idx)}${chk && chk.cells[d.idx] ? `<span class="chk-flag ${chk.cells[d.idx].err ? 'err' : ''}" title="${esc(chk.cells[d.idx].msgs.join(' \u00b7 '))}">!</span>` : ''}${calCompactOn() ? miniCellHtml(formatCell(cellInfo, prevCellInfo, false, repCellHtml(d.originalName || d.name, isoDate))) : flatCellHtml(formatCell(cellInfo, prevCellInfo, showGraziella, repCellHtml(d.originalName || d.name, isoDate)))}</td>`;
+            const tLine = turnoLineOf(i, d.idx);
+            const tdCls = [sel ? 'coord-selected' : '', d.idx === rtMeIdx ? 'me-col' : '', cover ? cover.cls[d.idx] || '' : '', colFocusCls(d.idx), tLine >= 0 ? 'tl' : ''].filter(Boolean).join(' ');
+            html += `<td${tdCls ? ` class="${tdCls}"` : ''}${tLine >= 0 ? ` style="--tl:${TURNO_LINES[tLine].c}" title="Turno ${tLine + 1} · ${TURNO_LINES[tLine].med}"` : ''} data-row="${i}" data-col="${d.idx}" data-month="${mName}" data-day="${dNum}" data-orig="${orig}" onclick="${click}">${noteFlagHtml(isoDate, d.idx)}${chk && chk.cells[d.idx] ? `<span class="chk-flag ${chk.cells[d.idx].err ? 'err' : ''}" title="${esc(chk.cells[d.idx].msgs.join(' \u00b7 '))}">!</span>` : ''}${calCompactOn() ? miniCellHtml(formatCell(cellInfo, prevCellInfo, false, repCellHtml(d.originalName || d.name, isoDate))) : flatCellHtml(formatCell(cellInfo, prevCellInfo, showGraziella, repCellHtml(d.originalName || d.name, isoDate)))}</td>`;
         });
         tr.innerHTML = html;
         return tr;
