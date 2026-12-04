@@ -933,37 +933,12 @@
     console.log('[Identità] Letta da localStorage all\'avvio:', userIdentity || '(nessuna)');
     let identityRecoveryPromise = null;
 
-    // Personalizza subito la schermata di apertura se conosciamo già chi è
+    // Schermata di apertura: solo il saluto secondo l'ora
     function applySplashWelcome() {
-        const titleEl = document.getElementById('splash-welcome-title');
-        const subEl = document.getElementById('splash-welcome-sub');
-        const helloEl = document.getElementById('splash-hello');
-        if(!titleEl || !subEl) return;
-        const now = new Date(), h = now.getHours();
-        const saluto = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
-        if(userIdentity) {
-            if(helloEl) helloEl.textContent = saluto;
-            titleEl.textContent = userIdentity;          // cognome (o nome dell'accesso) di chi è entrato
-            subEl.textContent = 'Turni Autisti';
-        } else {
-            if(helloEl) helloEl.textContent = 'Centrale operativa 118';
-            titleEl.textContent = 'Turni Autisti';
-            subEl.textContent = 'Centrale 118';
-        }
-        const clk = document.getElementById('splash-clock');
-        if(clk) clk.textContent = String(h).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ' · ' + now.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '');
-        splashFit();
+        const helloEl = document.getElementById('splash-hello'); if(!helloEl) return;
+        const h = new Date().getHours();
+        helloEl.textContent = h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';   // 04/12/2026 (Mat): solo il saluto, niente nome, data o ora
     }
-    // il cognome va a capo solo tra le parole; se una parola non ci sta, la scritta si rimpicciolisce
-    function splashFit() {
-        const t = document.getElementById('splash-welcome-title'); if(!t || !t.offsetParent) return;
-        t.style.fontSize = '';
-        let f = parseFloat(getComputedStyle(t).fontSize);
-        const words = t.textContent.trim().split(/\s+/).length;
-        for(let i = 0; i < 60 && f > 26 && (t.scrollWidth > t.clientWidth + 2 || t.getBoundingClientRect().height > f * .92 * Math.min(words, 2) + 4); i++) { f -= 2; t.style.fontSize = f + 'px'; }
-    }
-    try { document.fonts.ready.then(splashFit); } catch(e) {}
-    addEventListener('resize', splashFit);
     applySplashWelcome();
     function getDeviceLabel() {
         const ua = navigator.userAgent;
