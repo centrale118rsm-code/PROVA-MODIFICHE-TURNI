@@ -59,8 +59,10 @@
             safe(asNoopRef().get()),
             safe(cfgRef('settings').get()), safe(cfgRef('push').get()), safe(cfgRef('saldi').get()), safe(cfgRef('snapindex').get()),
             safe(db.collection('richieste_turni').orderBy('timestamp', 'desc').limit(80).get()),
-            ...dates.map(d => safe(cfgRef('log_' + d).get()))
+            ...dates.map(d => safe(cfgRef('log_' + d).get())),
+            ...dates.map(d => safe(cfgRef('errori_' + d).get()))   // autisti: errori dell'app, un documento al giorno
         ]);
+        const errDocs = logs.splice(dates.length);
         const desSnap = await safe(desYearQuery(DES_COLL, DATA_NS + 'des_' + admDesYear() + '_').get());
         const S = set && set.exists ? (set.data() || {}) : {};
         return {
@@ -74,6 +76,7 @@
             requests: req ? req.docs.map(d => Object.assign({ id: d.id }, d.data())) : [],
             logs: logs.map((x, i) => ({ date: dates[i], entries: x && x.exists ? Object.entries((x.data() || {}).entries || {}).map(([id, e]) => Object.assign({ id }, e)) : [] })),
             des: desSnap ? desSnap.docs.map(d => d.data()).filter(x => x && x.ns === DATA_NS && x.year === admDesYear()) : [],
+            errSessions: [].concat(...errDocs.map(x => x && x.exists ? Object.entries((x.data() || {}).s || {}).map(([id, v]) => Object.assign({ id }, v)) : [])),
             sessionsOk: !!sess
         };
     }
@@ -130,7 +133,7 @@
     function admNormMsg(m) { return String(m || '').replace(/^\[\d{4}-\d{2}-\d{2}T[^\]]*\]\s*/, '').replace(/^@firebase\/firestore:\s*Firestore \([\d.]+\):\s*/, 'Firebase: ').trim(); }
     function admErrorGroups(periodDays) {
         const from = Date.now() - periodDays * 864e5, G = {};
-        admReal().forEach(s => (s.errors || []).forEach(e => {
+        admReal().concat((admData && admData.errSessions || []).filter(s => !admIsTest(s))).forEach(s => (s.errors || []).forEach(e => {
             if(!e || !e.msg || (e.t || 0) < from) return;
             const raw = admNormMsg(e.msg), net = ADM_NET.test(raw), info = ADM_INFO.find(x => x[0].test(raw));
             const kind = net ? 'rete' : info ? 'info' : (e.kind || 'errore');

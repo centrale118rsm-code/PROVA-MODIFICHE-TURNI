@@ -1171,7 +1171,11 @@
     function appErrFlush() {
         if(SERVER_MODE || !fbReady || !APP_ERR.queue.length || !fbAuth || !fbAuth.currentUser) return;
         const items = APP_ERR.queue.splice(0), FV = firebase.firestore.FieldValue;
-        asNoopRef().doc(sessionId).set({ errors: FV.arrayUnion(...items), errCount: FV.increment(items.length), lastErrorAt: FV.serverTimestamp() }, { merge:true }).catch(() => {});
+        // autisti: le sessioni dell'app in uso non si toccano, quindi gli errori vanno in un documento
+        // del giorno (admin_config/<ns>errori_AAAA-MM-GG), letto dal pannello coordinatore (scheda Errori)
+        const its = items.map(e => Object.assign({}, e, { stack: String(e.stack || '').slice(0, 300) }));
+        let dev = ''; try { dev = getDeviceLabel(); } catch(e) {}
+        cfgRef('errori_' + ymd(new Date())).set({ s: { [sessionId]: { identity: userIdentity || '', device: dev, userAgent: String(navigator.userAgent || '').slice(0, 200), errors: FV.arrayUnion(...its), errCount: FV.increment(its.length), lastErrorAt: FV.serverTimestamp() } } }, { merge:true }).catch(() => {});
     }
     function setCurrentView(label) {
         const changed = currentViewLabel !== label;
@@ -1316,7 +1320,7 @@
     function notifyCoordinatorOfNewRequest(r, reqId, quiet) {
         if(!isCoordinator) return;
         if(reqId && notifHistory.some(n => n.reqId === reqId && n.owner === prefOwner())) return;   // già notificata su questo telefono
-        if(typeof auSkipArrival === 'function' && auSkipArrival(r)) return;   // ferie/permesso automatico: arriva la conferma quando entra nei turni
+        if(typeof auSkipArrival === 'function' && auSkipArrival(Object.assign({ id: reqId }, r))) return;   // ferie/permesso automatico: arriva la conferma quando entra nei turni
         const { label, periodo, swap } = reqParts(r), info = reqIsAutoCessione(r);
         const msg = `<b>${esc(r.name || '—')}</b><br><span style="font-size:0.85rem;color:var(--text-sec)">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}${info ? ' · inserita in automatico' : ''}</span>`;
         // la cessione di reperibilità è già nel calendario: solo un avviso informativo (tra turni e reperibilità)
