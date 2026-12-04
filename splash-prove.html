@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prove schermata iniziale</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box} html,body{margin:0;height:100%;background:#fff;font-family:'Plus Jakarta Sans',sans-serif;color:#0b0b0f;overflow:hidden}
+.v{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:#fff;overflow:hidden}
+.v.on{display:flex}
+.hi{margin:0;font-weight:800;line-height:1;letter-spacing:-.045em;white-space:nowrap;opacity:0;animation:hi .7s cubic-bezier(.2,.9,.2,1) .1s forwards}
+.hi::after{content:".";color:#e11d48}
+@keyframes hi{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes mk{from{opacity:0;transform:scale(.96)}}
+.ecg{position:absolute;pointer-events:none;overflow:visible}
+.ecg path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+@keyframes draw{to{stroke-dashoffset:-1000}}
+/* 1 FILIGRANA: logo chiaro al centro, il suo ECG prosegue su tutto lo schermo */
+.st{position:relative;width:min(80vw,420px);aspect-ratio:355/380;margin-top:4vh}
+.v1 .mk{position:absolute;inset:0;width:100%;height:100%;opacity:.13;animation:mk 1.2s ease both}
+.v1 .ecg{top:0;left:-100%;width:300%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent 4%,#000 26%,#000 74%,transparent 96%);mask-image:linear-gradient(90deg,transparent 4%,#000 26%,#000 74%,transparent 96%)}
+.v1 .ecg path{stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 2.6s linear infinite}
+.v1 .g{stroke:#e11d48;stroke-width:9;opacity:.14}.v1 .l{stroke:#e11d48;stroke-width:2.6}
+.v1 .hi{position:absolute;left:50%;bottom:calc(65.3% + clamp(34px,6vh,60px));width:100vw;margin-left:-50vw;text-align:center;font-size:clamp(36px,10.5vw,96px)}
+/* 2 GIGANTE: logo enorme e tagliato a destra, saluto a sinistra sopra il tracciato */
+.v2{align-items:flex-start}
+.v2 .st2{position:absolute;right:-38vh;top:50%;height:118vh;aspect-ratio:355/380;transform:translateY(-34.8%)}
+.v2 .mk{position:absolute;inset:0;width:100%;height:100%;opacity:.09;animation:mk 1.2s ease both}
+.v2 .ecg{top:0;left:-300%;width:400%;height:100%}
+.v2 .ecg path{stroke-dasharray:1000;stroke-dashoffset:1000;animation:draw 2.2s linear infinite}
+.v2 .g{stroke:#e11d48;stroke-width:12;opacity:.12}.v2 .l{stroke:#e11d48;stroke-width:3}
+.v2 .hi{text-shadow:0 0 18px #fff,0 0 30px #fff;position:absolute;left:24px;bottom:calc(50% + 140px);font-size:clamp(44px,14vw,120px);text-align:left;white-space:normal;max-width:9ch}
+.v2 .sub{position:absolute;left:26px;top:calc(50% + 100px);font-size:13px;font-weight:800;letter-spacing:.28em;color:#e11d48;text-transform:uppercase;opacity:0;animation:hi .7s ease .35s forwards}
+/* 3 MONITOR: logo chiaro dietro, saluto al centro, sotto un tracciato da monitor con punto luminoso e scia */
+.v3 .mk{position:absolute;left:50%;top:50%;width:min(110vw,640px);aspect-ratio:355/380;transform:translate(-50%,-50%);opacity:.07;animation:mk 1.2s ease both}
+.v3 .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(225,29,72,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(225,29,72,.06) 1px,transparent 1px);background-size:24px 24px;-webkit-mask-image:radial-gradient(60% 40% at 50% 55%,#000,transparent);mask-image:radial-gradient(60% 40% at 50% 55%,#000,transparent)}
+.v3 .hi{position:relative;font-size:clamp(36px,10.5vw,96px);text-align:center;margin-top:-6vh;text-shadow:0 0 18px #fff,0 0 30px #fff}
+.v3 .ecg{position:relative;width:100%;height:clamp(80px,15vh,140px);margin-top:3vh}
+.v3 .b{stroke:#0b0b0f;stroke-width:1.2;opacity:.07}
+.v3 .t{stroke:#e11d48;stroke-width:2.6;stroke-dasharray:180 820;stroke-dashoffset:180;animation:sweep 2s linear infinite}
+.v3 .tg{stroke:#e11d48;stroke-width:12;opacity:.15;stroke-dasharray:60 940;stroke-dashoffset:60;animation:sweep 2s linear infinite}
+@keyframes sweep{to{stroke-dashoffset:-820}}
+.v3 .dot{fill:#e11d48;offset-path:path('M0 100 H180 L200 100 L215 70 L230 100 H300 L320 100 L335 25 L352 168 L370 6 L388 130 L400 100 H560 L575 80 L590 100 H700 L715 100 L730 35 L746 160 L762 12 L778 120 L790 100 H1000')}
+/* pulsanti di scelta */
+.pick{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);display:flex;gap:8px;z-index:9;background:rgba(255,255,255,.9);padding:6px;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.pick button{border:0;border-radius:999px;padding:10px 16px;font:800 14px 'Plus Jakarta Sans',sans-serif;background:#f1f1f4;color:#333}
+.pick button.on{background:#e11d48;color:#fff}
+</style></head><body>
+<section class="v v1"><div class="st"><img class="mk" src="splash-logo.webp" alt=""><svg class="ecg" viewBox="-355 0 1065 380" preserveAspectRatio="none"><path class="g" pathLength="1000" d="M-355 132 H150 L156 132 L161 140 L167 120 L172 88 L180 165 L188 126 L194 96 L202 158 L209 134 L214 104 L220 135 L226 132 H710"/><path class="l" pathLength="1000" d="M-355 132 H150 L156 132 L161 140 L167 120 L172 88 L180 165 L188 126 L194 96 L202 158 L209 134 L214 104 L220 135 L226 132 H710"/></svg><h1 class="hi">Buongiorno</h1></div></section>
+<section class="v v2"><div class="st2"><img class="mk" src="splash-logo.webp" alt=""><svg class="ecg" viewBox="-1065 0 1420 380" preserveAspectRatio="none"><path class="g" pathLength="1000" d="M-1065 132 H-700 L-690 132 L-684 140 L-676 112 L-668 60 L-656 176 L-646 120 L-640 132 H150 L156 132 L161 140 L167 120 L172 88 L180 165 L188 126 L194 96 L202 158 L209 134 L214 104 L220 135 L226 132 H355"/><path class="l" pathLength="1000" d="M-1065 132 H-700 L-690 132 L-684 140 L-676 112 L-668 60 L-656 176 L-646 120 L-640 132 H150 L156 132 L161 140 L167 120 L172 88 L180 165 L188 126 L194 96 L202 158 L209 134 L214 104 L220 135 L226 132 H355"/></svg></div><h1 class="hi">Buongiorno</h1><div class="sub">118 San Marino</div></section>
+<section class="v v3"><img class="mk" src="splash-logo.webp" alt=""><div class="grid"></div><h1 class="hi">Buongiorno</h1><svg class="ecg" viewBox="0 0 1000 180" preserveAspectRatio="none"><path class="b" d="M0 100 H180 L200 100 L215 70 L230 100 H300 L320 100 L335 25 L352 168 L370 6 L388 130 L400 100 H560 L575 80 L590 100 H700 L715 100 L730 35 L746 160 L762 12 L778 120 L790 100 H1000"/><path class="tg" pathLength="1000" d="M0 100 H180 L200 100 L215 70 L230 100 H300 L320 100 L335 25 L352 168 L370 6 L388 130 L400 100 H560 L575 80 L590 100 H700 L715 100 L730 35 L746 160 L762 12 L778 120 L790 100 H1000"/><path class="t" pathLength="1000" d="M0 100 H180 L200 100 L215 70 L230 100 H300 L320 100 L335 25 L352 168 L370 6 L388 130 L400 100 H560 L575 80 L590 100 H700 L715 100 L730 35 L746 160 L762 12 L778 120 L790 100 H1000"/></svg></section>
+<div class="pick"><button data-v="1" class="on">Prova 1</button><button data-v="2">Prova 2</button><button data-v="3">Prova 3</button></div>
+<script>
+const h=new Date().getHours(), s=h<5?'Buonanotte':h<13?'Buongiorno':h<18?'Buon pomeriggio':'Buonasera';
+document.querySelectorAll('.hi').forEach(e=>e.textContent=s);
+function show(n){document.querySelectorAll('.v').forEach(v=>{v.classList.toggle('on',v.classList.contains('v'+n)); if(v.classList.contains('v'+n)) v.querySelectorAll('*').forEach(x=>{x.getAnimations&&x.getAnimations().forEach(a=>{a.cancel();a.play()})})});document.querySelectorAll('.pick button').forEach(b=>b.classList.toggle('on',b.dataset.v==n));history.replaceState(0,'','#'+n)}
+document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+show((location.hash||'#1').slice(1));
+</script>
+</body></html>
