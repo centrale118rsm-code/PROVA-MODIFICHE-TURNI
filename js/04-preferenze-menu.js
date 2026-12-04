@@ -340,7 +340,7 @@
             const lastUpText = `${lastUp.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'})} - ${lastUp.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})}`;
             const optUpd = document.getElementById('options-last-update'); if(optUpd) optUpd.innerText = lastUpText;
         } catch(e) {}
-        const splashMinTime = new Promise(resolve => setTimeout(resolve, 900));
+        const splashMinTime = new Promise(resolve => setTimeout(resolve, document.getElementById('loader').classList.contains('quick') ? 0 : 2800));   // 04/12 (Mat): il logo si disegna, passa l'ECG, poi si chiude
         // l'Excel si scarica in parallelo; intanto si chiede a Firebase se i turni vivono ormai solo lì
         // se l'ultima volta i turni erano già su Firebase, l'Excel (300 KB) non si scarica nemmeno
         let lastDs = null; try { lastDs = localStorage.getItem('data_source_' + DATA_NS); } catch(e) {}

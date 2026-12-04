@@ -1173,8 +1173,14 @@
         const mineHtml = meQ ? `<div class="ab-mine" onclick="absOpenDetail(${meRow.d.idx})" role="button"><div class="ab-mine-h"><b>Le tue assenze ${SHIFT_YEAR}</b><span class="material-icons-round">chevron_right</span></div>
             <div class="ab-mine-g">${['co', 'sp', 'pn', 'pl'].map(k => { const q = meQ[k], left = Math.round((q.max - q.used) * 100) / 100;
                 return `<div style="--pc:${typeColor(q.k)}"><small>${q.label}</small><b>${absFmtQ(q.used, q.unit)} / ${q.max}${q.unit}</b><em class="${left < 0 ? 'over' : ''}">${left < 0 ? 'oltre di ' + absFmtQ(-left, q.unit) : 'restano ' + absFmtQ(left, q.unit)}</em></div>`; }).join('')}</div></div>
-            <div class="ab-team-lbl">Tutta la squadra</div>` : '';
-        document.getElementById('ab-kpis').innerHTML = mineHtml + (Q.length ? kq('co', 'Ferie (C.O.)', '') + kq('sp', 'Permessi straordinari', '') + kq('pl', 'Permesso legge', 'h') : '')
+            ` : '';
+        // 04/12/2026 (Mat): in cima solo le TUE cifre, "Tutta la squadra" va in fondo, sotto la tabella
+        const kpEl = document.getElementById('ab-kpis'), gridEl = document.getElementById('ab-grid');
+        let mineBox = document.getElementById('ab-mine-box');
+        if(!mineBox) { mineBox = document.createElement('div'); mineBox.id = 'ab-mine-box'; gridEl.parentNode.insertBefore(mineBox, gridEl); }
+        if(gridEl.nextElementSibling !== kpEl) gridEl.parentNode.insertBefore(kpEl, gridEl.nextSibling);
+        mineBox.innerHTML = mineHtml; mineBox.style.display = mineHtml ? '' : 'none';
+        kpEl.innerHTML = '<div class="ab-team-lbl">Tutta la squadra</div>' + (Q.length ? kq('co', 'Ferie (C.O.)', '') + kq('sp', 'Permessi straordinari', '') + kq('pl', 'Permesso legge', 'h') : '')
             + kc('m', 'Malattia', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
             + `<div class="ab-kpi2 today"><small>Assenti oggi</small><b>${absentToday.length}<span> ${absentToday.length === 1 ? 'persona' : 'persone'}</span></b><em>${esc(absentToday.slice(0, 4).join(', ') || 'nessuno')}${absentToday.length > 4 ? '…' : ''}</em></div>`;
         const otherKeys = ABS_OTHER, otherShown = rows.some(r => otherKeys.some(k => r.counts[k])), psShown = rows.some(r => r.hours.ps > 0);

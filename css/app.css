@@ -500,7 +500,7 @@
         .hs-table tr.hs-today th, .hs-table tr.hs-today td { background-color: rgba(249,115,22,.12); }
         .hs-table thead th { min-width: 0; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; letter-spacing: .02em; }
         .hs-table thead th::before { display: none; }
-        .hs-table thead th.hs-date { width: auto !important; min-width: 64px !important; max-width: none !important; }
+        .hs-table thead th.hs-date { width: auto !important; min-width: 64px !important; max-width: none !important; z-index: 6; }   /* 04/12 (Mat): l'anno resta sopra i nomi quando si scorre di lato */
         .hs-pick { display: flex; align-items: center; gap: 8px; padding: 10px 2px 8px; }
         .hs-pick-lbl { width: 38px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: rgba(29,78,216,.1); color: var(--primary); flex: none; }
         .hs-pick select { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); font: 700 .88rem inherit; font-family: inherit; }
@@ -704,27 +704,33 @@
         @keyframes splashPop { from{opacity:0; transform:scale(0.6) translateY(10px);} to{opacity:1; transform:scale(1) translateY(0);} }
         @keyframes splashFadeIn { to{opacity:1;} }
         @keyframes splashDotPulse { 0%,100%{opacity:0.25; transform:scale(0.8);} 50%{opacity:1; transform:scale(1.15);} }
-        /* SCHERMATA DI BENVENUTO bianca (04/12/2026, Mat): fondo bianco, logo 118 San Marino che si intravede, il suo ECG animato che passa sotto il saluto */
+        /* SCHERMATA DI BENVENUTO bianca (04/12/2026, Mat): "Buongiorno" sopra, il logo 118 San Marino si disegna con le sue linee
+           da sinistra a destra e si colora, poi passa l'ECG e la schermata si chiude (circa 2,8 s; niente se l'app si riapre entro 20 min) */
         #loader { justify-content:center; align-items:center; text-align:center; color:#0b0b0f; font-family:'Plus Jakarta Sans',sans-serif; padding:0; background:#fff; }
         #loader::before { display:none; }
         #loader #splash-brand { width:100%; align-items:center; justify-content:center; }
-        .spl-stage { position:relative; width:min(80vw, 420px); aspect-ratio:355/380; margin-top:4vh; }
-        .spl-mark { position:absolute; inset:0; width:100%; height:100%; opacity:.13; pointer-events:none; user-select:none; animation:splMark 1.2s ease both; }
-        @keyframes splMark { from{ opacity:0; transform:scale(.96); } }
-        .spl-ecg { position:absolute; top:0; left:-100%; width:300%; height:100%; pointer-events:none; overflow:visible;
-            -webkit-mask-image:linear-gradient(90deg, transparent 4%, #000 26%, #000 74%, transparent 96%); mask-image:linear-gradient(90deg, transparent 4%, #000 26%, #000 74%, transparent 96%); }
-        .spl-ecg path { fill:none; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; stroke-dasharray:1000; stroke-dashoffset:1000; animation:splEcg 2.6s linear infinite; }
-        .spl-ecg .g { stroke:#e11d48; stroke-width:9; opacity:.14; }
-        .spl-ecg .l { stroke:#e11d48; stroke-width:2.6; }
-        @keyframes splEcg { to{ stroke-dashoffset:-1000; } }
-        .spl-hi { position:absolute; left:50%; bottom:calc(65.3% + clamp(34px, 6vh, 60px)); width:100vw; margin:0 0 0 -50vw; padding:0 16px; box-sizing:border-box; white-space:nowrap;
-            font-weight:800; font-size:clamp(36px, 10.5vw, 96px); line-height:1; letter-spacing:-.045em; color:#0b0b0f; opacity:0; animation:splHi .7s cubic-bezier(.2,.9,.2,1) .1s forwards; }
+        .spl-hi { margin:0 0 clamp(18px, 4vh, 34px); padding:0 16px; white-space:nowrap; font-weight:800; font-size:clamp(34px, 10vw, 84px); line-height:1; letter-spacing:-.045em; color:#0b0b0f; }
         .spl-hi::after { content:"."; color:#e11d48; }
-        @keyframes splHi { from{ opacity:0; transform:translateY(14px); } to{ opacity:1; transform:none; } }
-        @media (prefers-reduced-motion:reduce) { .spl-ecg path { animation:none; stroke-dashoffset:0; } .spl-hi, .spl-mark { animation:none; opacity:1; } .spl-mark { opacity:.13; } }
-        body.lite .spl-hi, body.lite .spl-mark { opacity:1; } body.lite .spl-mark { opacity:.13; }
-        body.lite .spl-ecg path { animation:splEcg 2.6s linear infinite !important; }   /* telefoni lenti: solo il tracciato si muove (costa pochissimo), il resto è fermo */
-        .spl-ver { display:none; }   /* versione dell'app: resta nel codice (aggiornarla a ogni pubblicazione) ma non si vede più (04/12, Mat: solo il saluto) */
+        .spl-stage { position:relative; width:min(50vw, 250px); aspect-ratio:355/380; }
+        .spl-mark, .spl-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; user-select:none; }
+        .spl-lines { overflow:visible; }
+        .spl-lines path { fill:none; stroke-width:1.6; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+        .spl-lines .lb path { stroke:#1e5fbf; } .spl-lines .lr path { stroke:#d4101f; }
+        .spl-ecg { position:absolute; top:0; left:-150%; width:400%; height:100%; pointer-events:none; overflow:visible;
+            -webkit-mask-image:linear-gradient(90deg, transparent 8%, #000 30%, #000 70%, transparent 92%); mask-image:linear-gradient(90deg, transparent 8%, #000 30%, #000 70%, transparent 92%); }
+        .spl-ecg path { fill:none; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; stroke-dasharray:1000; stroke-dashoffset:1000; }
+        .spl-ecg .g { stroke:#e11d48; stroke-width:9; opacity:.16; } .spl-ecg .l { stroke:#e11d48; stroke-width:2.6; }
+        /* animazioni (valgono anche coi telefoni lenti: sono poche e leggere) */
+        #loader .spl-hi { animation:splHi .5s cubic-bezier(.2,.9,.2,1) both !important; }
+        #loader .spl-lines { animation:splWipe 1.1s cubic-bezier(.45,0,.25,1) .2s both, splFade .5s ease 1.7s forwards !important; }
+        #loader .spl-mark { animation:splWipe 1.1s cubic-bezier(.45,0,.25,1) .55s both !important; }
+        #loader .spl-ecg path { animation:splEcg 1.1s linear 1.6s forwards !important; }
+        @keyframes splHi { from{ opacity:0; transform:translateY(12px); } }
+        @keyframes splWipe { from{ clip-path:inset(-2% 102% -2% -2%); } to{ clip-path:inset(-2% -2% -2% -2%); } }
+        @keyframes splFade { to{ opacity:0; } }
+        @keyframes splEcg { to{ stroke-dashoffset:-1000; } }
+        @media (prefers-reduced-motion:reduce) { html #loader .spl-hi, html #loader .spl-lines, html #loader .spl-mark, html #loader .spl-ecg path { animation:none !important; } html #loader .spl-lines { opacity:0; } }
+        .spl-ver { display:none; }   /* versione dell'app: resta nel codice (aggiornarla a ogni pubblicazione) ma non si vede (04/12, Mat: solo il saluto) */
         #loader #manual-upload { position:relative; z-index:1; margin:auto 0; text-align:center; }
         #loader #manual-upload p { color:#0b0b0f !important; }
 
@@ -4448,6 +4454,8 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
         .ab-mine-g b { font-size:17px; color:var(--text-main); }
         .ab-mine-g em { font-style:normal; font-size:13px; font-weight:700; color:#15803d; }
         .ab-mine-g em.over { color:#dc2626; }
+        #ab-mine-box { padding:0 16px 12px; } @media (max-width:560px) { #ab-mine-box { padding:0 10px 12px; } }
+        #abs-modal #ab-grid + #ab-kpis.ab-kpis { padding-top:14px; }
         .ab-team-lbl { grid-column:1 / -1; font-size:12.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--text-sec); margin:6px 2px -2px; }
         @media (min-width: 700px) { .ab-mine-g { grid-template-columns:repeat(4, 1fr); } }
         .hc-summary-note { flex-basis:100%; font-size:12.5px; color:var(--text-sec); text-align:center; line-height:1.4; }
