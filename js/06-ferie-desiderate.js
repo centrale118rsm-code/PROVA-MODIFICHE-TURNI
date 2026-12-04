@@ -1191,7 +1191,7 @@
         const sc = document.getElementById('ov-scroll'), top = sc.scrollTop;
         const me = prefMe(), perm = ovAdvKind === 'perm', PR = permRules();
         let active = drivers.filter(d => !d.hidden);
-        if(me && prefs.myColFirst && active.includes(me)) active = [me].concat(active.filter(d => d !== me));
+        if(me && active.includes(me)) active = [me].concat(active.filter(d => d !== me));
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const head = `<tr><th class="ov-d">Giorno</th>${active.map(d => `<th class="ov-op ${me && d.idx === me.idx ? 'me' : ''}" title="${esc(d.name)}"><span>${esc(d.name)}</span></th>`).join('')}<th class="ov-s" title="${perm ? 'Persone con permesso o recupero' : 'Persone in ferie'}">${perm ? 'Perm.' : 'Ferie'}</th></tr>`;
         let html = '', lastM = -1; ovInfo = {};
