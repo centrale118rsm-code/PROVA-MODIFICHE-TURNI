@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// Regole del progetto area-personale-autsocc-118-rsm (app Turni Autisti ufficiale e PROVA,
+// portale Richieste-A.S.-118). Tutte le app entrano con l'accesso anonimo di Firebase.
+// Senza un login vero non si distingue il coordinatore da un collega: queste regole evitano
+// soprattutto i danni irreparabili (turni cancellati o svuotati, cancellazioni di massa).
+// Dal 03/12/2026 i turni autisti stanno qui (admin_config/turni_AAAA-MM), non più in turni.xlsx.
+// Aggiornate il 04/12/2026 (pubblicazione della nuova app): admin_config accetta anche errori_AAAA-MM-GG,
+// chat, offerte, automazioni, consumi (nessun elenco chiuso qui, a differenza degli infermieri).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ATTENZIONE: la vecchia app autisti e il portale Richieste-A.S. NON fanno l'accesso anonimo,
+    // quindi qui non si può chiedere request.auth (correzione del 03/12/2026: senza questo le
+    // richieste sparivano dal portale). Le protezioni restano sulle cancellazioni e sui turni.
+    function signedIn() { return true; }
+
+    // ── Impostazioni, turni e dati dell'app (admin_config) ───────────────
+    // Documenti dell'ufficiale senza prefisso, della prova con "prova_".
+    function isMonth(id) { return id.matches('^(prova_)?turni_[0-9]{4}-[0-9]{2}$'); }
+    // un mese dei turni deve sempre avere la mappa delle caselle
+    function validMonth(id) { return !isMonth(id) || request.resource.data.cells is map; }
+    // e un mese con molti turni non si può svuotare tutto in un colpo
+    function notWiped(id) {
+      return !isMonth(id) || !('cells' in resource.data) || resource.data.cells.size() < 50 || request.resource.data.cells.size() > 0;
+    }
+    match /admin_config/{docId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && validMonth(docId);
+      allow update: if signedIn() && validMonth(docId) && notWiped(docId);
+      // si cancellano solo le copie automatiche vecchie (snap_…) e i documenti di prova tecnica
+      allow delete: if signedIn() && (docId.matches('^(prova_)?snap_[A-Za-z0-9_-]+$') || docId.matches('^zztest_[A-Za-z0-9_-]+$'));
+    }
+
+    // ── Portale richieste e scambi ────────────────────────────────────────
+    match /richieste_turni/{docId}        { allow read, create, update, delete: if signedIn(); }
+    match /turno_overrides/{docId}        { allow read, create, update, delete: if signedIn(); }
+    match /reperibilita_overrides/{docId} { allow read, create, update, delete: if signedIn(); }
+    match /note_migliorative/{docId}      { allow read, create, update, delete: if signedIn(); }
+
+    // ── Vecchia app ufficiale (note sui giorni, scherzi) e gestionale ─────
+    match /note_giorni/{docId}    { allow read, create, update, delete: if signedIn(); }
+    match /prank_mode/{docId}     { allow read, create, update: if signedIn(); allow delete: if false; }
+    match /gestionale_118/{docId} { allow read, create, update: if signedIn(); allow delete: if false; }
+
+    // ── Sessioni (pannello accessi) ───────────────────────────────────────
+    match /app_sessions/{docId} { allow read, create, update: if signedIn(); allow delete: if false; }
+
+    // ── Tutto il resto: si legge e si scrive come oggi, ma non si cancella ──
+    // (prudenza: se c'è una raccolta usata da un'app che non conosciamo, continua a funzionare)
+    // (le raccolte qui sopra sono escluse, altrimenti questa regola larga scavalcherebbe le loro)
+    function known(c) {
+      return c in ['admin_config', 'richieste_turni', 'turno_overrides', 'reperibilita_overrides', 'note_migliorative',
+                   'note_giorni', 'prank_mode', 'gestionale_118', 'app_sessions'];
+    }
+    match /{coll}/{rest=**} {
+      allow read, create, update: if signedIn() && !known(coll);
+      allow delete: if false;
+    }
+  }
+}
