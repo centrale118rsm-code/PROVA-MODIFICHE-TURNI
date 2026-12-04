@@ -365,9 +365,9 @@ function chatBadges() {
 (function chatInstall() {
     const bme = document.querySelector('#bnav button[data-k="me"]');
     if(bme && !document.querySelector('#bnav button[data-k="chat"]')) {
-        const b = document.createElement('button'); b.dataset.k = 'chat'; b.className = 'bn-chat bn-split'; b.setAttribute('aria-label', 'Chat e note');
-        b.setAttribute('onclick', 'event.stopPropagation();chatSplitTap(event, this)');
-        b.innerHTML = '<span class="bs-a"><span class="material-icons-round">forum</span>Chat</span><span class="bs-b"><span class="material-icons-round">sticky_note_2</span>Note</span><i class="ch-badge"></i><i class="nt-badge"></i>';
+        const b = document.createElement('button'); b.dataset.k = 'chat'; b.className = 'bn-chat'; b.setAttribute('aria-label', 'Chat e note');
+        b.setAttribute('onclick', 'event.stopPropagation();openChatNotePick()');
+        b.innerHTML = '<span class="bn-cn"><span class="material-icons-round">forum</span><span class="material-icons-round">sticky_note_2</span></span>Chat · Note<i class="ch-badge"></i><i class="nt-badge"></i>';
         bme.insertAdjacentElement('afterend', b);
     }
     const hme = Array.from(document.querySelectorAll('.app-actions .hdr-btn')).find(x => /openMyPage/.test(x.getAttribute('onclick') || ''));
@@ -385,10 +385,21 @@ function chatBadges() {
     const t = setInterval(() => { if(typeof fbReady !== 'undefined' && fbReady && !SERVER_MODE) { clearInterval(t); listenChat(); } }, 1500);
     setTimeout(() => clearInterval(t), 120000);
 })();
-// tocco sul tasto diviso: sopra la diagonale la Chat, sotto le Note
-function chatSplitTap(e, el) {
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / (r.width || 1), y = (e.clientY - r.top) / (r.height || 1);
-    if(!e.clientX && !e.clientY) { openChat(); return; }   // tastiera: la chat
-    if(x + y < 1) openChat(); else openNotes();
+// 04/12/2026 (Mat): il tasto Chat · Note apre due riquadri grandi, Chat a sinistra e Note a destra
+function openChatNotePick() {
+    vibrate();
+    let m = document.getElementById('cn-pick');
+    if(!m) {
+        m = document.createElement('div'); m.id = 'cn-pick'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Chat o note');
+        m.onclick = e => { if(e.target === m) closeChatNotePick(); };
+        document.body.appendChild(m);
+        try { BACK_BUTTON_CLOSERS['cn-pick'] = () => closeChatNotePick(); new MutationObserver(syncModalHistoryState).observe(m, { attributes: true, attributeFilter: ['class'] }); } catch(e) {}
+    }
+    const c = chatUnreadTotal(), k = chatNotesUnread();
+    m.innerHTML = `<div class="cn-box" onclick="event.stopPropagation()">
+        <button class="cn-tile chat" onclick="closeChatNotePick();openChat()"><span class="material-icons-round">forum</span><b>Chat</b><small>Con un collega o un gruppo</small>${c ? `<em>${c > 99 ? '99+' : c}</em>` : ''}</button>
+        <button class="cn-tile note" onclick="closeChatNotePick();openNotes()"><span class="material-icons-round">sticky_note_2</span><b>Note</b><small>Promemoria sui giorni</small>${k ? `<em>${k > 99 ? '99+' : k}</em>` : ''}</button>
+    </div>`;
+    m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
 }
+function closeChatNotePick() { const m = document.getElementById('cn-pick'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 200); }
