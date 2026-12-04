@@ -11,7 +11,7 @@
     function liteDevice() { if(!IS_ANDROID_PHONE) return false; try { return localStorage.getItem('lite_dev') !== 'off'; } catch(e) { return true; } }
     if(IS_IOS) document.documentElement.classList.add('ios');
     var PREF_DEFAULTS = {
-        theme:'auto', startPage:'calendario', startToday:true, lite: IS_IOS,
+        theme:'light', startPage:'calendario', startToday:true, lite: IS_IOS,
         myColFirst:false, highlightMe:true, showTimes:true, showTimesD:true, showRepBars:true, filter:null,
         notifyChanges:true, notifyRep:true, notifyTomorrow:false, haptics:true, ticker:true, textSize:'normal', look:'leggera', calView:'normale'
     };
@@ -20,12 +20,12 @@
     function loadPrefs() {
         const owner = prefOwner(); prefsOwnerLoaded = owner;
         let p = null; try { p = JSON.parse(localStorage.getItem('prefs_v1__' + owner) || 'null'); } catch(e) {}
-        if(!p) { const old = localStorage.getItem('theme'); p = { theme: old === 'dark' ? 'dark' : old === 'light' ? 'light' : 'auto' }; }   // primo avvio: il tema usato finora, altrimenti quello del telefono
+        if(!p) p = { theme: 'light' };   // primo avvio: sempre chiaro (04/12/2026, Mat); lo scuro si sceglie in Opzioni
         return prefsFix(Object.assign({}, PREF_DEFAULTS, p));
     }
     // L'app si apre sempre nel calendario normale: la "Vista d'insieme" come pagina iniziale non
     // si sceglie più (rimasta salvata su qualche telefono, faceva aprire sempre la vista d'insieme).
-    function prefsFix(p) { if(p.startPage !== 'me') p.startPage = 'calendario'; return p; }
+    function prefsFix(p) { if(p.startPage !== 'me') p.startPage = 'calendario'; if(!p.themeFix1) { p.theme = 'light'; p.themeFix1 = 1; } return p; }   // 04/12/2026 (Mat): tutti ripartono dal chiaro, una volta sola
     function savePrefsLocal() { try { localStorage.setItem('prefs_v1__' + prefsOwnerLoaded, JSON.stringify(prefs)); } catch(e) {} }
     function prefsSaveRemoteSoon() {
         if(SERVER_MODE || prefsOwnerLoaded === 'OSPITE') return;
