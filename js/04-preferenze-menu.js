@@ -186,7 +186,7 @@
                 { id:'veicoli', icon:'local_shipping', label:'Veicoli 118', desc:'Appuntamenti e stato dei mezzi', color: MN_COLORS.link, run: () => window.open('https://centrale118rsm-code.github.io/Veicoli-118/', '_blank') }
             ] },
             { id:'svago', icon:'celebration', label:'Tempo libero', desc:'Derby con gli infermieri, uscite, ruota, gara', color: MN_COLORS.svago, children: [
-                { id:'derby', icon:'sports_esports', label:'Derby del 118', desc:'Autisti contro infermieri: chi risponde meglio al centralino?', color:'#dc2626', run: () => openGioco() },
+                { id:'derby', icon:'sports_esports', label:'Derby del 118', desc:'Work in progress: in arrivo', color:'#dc2626', run: () => { if(typeof isTester === 'function' && isTester()) openGioco(); else ccToast('Derby del 118: work in progress, arriva presto!'); } },
                 { id:'dinner', icon:'restaurant', label:'Organizza un’uscita', desc:'Chi è libero per colazione, pranzo, cena…', color: MN_COLORS.svago, run: () => openDinnerModal() },
                 { id:'wheel', icon:'casino', label:'La ruota della sfiga', desc:'Estrai a sorte chi tocca', color: MN_COLORS.svago, run: () => openWheelModal() },
                 { id:'race', icon:'sports_score', label:'Gara di ambulanze', desc:'Scommetti su chi arriva primo', color: MN_COLORS.svago, run: () => openRaceModal() }
