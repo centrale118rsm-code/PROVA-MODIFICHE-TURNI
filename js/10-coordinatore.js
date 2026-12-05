@@ -298,7 +298,7 @@
         if(!elapsed.length) { statusEl.innerHTML = ""; document.getElementById('hc-projection').innerHTML = ""; return; }
         let workedSoFar = elapsed.reduce((s,dd)=>s+computeDayInfo(dd.rowIdx,driverIdx).minutes,0);
         let targetSoFar = contractMinutesFor(getContractHours(driverIdx), elapsed.map(dd => dd.date), driverIdx);
-        let delta = workedSoFar - targetSoFar;
+        let delta = workedSoFar - targetSoFar + hoursStartOffset(driverIdx);
         // 02/12/2026 (revisione): sotto -2 h si consiglia un turno in più, sopra +4 h un riposo in più
         // (stesse soglie dei Consigli); in mezzo è "in pari" e il riquadro non è rosso.
         const low = delta <= -AI_THRESHOLD_LOW, high = delta >= AI_THRESHOLD_HIGH;

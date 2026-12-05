@@ -681,7 +681,8 @@
         // per persona, su tutto l'anno: minuti lavorati / di assenza, totale settimana, saldo progressivo, ore del mese
         const data = people.map(d => {
             const ch = getContractHours(d.idx), sp = hsSpan(all, d.idx), perDay = ch * 60 / CONTRACT_WORKDAYS;
-            let cum = 0, weekTot = 0; const byRow = {}, weekEnd = {}, balAfter = {}, month = {};
+            // saldo di partenza e ore di fine anno prima dal file principale (come l'Excel), se importati
+            let cum = typeof hoursStartOffset === 'function' ? hoursStartOffset(d.idx) : 0, weekTot = typeof hoursStartPrev === 'function' ? hoursStartPrev(d.idx) : 0; const byRow = {}, weekEnd = {}, balAfter = {}, month = {};
             all.forEach((dd, i) => {
                 const info = computeDayInfo(dd.rowIdx, d.idx), inS = dd.date >= sp.first && dd.date <= sp.last;
                 const work = info.justified ? 0 : (info.minutes || 0), abs = info.justified ? (info.minutes || 0) : 0;

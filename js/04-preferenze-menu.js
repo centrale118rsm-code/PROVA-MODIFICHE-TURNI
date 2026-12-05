@@ -1093,6 +1093,35 @@
         const v = absMinImported[iso + '|' + d.originalName];
         return typeof v === 'number' ? v : null;
     }
+    // 05/12/2026 (Mat): il conteggio deve essere il più simile possibile al file Excel.
+    // 1) Ore delle assenze: se nel file principale quel giorno ha la STESSA assenza (codice della colonna
+    //    assenze; per il permesso legge il file scrive le ore, es. 6 o 7) con ore scritte (> 0), valgono
+    //    quelle del file; altrimenti la regola dell'app (il file è rimasto indietro sui turni più recenti).
+    // 2) Saldo di partenza: nel file il saldo parte dal riporto dell'anno prima (CONTEGGI ORARI, H3) e la
+    //    prima settimana è intera (da lunedì 29/12, con le ore di fine anno prima, righe 3-5) a 36 h.
+    let absCodImported = {}, hoursStartImported = null;
+    function absExcelMinutes(rowIdx, colIdx, sub) {
+        const imp = absImportedMinutes(rowIdx, colIdx); if(!(imp > 0)) return null;
+        const iso = repRowDate(rowIdx), d = getDriverByIdx(colIdx), xc = String(absCodImported[iso + '|' + (d && d.originalName)] || '').trim().toLowerCase();
+        if(!xc) return null;
+        return xc === sub || (sub === 'pl' && /^\d+$/.test(xc)) ? imp : null;
+    }
+    // minuti da aggiungere al saldo dal 1° gennaio: riporto + ore dei giorni dell'anno prima nella prima
+    // settimana − (36 h − ore dovute dei giorni di gennaio di quella settimana, che l'app conta già)
+    function hoursStartOffset(driverIdx) {
+        const H = hoursStartImported, d = getDriverByIdx(driverIdx);
+        if(!H || H.year !== SHIFT_YEAR || !d || !H.by) return 0;
+        const st = H.by[d.originalName]; if(!st) return 0;
+        const first = buildDaysIndex().filter(dd => dd.date.getMonth() === 0 && dd.date < new Date(SHIFT_YEAR, 0, 8)), sun = first.findIndex(dd => dd.date.getDay() === 0);
+        const wk = sun === -1 ? [] : first.slice(0, sun + 1);
+        if(wk.length >= 7) return st.carry || 0;   // l'anno comincia di lunedì: niente giorni dell'anno prima
+        const ch = getContractHours(driverIdx);
+        return (st.carry || 0) + (st.prev || 0) - (ch * 60 - contractMinutesFor(ch, wk.map(dd => dd.date), driverIdx));
+    }
+    function hoursStartPrev(driverIdx) {   // ore dei giorni dell'anno prima nella prima settimana (solo da mostrare)
+        const H = hoursStartImported, d = getDriverByIdx(driverIdx);
+        return H && H.year === SHIFT_YEAR && d && H.by && H.by[d.originalName] ? (H.by[d.originalName].prev || 0) : 0;
+    }
     // Assenze a giornata intera dei turnisti (C.O., ferie residue, P.S., recuperi, malattia, festivi
     // non lavorati, studio…): come nel file Excel valgono le ore del turno che coprono e seguono il
     // ciclo P › M › N › SM › R. Il ciclo continua dal turno del giorno prima del blocco di assenze
@@ -1154,7 +1183,8 @@
     function listenAbsMinutes() {
         if(!fbReady) return;
         cfgRef('ore_assenze').onSnapshot(doc => {
-            absMinImported = doc.exists ? ((doc.data() || {}).min || {}) : {};
+            const x = doc.exists ? (doc.data() || {}) : {};
+            absMinImported = x.min || {}; absCodImported = x.cod || {}; hoursStartImported = x.start || null;
             refreshAfterRemoteOverrides();
         }, err => console.error('Errore ascolto ore assenze:', err));
     }
@@ -1210,7 +1240,7 @@
         if(isMN(rawUpper)) return { minutes: minutesFromRange(SCHEDULE["M"]) + minutesFromRange(SCHEDULE["N"]), code:"M+N", label:"MATTINA + NOTTE" };
 
         let subVal = (info.subV||"").toString().trim().toLowerCase();
-        if(SPECIAL_SUBCODES[subVal] !== undefined) return { minutes: subVal === 'pl' ? plDayMinutes(info) : justifiedDayMinutes(rowIdx, colIdx), code:subVal, label: SPECIAL_SUBCODES[subVal], justified:true };
+        if(SPECIAL_SUBCODES[subVal] !== undefined) { const xm = absExcelMinutes(rowIdx, colIdx, subVal); return { minutes: xm !== null ? xm : (subVal === 'pl' ? plDayMinutes(info) : justifiedDayMinutes(rowIdx, colIdx)), code:subVal, label: SPECIAL_SUBCODES[subVal], justified:true, fromExcel: xm !== null }; }
 
         let val = rawStr; let si = val.indexOf('/'); if(si !== -1) val = val.substring(0,si).trim();
         if(!val || val === "-") return { minutes:0, code:"", label:"" };
@@ -1362,7 +1392,7 @@
         if(!elapsed.length) return 0;
         let worked = elapsed.reduce((s,dd)=>s+computeDayInfo(dd.rowIdx,driverIdx).minutes,0);
         let target = contractMinutesFor(getContractHours(driverIdx), elapsed.map(dd => dd.date), driverIdx);
-        return worked - target;
+        return worked - target + (drv && drv.virtual ? 0 : hoursStartOffset(driverIdx));
     }
 
     // ── Consigli IA (motore di regole locale, nessuna chiamata esterna) ─────
