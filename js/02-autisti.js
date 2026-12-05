@@ -1299,7 +1299,7 @@
     let richiesteListenerReady = false;
     function listenIncomingRequests() {
         if(!fbReady) return;
-        db.collection('richieste_turni').orderBy('timestamp', 'desc').limit(50)
+        db.collection('richieste_turni').orderBy('timestamp', 'desc').limit(60)   // uguale a Avvisi/Automatiche: una lettura sola
             .onSnapshot(snap => {
                 // al primo caricamento: quelle arrivate mentre l'app era chiusa (non si perde nessuna richiesta)
                 if(!richiesteListenerReady) { richiesteListenerReady = true; reqCatchUp(snap.docs); return; }
