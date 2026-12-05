@@ -550,7 +550,8 @@
             cb.sub = 'Turni dello stesso giorno: l’app controlla che sia giusto.';
             cb.steps = ['Tipo <b>Cambio Turno</b>.',
                 'Metti <b>con chi</b> fai il cambio, il <b>tuo turno</b> e il <b>suo</b> (Mattina, Pomeriggio, Notte) e il <b>giorno</b>.',
-                'L’app <b>confronta con il programma turni</b>: se i turni indicati non corrispondono, ti dice cosa non va e la richiesta non parte.'];
+                'L’app <b>confronta con il programma turni</b>: se i turni indicati non corrispondono, ti dice cosa non va e la richiesta non parte.',
+                'Senza collega: scegli <b>Passo dalla mattina al pomeriggio</b> (o al contrario). Es. diurnisti 2 di mattina e 1 di pomeriggio diventano 1 e 2.'];
             cb.anim = [SCR({ title:'Nuova Richiesta', icon:'add', col:'#2563eb', st:0, say:'Tipo: Cambio Turno', body:[{ field:'Tipo di Richiesta', v:'Cambio Turno', sel:true, hit:true }, { field:'Il Giorno (Data)', v:'gg/mm/aaaa', ph:true }] }),
                 SCR({ title:'Nuova Richiesta', icon:'add', col:'#2563eb', st:1, say:'Con chi e quali turni', body:[{ field:'Con chi fai il cambio?', v:'LUCA', sel:true }, { grp:'Turni da scambiare quel giorno' }, { btns:[{ t:'Il tuo: Mattina', g:true }, { t:'Il suo: Pomeriggio', g:true }] }, { field:'Il Giorno (Data)', v:'20/11' }, { btn:'INVIA RICHIESTA', hit:true }] }),
                 SCR({ title:'Controllo turni…', icon:'fact_check', col:'#dc2626', st:2, say:'Se non corrisponde, te lo dice', hold:2400, body:[{ note:'⚠️ Il cambio turno indicato non corrisponde al programma turni: il turno di LUCA quel giorno risulta Notte, non Pomeriggio.', nc:'#dc2626' }] })];

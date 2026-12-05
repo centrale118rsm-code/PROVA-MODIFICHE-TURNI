@@ -82,7 +82,9 @@
         // cambi turno approvati (si applicano solo se attivi nella Bibbia, come nell'app in uso)
         db.collection('turno_overrides').onSnapshot(snap => {
             const m = {};
-            snap.forEach(doc => { const x = doc.data(); if(!x || !x.date || !x.driverA || !x.driverB) return; (m[x.date] = m[x.date] || []).push({ a: asNorm(x.driverA), b: asNorm(x.driverB), rid: x.requestId || '', kind: x.kind || 'cambio_turno', ts: x.updatedAt || '' }); });
+            // driverB vuoto + toShift: il diurnista passa da solo dalla mattina al pomeriggio (o al contrario), senza collega (05/12/2026, Mat)
+            snap.forEach(doc => { const x = doc.data(); if(!x || !x.date || !x.driverA) return; const to = String(x.toShift || '').toUpperCase(); if(!x.driverB && !/^[MP]$/.test(to)) return;
+                (m[x.date] = m[x.date] || []).push({ a: asNorm(x.driverA), b: x.driverB ? asNorm(x.driverB) : '', to: x.driverB ? '' : to, rid: x.requestId || '', kind: x.kind || 'cambio_turno', ts: x.updatedAt || '' }); });
             asSwaps = m; refreshAfterRemoteOverrides();
         }, e => console.warn('Cambi turno non leggibili:', e));
     }
@@ -94,12 +96,24 @@
             const iso = repRowDate(r), sw = iso && asSwaps[iso]; if(!sw) continue;
             sw.forEach(s => {
                 if(!ok(s)) return;
+                if(s.to) { asApplyMove(r, s); return; }
                 const ia = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.a), ib = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.b);
                 if(ia < 3 || ib < 3) return;
                 const row = finalData[r], t = row[ia];
                 row[ia] = Object.assign({}, row[ib], { swapped: true }); row[ib] = Object.assign({}, t, { swapped: true });
             });
         }
+    }
+    // Passaggio mattina ⇄ pomeriggio senza collega: cambia solo la lettera del turno (m/p per i
+    // diurnisti, M/P per i turnisti), il resto della casella (es. "/R" del reperibile) resta com'è.
+    function asApplyMove(r, s) {
+        const ia = finalData[0].findIndex((h, i) => i >= 3 && asNorm(h) === s.a); if(ia < 3) return;
+        const cell = finalData[r][ia] || {}, sub = String(cell.subV || '').trim().toLowerCase();
+        if(sub && SPECIAL_SUBCODES[sub] !== undefined) return;   // assente quel giorno: niente da spostare
+        const v = String(cell.v || '').trim(), i = v.indexOf('/'), base = (i === -1 ? v : v.slice(0, i)).trim(), rest = i === -1 ? '' : v.slice(i);
+        if(!/^[mpMP]$/.test(base) || base.toUpperCase() === s.to) return;
+        const to = base === base.toLowerCase() ? s.to.toLowerCase() : s.to;
+        finalData[r][ia] = Object.assign({}, cell, { v: to + rest, swapped: true });
     }
     // Passaggio a Firebase: le fasce dell'Excel diverse dal titolare diventano cessioni.
     function asExcelCessioni(tit) {
@@ -1318,7 +1332,8 @@
             if(parts.length === 3) periodo = parts[2] + '/' + parts[1];
         }
         if(r.type === 'copertura_reperibilita' && r.timeSlot) periodo += (periodo ? ' ' : '') + '(' + r.timeSlot + ')';
-        const swap = r.swapWith ? (' con ' + r.swapWith) : '';
+        const SN = { M: 'mattina', P: 'pomeriggio' };
+        const swap = r.swapWith ? (' con ' + r.swapWith) : (r.shiftMove && SN[r.myShift] && SN[r.otherShift] ? ` (${SN[r.myShift]} → ${SN[r.otherShift]})` : '');
         return { label, periodo, swap };
     }
     function notifyCoordinatorOfNewRequest(r, reqId, quiet) {

@@ -74,7 +74,7 @@
         const T = r && AU_BY[r.type]; if(!T || !auCellKind(T.k) || !auEligible(r) || !auOn(r.type)) return false;
         const s = auSince(r.type); return !s || String(r.timestamp || '') >= s;
     }
-    function auWhat(r) { const T = AU_BY[r.type]; return (T && T.l) || (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || 'Richiesta').replace(/_/g, ' '); }
+    function auWhat(r) { const T = AU_BY[r.type]; if(r.shiftMove && r.type === 'cambio_turno') return r.myShift === 'P' ? 'Passaggio dal pomeriggio alla mattina' : 'Passaggio dalla mattina al pomeriggio'; return (T && T.l) || (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || 'Richiesta').replace(/_/g, ' '); }
     function auFmt(iso) { if(!iso) return ''; const p = String(iso).split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : iso; }
     // "il 12 dic", "l'11 dic", "dall'8", "all'11"
     const auEl = iso => { const d = +String(iso || '').split('-')[2]; return d === 8 || d === 11; };

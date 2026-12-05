@@ -604,8 +604,19 @@
                 <!-- Turni da scambiare (solo Cambio Turno) — servono per controllare che il
                      cambio corrisponda davvero a quello che risulta sul programma turni,
                      prima di poterlo applicare in automatico al calendario. -->
+                <!-- Cambio turno senza collega (05/12/2026, Mat): chi fa la mattina passa al pomeriggio
+                     (o al contrario), es. diurnisti 2 di mattina e 1 di pomeriggio diventano 1 e 2. -->
+                <div class="form-group" id="cambio-mode-group" style="display:none; background:#eff6ff; padding:12px; border-radius:10px; border:1px solid #bfdbfe;">
+                    <label style="color:#1e40af;">Che cambio vuoi fare?</label>
+                    <div style="display:flex; flex-direction:column; gap:4px;">
+                        <label class="checkbox-wrapper"><input type="radio" name="cambioMode" value="collega" checked> Scambio il turno con un collega</label>
+                        <label class="checkbox-wrapper"><input type="radio" name="cambioMode" value="passa"> Passo dalla mattina al pomeriggio (o dal pomeriggio alla mattina), senza collega</label>
+                    </div>
+                    <div id="cambioMoveHint" style="display:none; color:#1e40af; font-size:0.75rem; font-weight:600; margin-top:8px; line-height:1.45;"></div>
+                </div>
+
                 <div class="form-group" id="cambio-shifts-group" style="display:none; background:#eff6ff; padding:12px; border-radius:10px; border:1px solid #bfdbfe;">
-                    <label style="color:#1e40af;">Turni da scambiare quel giorno</label>
+                    <label style="color:#1e40af;" id="cambioShiftsTitle">Turni da scambiare quel giorno</label>
                     <div style="display:flex; gap:10px;">
                         <div style="flex:1;">
                             <label style="font-size:0.72rem; font-weight:700; color:#64748b; margin-bottom:4px; display:block;">Il tuo turno</label>
@@ -617,7 +628,7 @@
                                 <option value="R">Riposo</option>
                             </select>
                         </div>
-                        <div style="flex:1;">
+                        <div style="flex:1;" id="reqOtherShiftBox">
                             <label style="font-size:0.72rem; font-weight:700; color:#64748b; margin-bottom:4px; display:block;" id="reqOtherShiftLabel">Il suo turno</label>
                             <select id="reqOtherShift" class="form-control">
                                 <option value="" disabled selected>Seleziona...</option>
@@ -1118,6 +1129,29 @@
             return { me, other, my, ot, isR, both: my === 'R' && ot === 'R',
                      rester: my === 'R' ? me : other, worker: my === 'R' ? other : me };
         }
+        // Cambio turno senza collega: mattina ⇄ pomeriggio della stessa persona
+        function cambioIsMove() {
+            const r = document.querySelector('input[name="cambioMode"]:checked');
+            return document.getElementById('reqType').value === 'cambio_turno' && !!r && r.value === 'passa';
+        }
+        const MOVE_TO = { M: 'P', P: 'M' };
+        function updateCambioMode() {
+            const isCambio = document.getElementById('reqType').value === 'cambio_turno', move = cambioIsMove();
+            document.getElementById('cambio-mode-group').style.display = isCambio ? 'block' : 'none';
+            if (!isCambio) return;
+            const swapGroup = document.getElementById('swap-group'), swapSel = document.getElementById('reqNameSwap');
+            swapGroup.style.display = move ? 'none' : 'block'; swapSel.required = !move;
+            document.getElementById('reqOtherShiftBox').style.display = move ? 'none' : '';
+            document.getElementById('reqOtherShift').required = !move;
+            document.getElementById('cambioShiftsTitle').textContent = move ? 'Il tuo turno quel giorno' : 'Turni da scambiare quel giorno';
+            const my = document.getElementById('reqMyShift');
+            [...my.options].forEach(o => { if (o.value) o.hidden = move && !MOVE_TO[o.value]; });
+            if (move && my.value && !MOVE_TO[my.value]) my.value = '';
+            const hint = document.getElementById('cambioMoveHint');
+            hint.style.display = move ? 'block' : 'none';
+            hint.textContent = move ? (MOVE_TO[my.value] ? `Passi da ${SHIFT_NAMES_R[my.value]} a ${SHIFT_NAMES_R[MOVE_TO[my.value]]}. ` : '') + 'Es. diurnisti: 2 di mattina e 1 di pomeriggio diventano 1 e 2. Non serve un collega.' : '';
+            updateRiposoVisibility();
+        }
         function getReturnValue() {
             const sel = document.getElementById('reqReturnSel');
             return sel.style.display !== 'none' ? sel.value : document.getElementById('reqReturnDate').value;
@@ -1126,7 +1160,7 @@
         function updateRiposoVisibility() {
             const t = document.getElementById('reqType').value;
             const ro = riposoRoles();
-            const show = t === 'cambio_turno' && ro.isR && !ro.both;
+            const show = t === 'cambio_turno' && ro.isR && !ro.both && !cambioIsMove();
             const box = document.getElementById('riposo-group');
             const was = box.style.display === 'block';
             box.style.display = show ? 'block' : 'none';
@@ -1226,6 +1260,8 @@
             }
             ['reqReturnSel', 'reqReturnDate'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoPreview));
             ['reqMyShift', 'reqOtherShift', 'reqDateFrom'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoVisibility));
+            document.querySelectorAll('input[name="cambioMode"]').forEach(x => x.addEventListener('change', updateCambioMode));
+            document.getElementById('reqMyShift').addEventListener('change', () => { if (cambioIsMove()) updateCambioMode(); });
             renderTypePicker();
             const swapSel = document.getElementById('reqNameSwap');
             if (swapSel) {
@@ -1614,7 +1650,10 @@
                 dateToGroup.style.display = 'none';
                 daysGroup.style.display = 'none';
                 labelDateFrom.textContent = "Il Giorno (Data)";
-                updateRiposoVisibility();
+                updateCambioMode();
+            } else {
+                document.getElementById('cambio-mode-group').style.display = 'none';
+                document.getElementById('reqOtherShiftBox').style.display = '';
             }
             if (val === 'copertura_reperibilita') {
                 timeSlotGroup.style.display = 'block';
@@ -1713,6 +1752,8 @@
                 const myS = r.type === 'cambio_riposo' ? 'R' : r.myShift;
                 if (myS) document.getElementById('reqMyShift').value = myS;
                 if (r.otherShift) document.getElementById('reqOtherShift').value = r.otherShift;
+                document.querySelectorAll('input[name="cambioMode"]').forEach(x => x.checked = x.value === (r.shiftMove ? 'passa' : 'collega'));
+                updateCambioMode();
                 const lbl = document.getElementById('reqOtherShiftLabel');
                 if (lbl && r.swapWith) lbl.textContent = 'Turno di ' + r.swapWith;
                 riposoPrefill = r.restDateOther || null;
@@ -1914,7 +1955,7 @@
             if (!reqType) { alert("Scegli cosa vuoi chiedere (tocca uno dei riquadri)."); return; }
             const dFrom   = document.getElementById('reqDateFrom').value;
             const dToRaw  = document.getElementById('reqDateTo').value;
-            const isSwap  = (reqType === 'cambio_turno' || reqType === 'copertura_reperibilita');
+            const isSwap  = (reqType === 'copertura_reperibilita' || (reqType === 'cambio_turno' && !cambioIsMove()));
             const myNameV = document.getElementById('reqName').value;
             const swapV   = document.getElementById('reqNameSwap').value;
             if (!myNameV) { alert("Seleziona l'operatore."); return; }
@@ -1963,7 +2004,32 @@
             }
 
             let myShift = null, otherShift = null;
-            if (reqType === 'cambio_turno') {
+            let shiftMove = false;
+            const moveWarns = [];
+            if (reqType === 'cambio_turno' && cambioIsMove()) {
+                shiftMove = true;
+                myShift = document.getElementById('reqMyShift').value;
+                otherShift = MOVE_TO[myShift] || null;
+                const myName = document.getElementById('reqName').value;
+                if (!dFrom || !otherShift) { alert("Indica il giorno e il tuo turno (mattina o pomeriggio)."); return; }
+                const btn = document.getElementById('btnSubmit'), prevBtnText = btn.textContent;
+                btn.textContent = "Controllo turni...";
+                await loadReperibilitaData();
+                btn.textContent = prevBtnText;
+                const day = repDataLoaded ? SHIFT_MATRIX_R[dFrom] : null;
+                if (day) {
+                    const raw = String(getShiftCodeFor(myName, dFrom) || ''), actual = normalizeShiftCodeR(raw);
+                    if (actual && actual !== myShift) {
+                        alert(`⚠️ Il tuo turno quel giorno risulta ${SHIFT_NAMES_R[actual] || actual}, non ${SHIFT_NAMES_R[myShift]}.\n\nCorreggi e riprova.`);
+                        return;
+                    }
+                    // Copertura: si avvisa soltanto (il coordinatore decide), non si blocca
+                    const cnt = { M: 0, P: 0 };
+                    Object.values(day).forEach(v => { const c = normalizeShiftCodeR(v); if (cnt[c] !== undefined) cnt[c]++; });
+                    if (actual === myShift && cnt[myShift] - 1 < 2) moveWarns.push(`Con il passaggio ${SHIFT_NAMES_R[myShift].toLowerCase()} resterebbe con ${cnt[myShift] - 1 === 1 ? '1 sola ambulanza' : (cnt[myShift] - 1) + ' ambulanze'}.`);
+                    if (getRepTitolareR(dFrom) === normalizeRepNameR(myName)) moveWarns.push("Quel giorno sei reperibile dalle 13:00: controlla con il coordinatore chi copre la reperibilità.");
+                }
+            } else if (reqType === 'cambio_turno') {
                 myShift    = document.getElementById('reqMyShift').value;
                 otherShift = document.getElementById('reqOtherShift').value;
                 const otherName = document.getElementById('reqNameSwap').value;
@@ -2029,6 +2095,7 @@
                 name:             myNameV,
                 type:             reqType,
                 swapWith:         isSwap ? swapV : null,
+                shiftMove:        shiftMove || null,
                 timeSlot:         selectedTimeSlots,
                 myShift:          myShift,
                 otherShift:       otherShift,
@@ -2046,8 +2113,8 @@
             };
 
             // ── Avvisi prima dell'invio (si può comunque proseguire) ──
-            const warns = [];
-            if (reqType === 'cambio_turno' && myShift && myShift === otherShift) {
+            const warns = [...moveWarns];
+            if (reqType === 'cambio_turno' && !shiftMove && myShift && myShift === otherShift) {
                 warns.push(`Tu e ${payload.swapWith} avete lo stesso turno (${SHIFT_NAMES_R[myShift] || myShift}): lo scambio non cambia niente.`);
             }
             const dup = findOverlappingRequests(payload, window.editingId);
@@ -2088,7 +2155,9 @@
             if (payload.timeSlot) html += row('Fasce cedute', payload.timeSlot);
             if (payload.hourFrom) html += row('Orario', esc(hoursText(payload)));
             const SHIFT_NAMES_SUMMARY = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte', R: 'Riposo' };
-            if (payload.type === 'cambio_turno') {
+            if (payload.type === 'cambio_turno' && payload.shiftMove) {
+                html += row('Cambio', `Da ${SHIFT_NAMES_SUMMARY[payload.myShift] || payload.myShift} a ${SHIFT_NAMES_SUMMARY[payload.otherShift] || payload.otherShift}, senza collega`);
+            } else if (payload.type === 'cambio_turno') {
                 if (payload.myShift) html += row('Il tuo turno', SHIFT_NAMES_SUMMARY[payload.myShift] || payload.myShift);
                 if (payload.otherShift) html += row('Turno di ' + esc(payload.swapWith || 'collega'), SHIFT_NAMES_SUMMARY[payload.otherShift] || payload.otherShift);
             }
@@ -2124,6 +2193,12 @@
             ]);
         }
         async function syncTurnoOverride(requestId, r) {
+            // passaggio mattina ⇄ pomeriggio senza collega: driverB vuoto, toShift = il turno nuovo
+            if (r.type === 'cambio_turno' && r.shiftMove && !r.obscured && r.dateFrom && (r.otherShift === 'M' || r.otherShift === 'P')) {
+                await setDoc(doc(db, "turno_overrides", requestId), { driverA: r.name, driverB: '', fromShift: r.myShift || '', toShift: r.otherShift, requestId: requestId, kind: 'cambio_turno', date: r.dateFrom, updatedAt: new Date().toISOString() });
+                await deleteDoc(doc(db, "turno_overrides", requestId + "_riposo")).catch(() => {});
+                return;
+            }
             if (!isSwapType(r.type) || r.obscured || !r.swapWith || !r.dateFrom ||
                 (r.type === 'cambio_riposo' && !r.restDateOther)) {
                 await removeTurnoOverrides(requestId);
@@ -2154,7 +2229,7 @@
                     // Prima ogni modifica rimetteva l'approvazione "in attesa" e toglieva
                     // "inserita nei turni" anche quando date, persone e tipo non cambiavano.
                     const old = requests.find(x => x.id === window.editingId);
-                    const KEYS = ['name', 'type', 'swapWith', 'timeSlot', 'myShift', 'otherShift', 'dateFrom', 'dateTo', 'restDateOther', 'hourFrom', 'hourTo', 'effectiveDays'];
+                    const KEYS = ['name', 'type', 'swapWith', 'timeSlot', 'myShift', 'otherShift', 'dateFrom', 'dateTo', 'restDateOther', 'hourFrom', 'hourTo', 'effectiveDays', 'shiftMove'];
                     if (old && KEYS.every(k => (old[k] ?? null) === (payload[k] ?? null))) {
                         payload.headNurseApproval = old.headNurseApproval || payload.headNurseApproval;
                         payload.insertedInShifts = !!old.insertedInShifts;
@@ -2435,6 +2510,7 @@
 
                 let periodDetails = esc(periodText(r));
                 if (r.swapWith) periodDetails += ` · con ${esc(r.swapWith)}`;
+                else if (r.shiftMove && SHIFT_NAMES_R[r.myShift] && SHIFT_NAMES_R[r.otherShift]) periodDetails += ` · ${SHIFT_NAMES_R[r.myShift].toLowerCase()} → ${SHIFT_NAMES_R[r.otherShift].toLowerCase()}`;
 
                 const adminTag     = (r.obscured && isManager) ? `<span style="color:#ef4444;font-size:0.65rem;margin-right:4px;">[OSCURATA]</span>` : '';
                 const insertButton = (!r.obscured && window.isAdmin) ? `
@@ -2538,7 +2614,10 @@
 
             if (r.swapWith) html += `<div class="detail-item"><div class="detail-label">Cambio/Copertura con</div><div class="detail-value" style="color:var(--primary)">${esc(r.swapWith)}</div></div>`;
             if (r.timeSlot) html += `<div class="detail-item"><div class="detail-label">Fasce Orarie Scelte</div><div class="detail-value">${esc(r.timeSlot)}</div></div>`;
-            if (r.type === 'cambio_turno' && (r.myShift || r.otherShift)) {
+            if (r.type === 'cambio_turno' && r.shiftMove) {
+                const SN = { M: 'Mattina', P: 'Pomeriggio' };
+                html += `<div class="detail-item"><div class="detail-label">Cambio senza collega</div><div class="detail-value">${esc(r.name)}: ${SN[r.myShift] || esc(r.myShift || '?')} → ${SN[r.otherShift] || esc(r.otherShift || '?')}</div></div>`;
+            } else if (r.type === 'cambio_turno' && (r.myShift || r.otherShift)) {
                 const SN = { M: 'Mattina', P: 'Pomeriggio', N: 'Notte', R: 'Riposo' };
                 html += `<div class="detail-item"><div class="detail-label">Turni scambiati</div><div class="detail-value">${esc(r.name)}: ${SN[r.myShift] || esc(r.myShift || '?')} ⇄ ${esc(r.swapWith)}: ${SN[r.otherShift] || esc(r.otherShift || '?')}</div></div>`;
             }
