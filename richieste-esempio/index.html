@@ -2027,7 +2027,7 @@
                     const cnt = { M: 0, P: 0 };
                     Object.values(day).forEach(v => { const c = normalizeShiftCodeR(v); if (cnt[c] !== undefined) cnt[c]++; });
                     if (actual === myShift && cnt[myShift] - 1 < 2) moveWarns.push(`Con il passaggio ${SHIFT_NAMES_R[myShift].toLowerCase()} resterebbe con ${cnt[myShift] - 1 === 1 ? '1 sola ambulanza' : (cnt[myShift] - 1) + ' ambulanze'}.`);
-                    if (/\/\s*r/i.test(raw)) moveWarns.push("Quel giorno sei reperibile dalle 13:00: controlla con il coordinatore chi copre la reperibilità.");
+                    if (getRepTitolareR(dFrom) === normalizeRepNameR(myName)) moveWarns.push("Quel giorno sei reperibile dalle 13:00: controlla con il coordinatore chi copre la reperibilità.");
                 }
             } else if (reqType === 'cambio_turno') {
                 myShift    = document.getElementById('reqMyShift').value;
