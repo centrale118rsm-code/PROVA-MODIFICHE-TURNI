@@ -138,6 +138,7 @@
         if(claim) liveTabsClaim();
         const o = document.getElementById('live-pause'); if(o) o.classList.remove('show');
         LIVE.subs.forEach(e => e.start());
+        try { if(typeof netKickWatch === 'function') netKickWatch(); } catch(e) {}   // se il collegamento era caduto nella pausa, lo riavvia
         try { if(fbReady && typeof sessionId !== 'undefined') asSessRef().doc(sessionId).set({ online: document.visibilityState === 'visible', paused: null, lastActive: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => {}); } catch(e) {}
         try { if(typeof ccToast === 'function') ccToast('Turni di nuovo aggiornati in tempo reale'); } catch(e) {}
     }

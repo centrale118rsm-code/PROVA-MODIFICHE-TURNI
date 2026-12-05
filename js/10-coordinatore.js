@@ -1655,9 +1655,50 @@
         if(!fbReady || SERVER_MODE) return;
         let iv = null;
         cfgRef('settings').onSnapshot({ includeMetadataChanges: true }, doc => {
+            NET_KICK.fresh = !doc.metadata.fromCache;
             if(doc.metadata.fromCache) { clearInterval(iv); iv = null; return; }
             netMarkSync(); if(!iv) iv = setInterval(() => { if(!netIsOffline()) netMarkSync(); }, 60000);
         }, () => {});
+        netKickWatch();   // all'apertura
+        let hiddenAt = 0;
+        const back = () => { const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0; if(away >= NET_KICK.awayMs) { netKick('ritorno'); netKickWatch(); } };
+        document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') hiddenAt = Date.now(); else back(); });
+        window.addEventListener('pageshow', ev => { if(ev.persisted) { hiddenAt = hiddenAt || Date.now() - NET_KICK.awayMs; back(); } });
+    }
+    // ── Sveglia del collegamento a Firebase (05/12/2026) ──
+    // Sul telefono, all'apertura dell'app o tornando all'app dopo un po', il collegamento a Firebase
+    // a volte resta appeso: Firebase aspetta 10 secondi, scrive "Could not reach Cloud Firestore backend"
+    // (nel pannello: errore RETE), mostra la copia sul dispositivo e se ne accorge da solo solo dopo
+    // 45-60 secondi. Per questo i turni nuovi arrivavano "dopo un minuto".
+    // Qui: se dopo 7 secondi i dati non sono ancora arrivati dal server, il collegamento si stacca e si
+    // riattacca subito (riparte da dove era: si pagano solo i documenti cambiati). Tornando all'app dopo
+    // almeno un minuto si riattacca subito, senza aspettare che Firebase scopra da solo che era caduto.
+    // Non tocca i dati: le modifiche non ancora inviate restano in coda e partono appena è ricollegato.
+    const NET_KICK = { fresh: false, busy: false, t: null, n: 0, awayMs: 60000, steps: [7000, 15000, 30000] };
+    function netKick(why) {
+        if(NET_KICK.busy || !fbReady || !db || SERVER_MODE || netIsOffline()) return;
+        try { if(typeof LIVE !== 'undefined' && LIVE.paused) return; } catch(e) {}
+        NET_KICK.busy = true; NET_KICK.n++;
+        console.warn('Firebase: collegamento riavviato (' + why + ')');
+        db.disableNetwork().catch(() => {}).then(() => db.enableNetwork()).catch(() => {}).then(() => {
+            NET_KICK.busy = false;
+            // nel pannello accessi: quante volte è servito su questo dispositivo (per capire se aiuta)
+            try { if(why !== 'ritorno' && typeof sessionId !== 'undefined') (typeof asSessRef === 'function' ? asSessRef() : db.collection('infermieri26_accessi')).doc(sessionId).set({ netKicks: firebase.firestore.FieldValue.increment(1), netKickLast: why }, { merge: true }).catch(() => {}); } catch(e) {}
+        });
+    }
+    // controlla a 7, 15 e 30 secondi: se i dati dal server non sono ancora arrivati, riavvia il collegamento
+    function netKickWatch() {
+        clearTimeout(NET_KICK.t); NET_KICK.fresh = false;
+        let i = 0;
+        const step = () => {
+            if(NET_KICK.fresh || i >= NET_KICK.steps.length) return;
+            NET_KICK.t = setTimeout(() => {
+                if(NET_KICK.fresh) return;
+                if(document.visibilityState === 'visible') netKick(i ? 'ancora fermo' : 'apertura lenta');
+                i++; step();
+            }, NET_KICK.steps[i] - (i ? NET_KICK.steps[i - 1] : 0));
+        };
+        step();
     }
 
     // ── Colori e sigle dei codici turno (riusano le variabili CSS del calendario) ──
