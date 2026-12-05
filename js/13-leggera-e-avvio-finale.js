@@ -381,7 +381,7 @@
         } else {
             list.innerHTML += `<div class="sm2-empty">Nessun autista in questo turno.</div>`;
         }
-        { const me = myCalDriver();   // la mia notte: con chi posso cambiarla
+        { const me = myOwnDriver();   // la mia notte: con chi posso cambiarla
           if(me && (uShift === 'N' || isMN(uShift)) && cnIsNight(rowIndex, me.idx)) {
             const c = cnCandidates(rowIndex, me.idx), n = c.after.concat(c.before).filter(p => !p.problems.length).length;
             list.innerHTML += `<div class="sm2-pad bare"><button class="cn-mine-btn" onclick="cnOpen(${rowIndex},${me.idx})"><span class="material-icons-round">swap_vert</span><span><b>Cambia la tua notte con un collega</b><small>${n ? n + (n === 1 ? ' cambio possibile' : ' cambi possibili') + ' con chi ha la notte il giorno prima o dopo' : 'Vedi chi ha la notte il giorno prima o dopo'}</small></span></button></div>`;

@@ -32,7 +32,7 @@
     function noteSetEv(k) { vibrate(); const c = noteEditCtx; if(!c) return; c.hl = c.hl === k ? '' : k; document.querySelectorAll('#note-modal .note-evc button').forEach(b => b.classList.toggle('on', b.dataset.c === c.hl)); }
     function noteIsCoord() { return !!isCoordinator || isCoordLoggedIn(); }
     function noteTo(n) { return (n && n.to) || 'COORD'; }
-    function noteMeDriver() { return myCalDriver(); }
+    function noteMeDriver() { return myOwnDriver(); }
     function noteIsMe(key) {
         if(!key || prefOwner() === 'OSPITE') return false;
         const d = noteMeDriver(); key = String(key).toUpperCase();
@@ -1091,7 +1091,8 @@
     }
     function renderMyPage() {
         const body = document.getElementById('me-body');
-        const d = userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null;
+        const d = myCalDriver();
+        if(!d && meIsCentraleAcct()) { body.innerHTML = meAsPickerHtml(); return; }
         if(!d) { body.innerHTML = `<div class="nt-intro" style="margin:16px"><span class="material-icons-round">info</span><div><b>Chi sei?</b><small>Scegli il tuo nome per vedere i tuoi turni, le ore, le assenze e le reperibilit\u00e0.</small></div><button onclick="closeMyPage();setTimeout(requestChangeIdentityDirect,300)">Scegli</button></div>`; return; }
         // La mia pagina semplificata (28/11/2026, richiesta di Mat): solo le assenze fatte e
         // quelle che restano, e le note come una chat. Niente pallino con le iniziali.
@@ -1116,7 +1117,7 @@
         const extra = [['Malattia', ab.counts.m], ['Recuperi', ab.counts.r], ['Festivi non lavorati', ab.counts.nl]].filter(x => x[1]);
         // 03/12 (Mat): tolta la scheda "Le mie ore" da La mia pagina (restano nel menu Ore)
         body.innerHTML = `
-            <div class="me2-head"><b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
+            <div class="me2-head">${meAsDriver() ? `<button class="me-as-change" onclick="meAsReset()"><span class="material-icons-round">swap_horiz</span>Cambia operatore</button>` : ''}<b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
                         <div id="me-tabs-wrap" class="me-cal-first">${meTabsHtml(d)}</div>
             <div class="me-card me2-card"><h4><span class="material-icons-round">beach_access</span>Le mie assenze ${SHIFT_YEAR}</h4>
                 <div class="me4-list">${rows.map(absRow).join('')}</div>
@@ -1247,7 +1248,30 @@
     // scaricare in PDF o mandare con WhatsApp (il PDF dove il telefono lo permette, se no il testo).
     let myCalSel = new Set();
     const MYCAL_WD = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
-    function myCalDriver() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
+    function myOwnDriver() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
+    // La mia pagina, calendario reperibilità e stampa dei miei turni: con CENTRALE 118 1/2 vale l'operatore scelto
+    function myCalDriver() { return meAsDriver() || myOwnDriver(); }
+    // ── 05/12/2026 (Mat): accessi condivisi CENTRALE 118 1 e 2 → "La mia pagina" chiede quale operatore sei ──
+    // La scelta resta solo in questa pagina aperta: si perde ricaricando l'app o dopo 20 minuti senza usarla
+    // (così al cambio turno il collega dopo non si ritrova la pagina di chi c'era prima).
+    // Chat, note e gioco restano della Centrale (myOwnDriver).
+    let meAsOp = null, meAsAt = 0;
+    const ME_AS_TTL = 20 * 60 * 1000;
+    function meIsCentraleAcct() { try { const a = ACCT_ENABLED && !SERVER_MODE ? acctMine() : null; return !!(a && a.team === 'all' && /^CENTRALE 118/.test(a.name)); } catch(e) { return false; } }
+    function meAsDriver() {
+        if(!meAsOp || !meIsCentraleAcct()) return null;
+        if(Date.now() - meAsAt > ME_AS_TTL) { meAsOp = null; return null; }
+        meAsAt = Date.now();
+        return drivers.find(x => x.originalName === meAsOp) || null;
+    }
+    function meAsPick(i) { const d = drivers.find(x => x.idx === i); if(!d) return; vibrate(); meAsOp = d.originalName; meAsAt = Date.now(); renderMyPage(); }
+    function meAsReset() { vibrate(); meAsOp = null; renderMyPage(); }
+    function meAsPickerHtml() {
+        const list = drivers.filter(x => !x.test && !x.hidden).slice().sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity:'base' }));
+        let who = ''; try { who = acctMine().name; } catch(e) {}
+        return `<div class="me-as"><div class="me-as-head"><span class="material-icons-round">support_agent</span><div><b>Quale operatore sei?</b><small>Sei entrato con ${esc(who || 'la Centrale')}: scegli il tuo nome per vedere la tua pagina (assenze e reperibilità). La scelta si azzera dopo 20 minuti senza usarla.</small></div></div>
+            <div class="me-as-grid">${list.map(x => `<button onclick="meAsPick(${x.idx})"><i>${esc(x.name.substring(0, 2).toUpperCase())}</i><span>${esc(x.name)}</span></button>`).join('')}</div></div>`;
+    }
     function openMyCal() {
         vibrate();
         const d = myCalDriver(); if(!d) { ccToast('Scegli prima chi sei.', true); return; }

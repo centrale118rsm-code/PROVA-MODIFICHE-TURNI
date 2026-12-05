@@ -4501,3 +4501,17 @@ body:not(.cal-compact) #main-table tbody tr.we-fest > td.td-date .holiday-name {
 /* 04/12/2026 (Mat): colore del turno dei turnisti (5 turni, come nel vecchio Excel): striscia a sinistra */
 #main-table tbody td.tl > .cell { box-shadow: inset 5px 0 0 var(--tl); }
 body.coord-edit-mode #main-table tbody td.tl.cov-hi > .cell { box-shadow: 0 0 0 2px #dc2626; }
+
+/* 05/12/2026: La mia pagina con CENTRALE 118 1/2, scelta dell'operatore */
+.me-as { padding: 14px 16px 18px; }
+.me-as-head { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, #0f766e 10%, transparent); margin-bottom: 14px; }
+.me-as-head > .material-icons-round { color: #0f766e; font-size: 28px; }
+.me-as-head b { display: block; font-size: 1.05rem; font-weight: 900; }
+.me-as-head small { color: var(--text-sec); font-weight: 600; line-height: 1.35; }
+.me-as-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.me-as-grid button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border, rgba(0,0,0,.12)); background: var(--card, #fff); color: inherit; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
+.me-as-grid button:active { transform: scale(.97); }
+.me-as-grid i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: .8rem; font-weight: 900; color: #fff; background: #0f766e; }
+.me-as-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-as-change { float: right; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; border: none; background: color-mix(in srgb, #0f766e 14%, transparent); color: #0f766e; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+.me-as-change .material-icons-round { font-size: 18px; }
