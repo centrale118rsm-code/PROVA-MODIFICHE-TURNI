@@ -336,6 +336,24 @@
     });
 
     if('serviceWorker' in navigator && !SERVER_MODE) navigator.serviceWorker.register('sw.js').catch(() => {});
+    // scritta piccola sotto il logo mentre si aspetta Firebase
+    function bootSlowNote(t) {
+        let el = document.getElementById('boot-slow');
+        if(!t) { if(el) el.remove(); return; }
+        const L = document.getElementById('loader'); if(!L) return;
+        if(!el) { el = document.createElement('div'); el.id = 'boot-slow'; el.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));text-align:center;font:600 .85rem system-ui,sans-serif;color:#475569;z-index:2;padding:0 20px'; L.appendChild(el); }
+        el.textContent = t;
+    }
+    // Firebase non risponde proprio: niente richiesta del file Excel, solo "Riprova"
+    function bootNetFail() {
+        bootSlowNote('');
+        const b = document.getElementById('splash-brand'); if(b) b.style.display = 'none';
+        const m = document.getElementById('manual-upload'); if(!m) return;
+        m.innerHTML = '<p style="color:#ef4444;font-weight:bold;font-size:1.1rem;margin-bottom:10px">⚠️ Turni non raggiunti</p>'
+            + '<p style="font-size:0.9rem;margin:0 0 14px">La connessione è assente o molto lenta. Controlla la rete e riprova.</p>'
+            + '<button type="button" class="file-label" style="border:none;cursor:pointer;font:inherit" onclick="location.reload()"><span class="material-icons-round">refresh</span> RIPROVA</button>';
+        m.style.display = 'block';
+    }
     window.onload = async () => {
         netUpdateBadge();
         initFirebaseTracking();
@@ -352,8 +370,14 @@
             try { const response = await fetch(/PROVA/i.test(location.pathname) ? IMPORT_OFFICIAL.url + '?v=' + Date.now() : FILE_NAME); if(!response.ok) throw new Error("File mancante"); return await response.arrayBuffer(); }
             catch(e) { console.error(e); return null; }
         };
-        const excelAttempt = lastDs === 'firebase' ? null : fetchExcel();
+        const excelAttempt = lastDs === 'excel' ? fetchExcel() : null;
+        // 05/12/2026 (Mat: "File automatico non trovato" all'apertura): i turni vivono solo su Firebase.
+        // Se le impostazioni tardano (rete lenta) NON si ripiega più sul vecchio file Excel e non si chiede
+        // di caricarlo: si aspetta Firebase (intanto la sveglia del collegamento lo riavvia), poi "Riprova".
         await waitForConfig(6000);
+        if(!configReadyDone) { bootSlowNote('Connessione lenta: sto scaricando i turni…'); await waitForConfig(40000); }
+        if(!configReadyDone) { bootNetFail(); return; }
+        bootSlowNote('');
         try { localStorage.setItem('data_source_' + DATA_NS, dataSourceMode); } catch(e) {}
         if(dataSourceMode === 'firebase') { await bootFirebaseMode(splashMinTime); return; }
         const buffer = await (excelAttempt || fetchExcel());

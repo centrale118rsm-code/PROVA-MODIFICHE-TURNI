@@ -1220,7 +1220,7 @@
         if(!fbReady) return;
         cfgRef('settings').onSnapshot(doc => {
             // senza rete un documento che manca dalla copia sul dispositivo non vuol dire che non esista: niente copia iniziale
-            if(!doc.exists) { if(!doc.metadata.fromCache) { gateWaitEnd(); seedNamespaceSettings(); } resolveConfigReady(); return; }
+            if(!doc.exists) { if(doc.metadata.fromCache) return; /* 05/12: copia vuota sul telefono, si aspetta il server */ gateWaitEnd(); seedNamespaceSettings(); resolveConfigReady(); return; }
             const data = doc.data();
             if(!SERVER_MODE && !doc.metadata.fromCache) gateApply(data.appGate || null);
             else if(!SERVER_MODE && data.appGate) gateApply(data.appGate);
