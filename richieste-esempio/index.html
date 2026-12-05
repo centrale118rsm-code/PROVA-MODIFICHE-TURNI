@@ -1994,15 +1994,33 @@
         let autoRepIds = new Set();
         // Cambi turno / cambi riposo già applicati da soli nel programma turni: hanno il loro
         // documento in "turno_overrides" e la Bibbia ha "Cambio turno automatico" attivo.
-        let autoSwapIds = new Set();
+        let autoSwapIds = new Set(), autoSwapTs = {};
         const isSwapType = (t) => t === 'cambio_turno' || t === 'cambio_riposo';
+        // Stessa regola dell'app turni (Area coordinatore › Automatiche, documenti admin_config
+        // "automazioni" e "automazioni_fatte"): un cambio con il suo turno_overrides entra da solo
+        // nei turni se la spunta è accesa (di base sì) e il coordinatore non l'ha annullato.
+        // 05/12/2026 (Mat): così il cambio accettato dal collega diventa verde "Inserita automaticamente".
+        let AU_CFG_R = {}, AU_DONE_R = {};
+        const AU_SINCE_R = { cambio_turno: '2026-12-03T20:40:00.000Z', cambio_riposo: '2026-12-03T20:40:00.000Z' };
+        const auUndoneR = (id) => { const d = AU_DONE_R[id]; return !!d && (d.how === 'no' || d.how === 'annullata'); };
+        function auPassesR(id, type, ts) {
+            const d = AU_DONE_R[id];
+            if (auUndoneR(id)) return false;
+            if (d && (d.how === 'mano' || d.how === 'auto')) return true;
+            const x = (AU_CFG_R.tipi || {})[type], set = !!x && typeof x.on === 'boolean';
+            if (set ? !x.on : !isSwapType(type)) return false;
+            const s = (x && x.since) || (!set && AU_SINCE_R[type]) || '';
+            return !s || !ts || String(ts) >= s;
+        }
         const isAutoImported = (r) => !r.obscured && (
             (r.type === 'copertura_reperibilita' && autoRepIds.has(r.id)) ||
-            (isSwapType(r.type) && (BIBBIA_CONFIG_R.autoApplyCambioTurno === true || r.shiftMove) && autoSwapIds.has(r.id)));   // passaggio mattina ⇄ pomeriggio: sempre automatico (05/12/2026)
+            (isSwapType(r.type) && autoSwapIds.has(r.id) && (r.shiftMove ? !auUndoneR(r.id) : auPassesR(r.id, r.type, autoSwapTs[r.id] || ''))));   // passaggio mattina ⇄ pomeriggio: sempre automatico (05/12/2026)
+        onSnapshot(doc(db, "admin_config", "automazioni"), (d) => { AU_CFG_R = d.exists() ? (d.data() || {}) : {}; window.renderRequests(); }, (err) => console.warn("Automatiche non leggibili:", err));
+        onSnapshot(doc(db, "admin_config", "automazioni_fatte"), (d) => { AU_DONE_R = d.exists() ? ((d.data() || {}).r || {}) : {}; window.renderRequests(); }, (err) => console.warn("Registro automatiche non leggibile:", err));
         onSnapshot(collection(db, "turno_overrides"), (snapshot) => {
-            const ids = new Set();
-            snapshot.forEach(d => { const rid = d.data().requestId; if (rid) ids.add(rid); });
-            autoSwapIds = ids;
+            const ids = new Set(), ts = {};
+            snapshot.forEach(d => { const x = d.data(), rid = x.requestId; if (rid) { ids.add(rid); if (d.id === rid) ts[rid] = x.updatedAt || ''; } });
+            autoSwapIds = ids; autoSwapTs = ts;
             window.renderRequests();
         }, (err) => console.warn("Cambi automatici non leggibili:", err));
         onSnapshot(collection(db, "reperibilita_overrides"), (snapshot) => {
@@ -2607,8 +2625,9 @@
                         else if (r.headNurseApproval === 'no') chips += `<span class="status-chip st-no">✗ Non approvata</span>`;
                         else                                   chips += `<span class="status-chip st-wait">⏳ Da approvare</span>`;
                     }
-                    if (auto) chips += `<span class="status-chip st-ok">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : r.shiftMove ? 'Cambiata' : 'Applicato'} in automatico</span>`;
-                    else if (r.insertedInShifts) chips += `<span class="status-chip st-ok">✓ Inserita nei turni</span>`;
+                    if (r.needsAccept === true && r.accepted && r.swapWith) chips += `<span class="status-chip st-ok">✓ Accettato da ${esc(r.swapWith)}</span>`;
+                    if (auto) chips += `<span class="status-chip st-ok">✓ ${r.type === 'copertura_reperibilita' ? 'Importata in automatico' : 'Inserita automaticamente'}</span>`;
+                    else if (r.insertedInShifts) chips += `<span class="status-chip st-ok">✓ ${r.autoInserted ? 'Inserita automaticamente' : 'Inserita nei turni'}</span>`;
                     else if (r.headNurseApproval !== 'no' && !repWaitsAccept(r)) chips += `<span class="status-chip st-wait">⏳ Da inserire nei turni</span>`;
                 }
 
@@ -2709,9 +2728,9 @@
                         <div class="detail-label" style="color:var(--primary);">Stato Inserimento Turni</div>
                         <div class="detail-value" style="font-size:0.95rem;">
                             ${isAutoImported(r)
-                                ? `<span style="color:#059669;font-weight:700;">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : r.shiftMove ? 'Cambiata' : 'Applicato'} in automatico nel programma turni</span>`
+                                ? `<span style="color:#059669;font-weight:700;">✓ ${r.type === 'copertura_reperibilita' ? 'Importata in automatico' : 'Inserita automaticamente'} nel programma turni</span>`
                                 : r.insertedInShifts
-                                ? `<span style="color:#059669;font-weight:700;">✓ Inserita il ${r.insertedAt ? new Date(r.insertedAt).toLocaleString('it-IT') : 'Data non disponibile'}</span>`
+                                ? `<span style="color:#059669;font-weight:700;">✓ ${r.autoInserted ? 'Inserita automaticamente' : 'Inserita'} il ${r.insertedAt ? new Date(r.insertedAt).toLocaleString('it-IT') : 'Data non disponibile'}</span>`
                                 : `<span style="color:#64748b;font-weight:700;">⏳ In attesa di inserimento</span>`}
                         </div>
                      </div>`;
