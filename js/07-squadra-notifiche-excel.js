@@ -855,7 +855,13 @@
                 || drivers.find(x => normalizeNameForMatch(x.originalName).startsWith(normalizeNameForMatch(n).replace(/\.$/, '').slice(0, 7)));
             if(d && !people.some(p => p.d === d)) people.push({ c, d });
         }
-        const min = {}; let y = year, month = -1, nAbs = 0;
+        const min = {}, cod = {}, start = { year, by: {} }; let y = year, month = -1, nAbs = 0;
+        // saldo di partenza: H3 = riporto dell'anno prima; righe 3-5 = ultimi giorni dell'anno prima (ore F + G)
+        people.forEach(p => {
+            const carry = xlMinutes(ct.getCell(3, p.c + 4).value);
+            let prev = 0; for(let r = 3; r <= 5; r++) [2, 3].forEach(k => { const m = xlMinutes(ct.getCell(r, p.c + k).value); if(m > 0) prev += m; });
+            start.by[p.d.originalName] = { carry: carry || 0, prev };
+        });
         for(let r = 6; r <= ct.rowCount; r++) {
             const mTxt = String(xlCellVal(ct.getCell(r, 1).value)).toUpperCase();
             const mk = Object.keys(MONTH_MAP).find(m => mTxt.includes(m));
@@ -866,7 +872,7 @@
                 const code = String(xlCellVal(ct.getCell(r, p.c).value)).trim();
                 if(!code || code === '0') return;
                 const m = xlMinutes(ct.getCell(r, p.c + 3).value); if(m === null) return;
-                min[iso + '|' + p.d.originalName] = m; nAbs++;
+                min[iso + '|' + p.d.originalName] = m; cod[iso + '|' + p.d.originalName] = code; nAbs++;
             });
         }
         // turni: CARTELLINO righe 1-28, colonne spostate di 3 rispetto al file piccolo; i nomi stanno in colonna A
@@ -879,7 +885,7 @@
             raw[r] = line;
         }
         raw[2][1] = { v: year };
-        return { raw, min, nAbs, people: people.length };
+        return { raw, min, cod, start, nAbs, people: people.length };
     }
     async function importMainBuffer(buf, fileName) {
         ccToast('Leggo il file principale… (qualche secondo)');
@@ -888,8 +894,8 @@
             const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
             const res = mainParseWorkbook(wb);
             if(!res.people) throw new Error('nel foglio CONTEGGI ORARI non trovo gli autisti dell’app');
-            absMinImported = res.min; refreshAfterRemoteOverrides();
-            if(fbReady) await cfgRef('ore_assenze').set({ min: res.min, fileName, importedAt: new Date().toISOString(), by: whoAmI() });
+            absMinImported = res.min; absCodImported = res.cod; hoursStartImported = res.start; refreshAfterRemoteOverrides();
+            if(fbReady) await cfgRef('ore_assenze').set({ min: res.min, cod: res.cod, start: res.start, fileName, importedAt: new Date().toISOString(), by: whoAmI() });
             if(dataSourceMode === 'firebase') {
                 importAnalyze(importParseRaw(res.raw), fileName);
                 ccGo('importa');
@@ -910,7 +916,8 @@
         ccGo('importa'); importPickFile();
     }
     function absImportInfoHtml() {
-        return `<p class="cc-note" style="margin-top:10px">Ore delle assenze: l’app le calcola come il file Excel (foglio CONTEGGI ORARI), seguendo il ciclo del turno P › M › N › S › R, senza bisogno di importarle. Se un giorno nel file ha ore scritte a mano diverse, correggilo con «Ore a mano» in Modifica turni.</p>`;
+        const H = hoursStartImported, n = Object.keys(absMinImported || {}).length;
+        return `<p class="cc-note" style="margin-top:10px">Ore delle assenze: l’app le calcola seguendo il ciclo del turno P › M › N › S › R. Se hai caricato il file principale, nei giorni in cui il file ha la stessa assenza con le ore scritte valgono le ore del file (così il conteggio è uguale all’Excel); dove il file è rimasto indietro vale il calcolo dell’app. Dal file si prende anche il saldo di partenza dell’anno (riporto dell’anno prima e ultimi giorni di dicembre nella prima settimana). Ore scritte a mano diverse (es. doppi turni): «Ore a mano» in Modifica turni.${H && H.year ? `<br><b>Caricato:</b> saldo di partenza ${H.year} e ore di ${n} assenze.` : '<br><b>File principale non ancora caricato:</b> il saldo parte da zero il 1° gennaio.'}</p>`;
     }
     function renderCcImport() {
         const main = document.getElementById('cc-main'); if(!main) return;
