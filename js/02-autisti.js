@@ -95,8 +95,9 @@
         for(let r = 1; r < finalData.length; r++) {
             const iso = repRowDate(r), sw = iso && asSwaps[iso]; if(!sw) continue;
             sw.forEach(s => {
+                // passaggio mattina ⇄ pomeriggio senza collega: sempre automatico (05/12/2026, Mat), salvo annullato dal coordinatore
+                if(s.to) { const d = typeof auDone !== 'undefined' && auDone && auDone[s.rid]; if(!(d && (d.how === 'no' || d.how === 'annullata'))) asApplyMove(r, s); return; }
                 if(!ok(s)) return;
-                if(s.to) { asApplyMove(r, s); return; }
                 const ia = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.a), ib = header.findIndex((h, i) => i >= 3 && asNorm(h) === s.b);
                 if(ia < 3 || ib < 3) return;
                 const row = finalData[r], t = row[ia];
@@ -1355,6 +1356,7 @@
         if(!r || r.obscured) return false;
         const pass = t => typeof auPasses === 'function' ? auPasses(r.id, t, r.timestamp) : t === 'copertura_reperibilita';
         if(r.type === 'copertura_reperibilita') return r.autoApplied !== false && !(r.needsAccept === true && !r.accepted) && pass(r.type);   // la cessione dai portali aspetta l'ok del collega
+        if(r.type === 'cambio_turno' && r.shiftMove) return true;   // passaggio mattina ⇄ pomeriggio: sempre automatico
         if(r.type === 'cambio_turno' || r.type === 'cambio_riposo') return pass(r.type);
         return false;
     }
