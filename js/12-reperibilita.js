@@ -897,6 +897,7 @@
         if(dayIdx === 0) tr.classList.add('week-end');   // linea che separa le settimane
         if(dayIdx === 6) tr.classList.add('we-sat'); else if(dayIdx === 0) tr.classList.add('we-sun');   // sabato e domenica: sfondo sfumato
         if(holidayName) tr.classList.add('we-fest');
+        if(dmIsMarked(ymd(dateObj))) tr.classList.add('day-mark');   // giorno evidenziato in giallo dal coordinatore
 
         // conta M e P per il riepilogo giornaliero (sempre visibile) e per "Graziella"
         let countM = 0, countP = 0, countN = 0;
@@ -925,7 +926,7 @@
         if(chk && chk.day.length) dateClass += ' chk-warn';
         const nev = typeof noteEvDateAttrs === 'function' ? noteEvDateAttrs(ymd(dateObj)) : null;   // 04/12: evento per tutti, il giorno lampeggia
         if(nev) dateClass += nev.cls;
-        let html = `<td class="${dateClass}"${nev ? nev.style : ''}${coordEditModeActive ? '' : ` onclick="event.stopPropagation();dayStaffOpen(${i})"`}${chk && chk.day.length ? ` title="${esc(chk.day.join(' \u00b7 '))}"` : nev ? ` title="${esc(nev.title)}"` : ''}>${dNum}<small>${dayWeek}</small>${nev ? nev.tag : ''}${holidayName?`<div class="holiday-name">${String(holidayName).toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}</div>`:""}<div class="day-staff-counts"><span class="${mClass}" title="Operatori mattina">M<b>${countM}</b></span><span class="${pClass}" title="Operatori pomeriggio">P<b>${countP}</b></span>${nightBadge}</div></td>`;
+        let html = `<td class="${dateClass}"${nev ? nev.style : ''}${coordEditModeActive ? ` onclick="if(coordCellTool==='hl')dmToggle(${i})"` : ` onclick="event.stopPropagation();dayStaffOpen(${i})"`}${chk && chk.day.length ? ` title="${esc(chk.day.join(' \u00b7 '))}"` : nev ? ` title="${esc(nev.title)}"` : ''}>${dNum}<small>${dayWeek}</small>${nev ? nev.tag : ''}${holidayName?`<div class="holiday-name">${String(holidayName).toLowerCase().replace(/(^|\s)\S/g, m => m.toUpperCase())}</div>`:""}<div class="day-staff-counts"><span class="${mClass}" title="Operatori mattina">M<b>${countM}</b></span><span class="${pClass}" title="Operatori pomeriggio">P<b>${countP}</b></span>${nightBadge}</div></td>`;
 
         let prevRow = finalData[i-1];
         const isoDate = ymd(dateObj); fmtDateCtx = isoDate;
