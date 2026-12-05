@@ -400,7 +400,8 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
         if (typeof prefOwner !== 'function' || prefOwner() === 'OSPITE') return;
         avReqOn = true;
         const coll = typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni';
-        try { db.collection(coll).orderBy('timestamp', 'desc').limit(200).onSnapshot(snap => avReqOnSnap(snap.docs), e => { console.warn('Esiti richieste non leggibili:', e); avReqOn = false; }); }
+        try { db.collection(coll).orderBy('timestamp', 'desc').limit(60).onSnapshot(   // stessa domanda di Automatiche e avvisi: Firebase la legge una volta sola
+            snap => avReqOnSnap(snap.docs), e => { console.warn('Esiti richieste non leggibili:', e); avReqOn = false; }); }
         catch (e) { avReqOn = false; }
     }
     setInterval(avReqListen, 5000); setTimeout(avReqListen, 3000);

@@ -424,7 +424,9 @@
     let asReqState = {}, asReqLoaded = false;
     function asListenMyRequests() {
         if(!fbReady) return;
-        db.collection('richieste_turni').onSnapshot(snap => {
+        // ultime 60 richieste, stessa domanda di Avvisi e Automatiche (Firebase la legge una volta sola): prima leggeva
+        // TUTTE le richieste a ogni apertura dell'app, e crescevano ogni giorno (letture Firebase)
+        db.collection('richieste_turni').orderBy('timestamp', 'desc').limit(60).onSnapshot(snap => {
             snap.docChanges().forEach(ch => {
                 const r = ch.doc.data(), id = ch.doc.id, was = asReqState[id];
                 asReqState[id] = !!r.insertedInShifts;
@@ -446,12 +448,12 @@
     // stessa forma delle sessioni infermieri (startTime, lastActive, viewHistory, acts…).
     async function asSessionsGet(since) {
         if(!fbReady) return { docs: [] };
-        return asSessRef().where('startTime', '>=', since).orderBy('startTime', 'desc').limit(1500).get();
+        return asSessRef().where('startTime', '>=', since).orderBy('startTime', 'desc').limit(500).get();
     }
     function asSessionsQuery() {
         return { onSnapshot(cb, err) {
             if(!fbReady) return () => {};
-            return asSessRef().orderBy('lastActive', 'desc').limit(200).onSnapshot(cb, err);
+            return asSessRef().orderBy('lastActive', 'desc').limit(60).onSnapshot(cb, err);
         } };
     }
 
