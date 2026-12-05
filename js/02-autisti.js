@@ -1104,6 +1104,8 @@
         // con gli account il nome non si sceglie più da "Chi sei?" (sarebbe entrare come un altro senza password)
         if(ACCT_ENABLED && !SERVER_MODE) {
             const a = acctMine();
+            // 05/12/2026 (Mat): con un accesso condiviso (Centrale, Guardiola, PS) niente avviso rosso: si sceglie l'operatore
+            if(a && a.team === 'all' && typeof meIsCentraleAcct === 'function' && meIsCentraleAcct()) { meAsOp = null; ['chat-modal', 'notif-center-modal'].forEach(id => { const x = document.getElementById(id); if(x && x.classList.contains('open') && typeof NAV_CLOSE !== 'undefined' && NAV_CLOSE[id]) NAV_CLOSE[id](); }); setTimeout(openMyPage, 200); return; }
             if(a && (a.team === 'all' || ACCT_PW_NAMES.includes(a.name))) { ccToast('Con questo accesso non hai una colonna: per scrivere le tue cose entra con il tuo nome.', true); return; }
             acctAskLogout(); return;
         }
