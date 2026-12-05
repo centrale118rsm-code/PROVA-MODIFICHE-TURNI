@@ -1138,6 +1138,12 @@
         function updateCambioMode() {
             const isCambio = document.getElementById('reqType').value === 'cambio_turno', move = cambioIsMove();
             document.getElementById('cambio-mode-group').style.display = isCambio ? 'block' : 'none';
+            // passaggio: prima il giorno (in cima), poi il turno letto dal programma (05/12/2026, Mat)
+            const row = document.getElementById('date-from-row'), shifts = document.getElementById('cambio-shifts-group');
+            if (!moveDateAnchor) { moveDateAnchor = document.createComment('date-from-row'); row.parentNode.insertBefore(moveDateAnchor, row); }
+            row.style.marginTop = move ? '10px' : '';
+            if (move) { const h = document.getElementById('cambioMoveHint'); h.parentNode.insertBefore(row, h); }   // il giorno dentro il riquadro, sopra la risposta
+            else if (moveDateAnchor.nextSibling !== row) moveDateAnchor.parentNode.insertBefore(row, moveDateAnchor.nextSibling);
             if (!isCambio) return;
             const swapGroup = document.getElementById('swap-group'), swapSel = document.getElementById('reqNameSwap');
             swapGroup.style.display = move ? 'none' : 'block'; swapSel.required = !move;
@@ -1149,8 +1155,34 @@
             if (move && my.value && !MOVE_TO[my.value]) my.value = '';
             const hint = document.getElementById('cambioMoveHint');
             hint.style.display = move ? 'block' : 'none';
-            hint.textContent = move ? (MOVE_TO[my.value] ? `Passi da ${SHIFT_NAMES_R[my.value]} a ${SHIFT_NAMES_R[MOVE_TO[my.value]]}. ` : '') + 'Es. diurnisti: 2 di mattina e 1 di pomeriggio diventano 1 e 2. Non serve un collega.' : '';
+            if (move) moveDetect(); else shifts.style.display = 'block';
             updateRiposoVisibility();
+        }
+        let moveDateAnchor = null, moveDetectSeq = 0;
+        // Legge dal programma turni cosa fa l'operatore il giorno scelto: mattina → passa al pomeriggio e viceversa.
+        async function moveDetect() {
+            if (!cambioIsMove()) return;
+            const seq = ++moveDetectSeq, hint = document.getElementById('cambioMoveHint'), my = document.getElementById('reqMyShift');
+            const shifts = document.getElementById('cambio-shifts-group');
+            const date = document.getElementById('reqDateFrom').value, name = document.getElementById('reqName').value || currentUser;
+            const say = (txt, col) => { hint.textContent = txt; hint.style.color = col || '#1e40af'; };
+            shifts.style.display = 'none';
+            if (!date) { my.value = ''; say('Scegli prima il giorno qui sopra: ti dico io che turno fai quel giorno. Es. diurnisti: 2 di mattina e 1 di pomeriggio diventano 1 e 2.'); return; }
+            say('Controllo il tuo turno di quel giorno...');
+            await loadReperibilitaData();
+            if (seq !== moveDetectSeq || !cambioIsMove()) return;
+            const code = repDataLoaded && SHIFT_MATRIX_R[date] ? normalizeShiftCodeR(getShiftCodeFor(name, date)) : '';
+            if (MOVE_TO[code]) {
+                my.value = code;
+                say(`✓ Quel giorno fai ${SHIFT_NAMES_R[code]}: passi al ${SHIFT_NAMES_R[MOVE_TO[code]]}.`, '#047857');
+            } else if (code) {
+                my.value = '';
+                say(`⚠️ Quel giorno risulti ${SHIFT_NAMES_R[code] || code}: il passaggio si fa solo da mattina o da pomeriggio.`, '#b91c1c');
+            } else {
+                my.value = '';
+                shifts.style.display = 'block';
+                say('Non trovo il tuo turno di quel giorno: indicalo tu qui sotto.', '#b45309');
+            }
         }
         function getReturnValue() {
             const sel = document.getElementById('reqReturnSel');
@@ -1261,7 +1293,7 @@
             ['reqReturnSel', 'reqReturnDate'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoPreview));
             ['reqMyShift', 'reqOtherShift', 'reqDateFrom'].forEach(id => document.getElementById(id).addEventListener('change', updateRiposoVisibility));
             document.querySelectorAll('input[name="cambioMode"]').forEach(x => x.addEventListener('change', updateCambioMode));
-            document.getElementById('reqMyShift').addEventListener('change', () => { if (cambioIsMove()) updateCambioMode(); });
+            ['reqDateFrom', 'reqName'].forEach(id => document.getElementById(id).addEventListener('change', () => { if (cambioIsMove()) moveDetect(); }));
             renderTypePicker();
             const swapSel = document.getElementById('reqNameSwap');
             if (swapSel) {
@@ -1654,6 +1686,7 @@
             } else {
                 document.getElementById('cambio-mode-group').style.display = 'none';
                 document.getElementById('reqOtherShiftBox').style.display = '';
+                updateCambioMode();   // rimette la data al suo posto
             }
             if (val === 'copertura_reperibilita') {
                 timeSlotGroup.style.display = 'block';
@@ -2011,7 +2044,8 @@
                 myShift = document.getElementById('reqMyShift').value;
                 otherShift = MOVE_TO[myShift] || null;
                 const myName = document.getElementById('reqName').value;
-                if (!dFrom || !otherShift) { alert("Indica il giorno e il tuo turno (mattina o pomeriggio)."); return; }
+                if (!dFrom) { alert("Scegli il giorno."); return; }
+                if (!otherShift) { alert("Quel giorno non risulti di mattina o di pomeriggio: il passaggio non si può fare."); return; }
                 const btn = document.getElementById('btnSubmit'), prevBtnText = btn.textContent;
                 btn.textContent = "Controllo turni...";
                 await loadReperibilitaData();
