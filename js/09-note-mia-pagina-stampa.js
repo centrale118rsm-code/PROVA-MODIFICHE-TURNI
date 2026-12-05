@@ -1254,7 +1254,7 @@
     // ── 05/12/2026 (Mat): accessi condivisi (CENTRALE 118 1 e 2, GUARDIOLA, PRONTO SOCCORSO) → "La mia pagina" chiede quale operatore sei ──
     // La scelta resta solo in questa pagina aperta: si perde ricaricando l'app o dopo 20 minuti senza usarla
     // (così al cambio turno il collega dopo non si ritrova la pagina di chi c'era prima).
-    // Chat, note e gioco restano della Centrale (myOwnDriver).
+    // Note e gioco restano dell'accesso condiviso (myOwnDriver); la chat usa l'operatore scelto.
     let meAsOp = null, meAsAt = 0;
     const ME_AS_TTL = 20 * 60 * 1000;
     function meIsCentraleAcct() { try { const a = ACCT_ENABLED && !SERVER_MODE ? acctMine() : null; return !!(a && a.team === 'all' && ACCT_SHARED_ID[a.name]); } catch(e) { return false; } }   // 05/12 (Mat): tutti gli accessi condivisi
