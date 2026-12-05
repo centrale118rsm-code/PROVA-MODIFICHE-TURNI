@@ -727,7 +727,7 @@
         .spl-ecg .l { stroke:#e11d48; stroke-width:2.8; stroke-dasharray:260 3000; stroke-dashoffset:260; }   /* scia */
         .spl-ecg .h { stroke:#fff1f2; stroke-width:3.4; stroke-dasharray:14 3000; stroke-dashoffset:14; }   /* punta luminosa */
         /* riflesso che passa sul logo appena colorato: solo una striscia che si sposta (leggero) */
-        .spl-shine { position:absolute; inset:0; overflow:hidden; pointer-events:none; -webkit-mask:url(splash-logo.webp) center/100% 100% no-repeat; mask:url(splash-logo.webp) center/100% 100% no-repeat; }
+        .spl-shine { position:absolute; inset:0; overflow:hidden; pointer-events:none; -webkit-mask:url(../splash-logo.webp) center/100% 100% no-repeat; mask:url(../splash-logo.webp) center/100% 100% no-repeat; }
         .spl-shine::before { content:""; position:absolute; top:-10%; bottom:-10%; left:0; width:45%; background:linear-gradient(100deg, transparent, rgba(255,255,255,.85) 50%, transparent); transform:translateX(-120%) skewX(-12deg); }
         .spl-stage::after { content:""; position:absolute; left:12%; right:12%; bottom:-7%; height:9%; border-radius:50%; background:radial-gradient(closest-side, rgba(15,23,42,.16), transparent); opacity:0; }   /* ombra morbida sotto il logo */
         /* animazioni (valgono anche coi telefoni lenti: sono poche e leggere) */
