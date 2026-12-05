@@ -4515,3 +4515,12 @@ body.coord-edit-mode #main-table tbody td.tl.cov-hi > .cell { box-shadow: 0 0 0 
 .me-as-grid span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .me-as-change { float: right; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; border: none; background: color-mix(in srgb, #0f766e 14%, transparent); color: #0f766e; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
 .me-as-change .material-icons-round { font-size: 18px; }
+/* Giorni evidenziati dal coordinatore (05/12/2026): giallo attorno alle caselle, il turno resta com'è */
+#main-table tbody tr.day-mark > td { background: #fef08a !important; }
+#main-table tbody tr.day-mark > td::after { display: none !important; }
+#main-table tbody tr.day-mark:not(.today) > td.td-date { background: #facc15 !important; color: #422006 !important; box-shadow: inset 4px 0 0 #a16207; }
+#main-table tbody tr.day-mark > td.td-date small, #main-table tbody tr.day-mark > td.td-date .holiday-name { color: #713f12 !important; }
+#main-table tbody tr.day-mark > td[data-col] .cell { box-shadow: 0 0 0 2px #eab308; }
+body.dark-mode #main-table tbody tr.day-mark > td { background: #4a3f06 !important; }
+body.dark-mode #main-table tbody tr.day-mark:not(.today) > td.td-date { background: #ca8a04 !important; color: #fff !important; }
+body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode #main-table tbody tr.day-mark > td.td-date .holiday-name { color: #fef9c3 !important; }

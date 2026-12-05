@@ -1256,7 +1256,8 @@
             }
             if(data.coverageMin) { coverageMin = Object.assign({}, COVERAGE_DEFAULT, data.coverageMin); dayChecksCache = null; }
             if(data.identityReleases !== undefined) identityReleases = data.identityReleases || {};
-            if(data.checksResolved !== undefined) { checksResolved = data.checksResolved || {}; setTimeout(chkRefresh, 0); }   // fuori dal flusso: un errore qui non deve fermare il resto delle impostazioni
+            if(data.checksResolved !== undefined) { checksResolved = data.checksResolved || {}; setTimeout(chkRefresh, 0); }
+            if(data.dayMarks !== undefined) dmSetRemote(data.dayMarks);   // giorni evidenziati in giallo   // fuori dal flusso: un errore qui non deve fermare il resto delle impostazioni
             if(data.customCodes !== undefined && JSON.stringify(data.customCodes || {}) !== JSON.stringify(customCodes)) {
                 customCodes = data.customCodes || {}; applyCustomCodes();
                 if(finalData.length && document.querySelector('#table-body tr[data-row]')) renderTable();

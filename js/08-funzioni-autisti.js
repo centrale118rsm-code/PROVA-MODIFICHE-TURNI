@@ -1070,7 +1070,8 @@
     let coordOpTool = null;
     // Strumenti della faccia Assenze che chiedono qualcosa (prima stavano nella finestra della casella)
     const WHEEL_CELL_TOOLS = [
-        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#0e7490' }
+        { id: 'man',  short: 'ORE MANO', icon: 'edit',         label: 'Ore a mano',                         hint: 'tocca la casella: scrivi le ore del giorno', fill: '#0e7490' },
+        { id: 'hl',   short: 'GIALLO',   icon: 'highlight',    label: 'Evidenzia giorno',                   hint: 'tocca un giorno: diventa giallo (ritocca per togliere)', fill: '#ca8a04' }
     ];
     let coordCellTool = null;
     function wheelRingItems() {
