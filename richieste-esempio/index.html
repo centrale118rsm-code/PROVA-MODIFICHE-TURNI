@@ -1829,7 +1829,7 @@
         const isSwapType = (t) => t === 'cambio_turno' || t === 'cambio_riposo';
         const isAutoImported = (r) => !r.obscured && (
             (r.type === 'copertura_reperibilita' && autoRepIds.has(r.id)) ||
-            (isSwapType(r.type) && BIBBIA_CONFIG_R.autoApplyCambioTurno === true && autoSwapIds.has(r.id)));
+            (isSwapType(r.type) && (BIBBIA_CONFIG_R.autoApplyCambioTurno === true || r.shiftMove) && autoSwapIds.has(r.id)));   // passaggio mattina ⇄ pomeriggio: sempre automatico (05/12/2026)
         onSnapshot(collection(db, "turno_overrides"), (snapshot) => {
             const ids = new Set();
             snapshot.forEach(d => { const rid = d.data().requestId; if (rid) ids.add(rid); });
