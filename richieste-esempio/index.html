@@ -2537,7 +2537,7 @@
                         else if (r.headNurseApproval === 'no') chips += `<span class="status-chip st-no">✗ Non approvata</span>`;
                         else                                   chips += `<span class="status-chip st-wait">⏳ Da approvare</span>`;
                     }
-                    if (auto) chips += `<span class="status-chip st-ok">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : 'Applicato'} in automatico</span>`;
+                    if (auto) chips += `<span class="status-chip st-ok">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : r.shiftMove ? 'Cambiata' : 'Applicato'} in automatico</span>`;
                     else if (r.insertedInShifts) chips += `<span class="status-chip st-ok">✓ Inserita nei turni</span>`;
                     else if (r.headNurseApproval !== 'no') chips += `<span class="status-chip st-wait">⏳ Da inserire nei turni</span>`;
                 }
@@ -2636,7 +2636,7 @@
                         <div class="detail-label" style="color:var(--primary);">Stato Inserimento Turni</div>
                         <div class="detail-value" style="font-size:0.95rem;">
                             ${isAutoImported(r)
-                                ? `<span style="color:#059669;font-weight:700;">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : 'Applicato'} in automatico nel programma turni</span>`
+                                ? `<span style="color:#059669;font-weight:700;">✓ ${r.type === 'copertura_reperibilita' ? 'Importata' : r.shiftMove ? 'Cambiata' : 'Applicato'} in automatico nel programma turni</span>`
                                 : r.insertedInShifts
                                 ? `<span style="color:#059669;font-weight:700;">✓ Inserita il ${r.insertedAt ? new Date(r.insertedAt).toLocaleString('it-IT') : 'Data non disponibile'}</span>`
                                 : `<span style="color:#64748b;font-weight:700;">⏳ In attesa di inserimento</span>`}
