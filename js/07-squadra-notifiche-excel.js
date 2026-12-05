@@ -216,7 +216,7 @@
         const grid = OTHER_TEAM.parse(raw);
         return overrides ? infApplyCells(grid, overrides, SHIFT_YEAR) : grid;
     }
-    const OTHER_TEAM_TTL = 10 * 60000;   // dopo 10 minuti si rilegge (l'app può restare aperta a lungo)
+    const OTHER_TEAM_TTL = 60 * 60000;   // dopo un'ora si rilegge (05/12: era 10 min, 25 letture ogni volta sul Firebase infermieri, piano gratuito)
     let otherTeamAt = 0;
     function loadOtherTeam() {
         if(otherTeamLoading && Date.now() - otherTeamAt < OTHER_TEAM_TTL) return otherTeamLoading;
