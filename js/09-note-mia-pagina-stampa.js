@@ -1249,15 +1249,15 @@
     let myCalSel = new Set();
     const MYCAL_WD = ['Lun','Mar','Mer','Gio','Ven','Sab','Dom'];
     function myOwnDriver() { return userIdentity && userIdentity !== 'Ospite' ? drivers.find(x => x.name === userIdentity || x.originalName === userIdentity.toUpperCase()) : null; }
-    // La mia pagina, calendario reperibilità e stampa dei miei turni: con CENTRALE 118 1/2 vale l'operatore scelto
+    // La mia pagina, calendario reperibilità e stampa dei miei turni: con un accesso condiviso vale l'operatore scelto
     function myCalDriver() { return meAsDriver() || myOwnDriver(); }
-    // ── 05/12/2026 (Mat): accessi condivisi CENTRALE 118 1 e 2 → "La mia pagina" chiede quale operatore sei ──
+    // ── 05/12/2026 (Mat): accessi condivisi (CENTRALE 118 1 e 2, GUARDIOLA, PRONTO SOCCORSO) → "La mia pagina" chiede quale operatore sei ──
     // La scelta resta solo in questa pagina aperta: si perde ricaricando l'app o dopo 20 minuti senza usarla
     // (così al cambio turno il collega dopo non si ritrova la pagina di chi c'era prima).
     // Chat, note e gioco restano della Centrale (myOwnDriver).
     let meAsOp = null, meAsAt = 0;
     const ME_AS_TTL = 20 * 60 * 1000;
-    function meIsCentraleAcct() { try { const a = ACCT_ENABLED && !SERVER_MODE ? acctMine() : null; return !!(a && a.team === 'all' && /^CENTRALE 118/.test(a.name)); } catch(e) { return false; } }
+    function meIsCentraleAcct() { try { const a = ACCT_ENABLED && !SERVER_MODE ? acctMine() : null; return !!(a && a.team === 'all' && ACCT_SHARED_ID[a.name]); } catch(e) { return false; } }   // 05/12 (Mat): tutti gli accessi condivisi
     function meAsDriver() {
         if(!meAsOp || !meIsCentraleAcct()) return null;
         if(Date.now() - meAsAt > ME_AS_TTL) { meAsOp = null; return null; }
