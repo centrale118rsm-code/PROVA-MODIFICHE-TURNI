@@ -16,7 +16,7 @@ let chatData = { conv: {}, msg: {} }, chatReady = false, chatOpenId = null, chat
 
 function chatSlug(k) { return String(k || '').toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'X'; }
 // le mie "identità": il mio nome originale e, se ho fatto l'accesso da coordinatore, COORD
-function chatMyDriverKey() { const d = myCalDriver();   /* 05/12 (Mat): con un accesso condiviso scrivi come l'operatore scelto in La mia pagina */ return d ? String(d.originalName).toUpperCase() : null; }
+function chatMyDriverKey() { const d = myOwnDriver();   /* 05/12 (Mat): chat private, con un accesso condiviso non si vedono nemmeno dopo aver scelto l'operatore */ return d ? String(d.originalName).toUpperCase() : null; }
 function chatMyKeys() { const k = []; const d = chatMyDriverKey(); if(d) k.push(d); if(noteIsCoord()) k.push('COORD'); return k; }
 function chatIsMe(key) { return chatMyKeys().includes(String(key || '').toUpperCase()); }
 function chatAs(c) { const mine = chatMyKeys(); return (c && c.members || []).find(m => mine.includes(m)) || mine[0] || null; }
@@ -134,6 +134,7 @@ function chatGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(120, t
 function chatRender() {
     const b = document.getElementById('ch-body'); if(!b) return;
     if(!chatMyKeys().length) {
+        if(typeof meIsCentraleAcct === 'function' && meIsCentraleAcct()) { b.innerHTML = chatHead('Chat e note', '', false) + `<div class="ch-empty"><span class="material-icons-round">lock</span><b>Chat private</b>Da un accesso condiviso (Centrale, Guardiola, Pronto Soccorso) le chat non si vedono, neanche scegliendo l’operatore in La mia pagina. Usa l’app con il tuo nome.</div>`; return; }   // 05/12 (Mat)
         b.innerHTML = chatHead('Chat e note', '', false) + `<div class="ch-empty"><span class="material-icons-round">person_search</span><b>Chi sei?</b>Scegli il tuo nome per scrivere ai colleghi.<button class="ch-btn" onclick="closeChat();setTimeout(requestChangeIdentityDirect,300)">Scegli</button></div>`;
         return;
     }
