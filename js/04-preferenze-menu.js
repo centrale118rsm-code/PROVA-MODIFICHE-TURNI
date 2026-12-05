@@ -1099,7 +1099,10 @@
     //    quelle del file; altrimenti la regola dell'app (il file è rimasto indietro sui turni più recenti).
     // 2) Saldo di partenza: nel file il saldo parte dal riporto dell'anno prima (CONTEGGI ORARI, H3) e la
     //    prima settimana è intera (da lunedì 29/12, con le ore di fine anno prima, righe 3-5) a 36 h.
-    let absCodImported = {}, hoursStartImported = null;
+    // valori iniziali: i dati del file del 05/12 già nell'app (js/excel-ore-2026.js); un file caricato dopo li sostituisce
+    const EXCEL_FILE_DATA = typeof EXCEL_ORE_FILE !== 'undefined' ? EXCEL_ORE_FILE : null;
+    let absCodImported = EXCEL_FILE_DATA ? EXCEL_FILE_DATA.cod : {}, hoursStartImported = EXCEL_FILE_DATA ? EXCEL_FILE_DATA.start : null;
+    if(EXCEL_FILE_DATA) absMinImported = EXCEL_FILE_DATA.min;
     function absExcelMinutes(rowIdx, colIdx, sub) {
         const imp = absImportedMinutes(rowIdx, colIdx); if(!(imp > 0)) return null;
         const iso = repRowDate(rowIdx), d = getDriverByIdx(colIdx), xc = String(absCodImported[iso + '|' + (d && d.originalName)] || '').trim().toLowerCase();
@@ -1183,8 +1186,9 @@
     function listenAbsMinutes() {
         if(!fbReady) return;
         cfgRef('ore_assenze').onSnapshot(doc => {
+            if(!doc.exists && EXCEL_FILE_DATA) return;   // nessun file caricato: restano i dati del 05/12 già nell'app
             const x = doc.exists ? (doc.data() || {}) : {};
-            absMinImported = x.min || {}; absCodImported = x.cod || {}; hoursStartImported = x.start || null;
+            absMinImported = x.min || {}; absCodImported = x.cod || {}; hoursStartImported = x.start || (EXCEL_FILE_DATA ? EXCEL_FILE_DATA.start : null);
             refreshAfterRemoteOverrides();
         }, err => console.error('Errore ascolto ore assenze:', err));
     }
