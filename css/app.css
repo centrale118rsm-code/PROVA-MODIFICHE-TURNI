@@ -4648,7 +4648,7 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-alltab2 th.h-date, .sf-alltab2 td.d { position:sticky; left:0; z-index:7; width:44px; min-width:44px; max-width:44px; }
         .sf-alltab2 th.h-date { z-index:8; font:800 9.5px 'Plus Jakarta Sans',sans-serif; color:var(--text-sec); text-transform:uppercase; border-bottom:2px solid var(--border); }
         .sf-alltab2 th.h-ass { font:800 9.5px 'Plus Jakarta Sans',sans-serif; color:var(--text-sec); text-transform:uppercase; width:34px; min-width:34px; border-bottom:2px solid var(--border); }
-        .sf-alltab2 th.op, .sf-alltab2 td.op { width:calc(var(--ny) * 15px + 10px); min-width:calc(var(--ny) * 15px + 10px); border-left:3px solid #1f2937; }
+        .sf-alltab2 th.op, .sf-alltab2 td.op { width:calc(var(--ny) * 15px + 10px); min-width:calc(var(--ny) * 15px + 10px); border-left:3px solid #64748b; }
         body.dark-mode .sf-alltab2 th.op, body.dark-mode .sf-alltab2 td.op { border-left-color:#94a3b8; }
         .sf-yh, .sf-yb { display:grid; grid-template-columns:repeat(var(--ny), 1fr); gap:3px; padding:0 4px; height:100%; }
         .sf-yh span { font:900 9.5px/18px 'Plus Jakarta Sans',sans-serif; text-align:center; }
@@ -4665,6 +4665,8 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-alltab2 tr.we td.d, .sf-alltab2 tr.we td.d small { color:#dc2626; }
         .sf-alltab2 tr.sf-m td { position:sticky; top:46px; z-index:9; background:var(--month-bar-bg, #1e3a8a); color:#fff; font-weight:900; font-size:0.8rem; text-transform:uppercase; padding:5px 0; height:auto; }
         .sf-alltab2 tr.sf-m td span { position:sticky; left:10px; padding-left:10px; }
-        .sf-alltab2 td.a { font-size:9.5px; font-weight:900; text-align:center; vertical-align:middle; color:var(--text-sec); background:var(--bg-card); border-left:3px solid #1f2937; }
+        .sf-alltab2 td.a { font-size:9.5px; font-weight:900; text-align:center; vertical-align:middle; color:var(--text-sec); background:var(--bg-card); border-left:3px solid #64748b; }
         .sf-alltab2 td.a.a1 { color:#166534; } .sf-alltab2 td.a.a2 { background:#fef3c7; color:#92400e; } .sf-alltab2 td.a.a3 { background:#fee2e2; color:#b91c1c; }
         .sf-alltab2 tr.today td.d { background:#f97316; color:#fff; } .sf-alltab2 tr.today td.d small { color:#fff; }
+        .sf-alltab2 tr.wk td { border-top:2px solid #64748b; }   /* inizio settimana (lunedì) */
+        .sf-alltab2 tr.we td.d, .sf-alltab2 tr.we td.d small { color:#dc2626; }

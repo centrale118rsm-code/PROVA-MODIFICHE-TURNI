@@ -177,7 +177,7 @@
     function sfAllHtml() {
         const all = sfYears(), { ys, cols } = sfAllCols(), RY = 2001, today = new Date(), MN = Object.keys(MONTH_MAP);
         let h = `<div class="sf-ylg">${all.map(y => `<button class="${sfYearsOff.has(y) ? 'off' : ''}" onclick="sfToggleYear(${y})"><i style="background:${sfYColor(y)}"></i>${y}</button>`).join('')}<span>tocca un anno per toglierlo o rimetterlo</span></div>`;
-        h += `<div class="sf-info"><span>Ogni autista ha una colonna per anno: barra colorata = in ferie, tratteggio = non ancora in servizio. Tocca una barra per i dettagli.</span></div>`;
+        h += `<div class="sf-info"><span>Ogni autista ha una colonna per anno: barra colorata = in ferie, tratteggio = non ancora in servizio. Le settimane (riga a ogni lunedì) e i giorni sono quelli del ${(typeof desYear !== 'undefined' && desYear) || SHIFT_YEAR}. Tocca una barra per i dettagli.</span></div>`;
         h += `<div class="sf-tots">${cols.map(c => { const v = c.per.filter(p => p.sp || Object.keys(p.m).length); const tot = v.reduce((a, p) => a + Object.keys(p.m).length, 0); return `<span><b>${esc(c.d.name)}</b>${v.length ? Math.round(tot / v.length) : 0} gg/anno</span>`; }).join('')}</div>`;
         // 06/12/2026 (Mat, disegno): ogni autista è una colonna larga divisa in sotto-colonne fisse, una per
         // anno (con l'anno scritto in testa); fra un autista e l'altro una riga scura. I giorni di ferie di
@@ -203,7 +203,8 @@
                 return `<td class="op${any ? ' on' : ''}"${any ? ` onclick="sfAllTap(${ci},'${k}',this)"` : ''}><div class="sf-yb">${st}</div></td>`;
             }).join('');
             const avg = ys.length ? n / ys.length : 0, isT = m === today.getMonth() && dn === today.getDate();
-            h += `<tr data-k="${k}" class="${isT ? 'today' : ''}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
+            const wy = (typeof desYear !== 'undefined' && desYear) || SHIFT_YEAR, wd = new Date(wy, m, dn).getDay();   // settimane dell'anno delle desiderate
+            h += `<tr data-k="${k}" class="${[isT ? 'today' : '', wd === 1 && dn !== 1 ? 'wk' : '', wd === 0 || wd === 6 ? 'we' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${['do', 'lu', 'ma', 'me', 'gi', 've', 'sa'][wd]}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
         }
         h += '</tbody></table></div>';
         // 29 febbraio: solo negli anni bisestili, non c'è una riga a sé
