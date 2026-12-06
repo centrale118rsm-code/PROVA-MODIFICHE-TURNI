@@ -20,6 +20,9 @@
     let desAdmin = false, desOk = {}, desDirtySet = new Set(), desDocNames = {};
     let desNotes = {}, desNoteKey = null, desNoteRO = false, desPaint = null, desNoClickUntil = 0;
     function desNotesOf(d) { return (d && desNotes[desDKey(d)]) || {}; }
+    // 06/12/2026 (Mat): desAt = quando è stato messo ogni giorno di ferie ({ "MM-GG": millisecondi }),
+    // salvato nel documento (campo "at"): serve a capire chi è il terzo in ferie lo stesso giorno.
+    let desAt = {};
     let desYear = null, desData = {}, desUnsub = null, desTool = 'F', desRangeKind = 'F', desYgWho = null;
     let desMode = (() => { try { const m = localStorage.getItem('autisti_des_mode'); return m === 'anno' || m === 'tutti' ? m : 'cols'; } catch(e) { return 'cols'; } })();
     const DES_MODES = { cols:['view_column', 'Colonne', 'Caselle grandi come il calendario turni'], tutti:['view_comfy', 'Tutti', 'Tutti gli autisti in una schermata'], anno:['calendar_view_month', 'Anno intero', 'I 12 mesi di una persona'] };
@@ -88,8 +91,25 @@
     function desLimits(d) { const al = desAllow(d); return { co: al.co, sp: al.sp, res: desResidueMax(d) }; }
     // true se il passaggio da b ad c supera una spettanza (solo se quel conto è cresciuto)
     function desOverLim(b, c, L) { return (c.f > L.co && c.f > b.f) || (c.p > L.sp && c.p > b.p) || (L.res != null && c.s > L.res && c.s > b.s); }
-    function desCellHtml(info, mine, note, ok) {
+    // Massimo 2 in ferie insieme (06/12/2026, Mat): chi mette le ferie per terzo (o oltre) in un giorno
+    // in cui ce ne sono già 2 ha la casella con il contorno rosso. L'ordine è quello di inserimento
+    // (desAt); le ferie residue già nei turni e i giorni messi prima di questa funzione contano come
+    // "da sempre": se l'ordine non si sa, nessun contorno. Ritorna { "MM-GG": Set(idx autisti) }.
+    function desThirdMap(y) {
+        const out = {}, cols = drivers.filter(d => !d.hidden), R = new Map(cols.map(d => [d, desResolveShow(d, y)]));
+        const fer = t => t === 'F' || t === 'S' || t === 'R' || t === 'V' || t === 'VR';
+        desYearDays(y).forEach(({ key }) => {
+            const on = []; cols.forEach(d => { const r = R.get(d)[key]; if(r && fer(r.t)) on.push({ d, t: r.t === 'V' || r.t === 'VR' ? 0 : +((desAt[desDKey(d)] || {})[key] || 0) }); });
+            if(on.length <= 2) return;
+            on.sort((a, b) => a.t - b.t);
+            const lim = on[1].t, late = on.slice(2).filter(x => x.t > lim);
+            if(late.length) out[key] = new Set(late.map(x => x.d.idx));
+        });
+        return out;
+    }
+    function desCellHtml(info, mine, note, ok, third) {
         let h = desCellHtml0(info, mine);
+        if(third && info) h = h.replace('<div class="cell', '<div class="cell des-3rd').replace(/<\/div>$/, '<span class="des-3rd-t" title="Sei il terzo in ferie: ce ne sono già 2">3°</span></div>');
         if(ok && info) h = h.replace('<div class="cell', '<div class="cell des-okc').replace(/<\/div>$/, '<span class="des-okt" title="Già inserito nei turni">✓</span></div>');
         return note ? h.replace('<div class="cell', '<div title="' + esc(note) + '" class="cell').replace(/<\/div>$/, '<span class="des-dot"></span></div>') : h;
     }
@@ -163,14 +183,14 @@
         const ys = desYearsAllowed(), ny = desYear + dir;
         if(!ys.includes(ny)) return;
         if(desDirty) desSaveNow();
-        desYear = ny; desData = {}; desNotes = {}; desOk = {}; desDirtySet.clear(); vibrate();
+        desYear = ny; desData = {}; desNotes = {}; desOk = {}; desAt = {}; desDirtySet.clear(); vibrate();
         desRenderAll(true); desListen();
     }
     function desListen() {
         if(desUnsub) { try { desUnsub(); } catch(e) {} desUnsub = null; }
         const y = desYear;
         // copia sul telefono: si vede subito, anche senza rete
-        try { const loc = JSON.parse(localStorage.getItem(desLocalKey(y)) || 'null'); const ld = loc && loc.days && desDriverOf(loc.name); if(ld) { desData[desDKey(ld)] = loc.days; desNotes[desDKey(ld)] = loc.notes || {}; if(loc.unsaved) desDirty = true; desRefreshCols(); } } catch(e) {}
+        try { const loc = JSON.parse(localStorage.getItem(desLocalKey(y)) || 'null'); const ld = loc && loc.days && desDriverOf(loc.name); if(ld) { desData[desDKey(ld)] = loc.days; desNotes[desDKey(ld)] = loc.notes || {}; desAt[desDKey(ld)] = loc.at || {}; if(loc.unsaved) desDirty = true; desRefreshCols(); } } catch(e) {}
         if(!fbReady) { desSaveState = 'offline'; desRenderSum(); return; }
         desUnsub = desYearQuery(DES_COLL, DATA_NS + 'des_' + y + '_').onSnapshot(snap => {
             if(y !== desYear) return;
@@ -182,7 +202,7 @@
                 const k = desDKey(dd); seen[k] = true;
                 desDocNames[k] = x.name;
                 if(desDirtySet.has(k) || doc.metadata.hasPendingWrites) return;   // modifiche non ancora salvate: restano le nostre
-                desData[k] = x.days || {}; desNotes[k] = x.notes || {}; desOk[k] = x.ok || {};
+                desData[k] = x.days || {}; desNotes[k] = x.notes || {}; desOk[k] = x.ok || {}; desAt[k] = x.at || {};
             });
             Object.keys(desData).forEach(k => { if(!seen[k] && k !== myKey) delete desData[k]; });
             Object.keys(desNotes).forEach(k => { if(!seen[k] && k !== myKey) delete desNotes[k]; });
@@ -205,7 +225,7 @@
         head.innerHTML = '<th>DATA</th>' + cols.map(d => `<th data-col="${d.idx}"${d === me ? ' class="me-col"' : ''}>${esc(d.name)}${d === me ? '<span class="des-th-tag">TU</span>' : ''}</th>`).join('');
         // giorni
         const H = holidaysFor(y), today = new Date(); let html = '', lastM = -1, row = 0;
-        const res = new Map(cols.map(d => [d.idx, desResolveShow(d, y)]));
+        const res = new Map(cols.map(d => [d.idx, desResolveShow(d, y)])), T3 = desThirdMap(y);
         desYearDays(y).forEach(({ date, key }) => {
             const m = date.getMonth(), dn = date.getDate(), wd = date.getDay();
             if(m !== lastM) {
@@ -218,7 +238,7 @@
             html += `<tr data-row="${row}" data-key="${key}"${isToday ? ' class="today" id="des-today"' : ''}><td class="td-date${red ? ' date-red' : ''}">${dn}<small>${RT_WEEKDAY_FMT.format(date).toUpperCase()}</small>${hol ? `<div class="holiday-name">${hol}</div>` : ''}</td>`;
             cols.forEach(d => {
                 const mine = d === me;
-                html += `<td data-col="${d.idx}"${mine ? ' class="me-col"' : ''} onclick="desCellTap('${key}',${d.idx})">${desCellHtml(res.get(d.idx)[key], desCanEdit(d), desNotesOf(d)[key], desOkOf(d)[key])}</td>`;
+                html += `<td data-col="${d.idx}"${mine ? ' class="me-col"' : ''} onclick="desCellTap('${key}',${d.idx})">${desCellHtml(res.get(d.idx)[key], desCanEdit(d), desNotesOf(d)[key], desOkOf(d)[key], T3[key] && T3[key].has(d.idx))}</td>`;
             });
             html += '</tr>';
         });
@@ -236,12 +256,12 @@
     // aggiorna solo le caselle cambiate (le colonne di chi ha modificato)
     function desRefreshCols(onlyIdx, flashKeys) {
         const v = document.getElementById('des-view'); if(!v || !v.classList.contains('open')) return;
-        const y = desYear, me = desMe();
+        const y = desYear, me = desMe(), T3 = desThirdMap(y);
         desCols().forEach(d => {
-            if(onlyIdx != null && d.idx !== onlyIdx) return;
+            // tutte le colonne: togliendo o mettendo ferie cambia anche il "terzo" degli altri
             const res = desResolveShow(d, y), mine = desCanEdit(d), notes = desNotesOf(d), oks = desOkOf(d);
             document.querySelectorAll(`#des-body td[data-col="${d.idx}"]`).forEach(td => {
-                const key = td.parentNode.dataset.key, html = desCellHtml(res[key], mine, notes[key], oks[key]);
+                const key = td.parentNode.dataset.key, html = desCellHtml(res[key], mine, notes[key], oks[key], T3[key] && T3[key].has(d.idx));
                 if(td._h !== html) { td.innerHTML = html; td._h = html; if(flashKeys && flashKeys.has(key)) { td.classList.remove('des-flash'); void td.offsetWidth; td.classList.add('des-flash'); } }
             });
         });
@@ -301,14 +321,14 @@
     }
     function desFillCompact() {
         const tb = document.getElementById('des-all'); if(!tb || !tb.rows.length) return;
-        const y = desYear, cols = desCols(), R = new Map(cols.map(d => [d.idx, desResolveShow(d, y)])), N = new Map(cols.map(d => [d.idx, desNotesOf(d)])), O = new Map(cols.map(d => [d.idx, desOkOf(d)]));
+        const y = desYear, cols = desCols(), R = new Map(cols.map(d => [d.idx, desResolveShow(d, y)])), N = new Map(cols.map(d => [d.idx, desNotesOf(d)])), O = new Map(cols.map(d => [d.idx, desOkOf(d)])), T3 = desThirdMap(y);
         tb.querySelectorAll('tbody tr[data-key]').forEach(tr => {
             const key = tr.dataset.key; let ass = 0;
             for(const td of tr.children) {
                 if(td.classList.contains('c')) {
                     const idx = +td.dataset.col, r = R.get(idx)[key], nt = N.get(idx)[key], okd = r && O.get(idx)[key];
                     if(r) ass++;
-                    const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '');
+                    const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '') + (r && T3[key] && T3[key].has(idx) ? ' x3' : '');
                     if(td.className !== cls) { td.className = cls; if(r && (r.t === 'V' || r.t === 'S')) td.innerHTML = '<span class="des-fr">FERIE<br>RES.</span>'; else td.textContent = r ? (r.t === 'VR' ? 'R' : r.t) : ''; td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : ''); }
                 } else if(td.classList.contains('a')) {
                     const cls = 'a' + (ass >= 4 ? ' a3' : ass >= 3 ? ' a2' : ass ? ' a1' : '');
@@ -325,7 +345,7 @@
         if(!desYgWho || !cols.some(d => d.idx === desYgWho)) desYgWho = me ? me.idx : (cols[0] ? cols[0].idx : null);
         const who = cols.find(d => d.idx === desYgWho); if(!who) { box.innerHTML = ''; return; }
         const mine = desCanEdit(who), oks = who ? desOkOf(who) : {};
-        const res = who ? desResolveShow(who, y) : {}, notes = who ? desNotesOf(who) : {};
+        const res = who ? desResolveShow(who, y) : {}, notes = who ? desNotesOf(who) : {}, T3 = desThirdMap(y);
         const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0, s:0 };
         const MN = Object.keys(MONTH_MAP), WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
         let html = `<div class="yg-who">Calendario di <select onchange="desYgWho = +this.value; desRenderYearGrid()">${cols.map(d => `<option value="${d.idx}"${d === who ? ' selected' : ''}>${esc(d.name)}${d === me ? ' (tu)' : ''}</option>`).join('')}</select>${mine ? (desAdmin && who !== me ? '<span class="des-adm-tag">ADMIN</span>' : desIsPS() ? '<span class="des-ps-tag">' + desPSTag() + '</span>' : '') : '<span>solo da vedere</span>'}</div>`;
@@ -340,7 +360,7 @@
                 const hol = H[m + '-' + d], wd = dt.getDay();
                 const isToday = y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
                 if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S') ms++; }   // le residue (V) non contano qui
-                const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
+                const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', r && T3[key] && T3[key].has(who.idx) ? 'x3' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
                 const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
                 const nt = notes[key];
                 cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : 'RIP'}</small>` : ''}${nt ? '<span class="des-dot"></span>' : ''}</button>`;
@@ -517,18 +537,23 @@
         else if(locked) desToast('Giorno barrato: è già nei turni. Lo toglie solo l’admin (riunione), con Barra o con Cancella');
         if(!n) return 0;
         desData[k] = days;
+        { const at = Object.assign({}, desAt[k] || {}), fer = v => v === 'F' || v === 'S', now = Date.now();
+          logged.forEach(([key, was, val]) => { if(fer(val) && !fer(was)) at[key] = now; else if(!fer(val)) delete at[key]; });
+          desAt[k] = at; }
         // un giorno barrato cancellato (admin) perde anche la barra: rimessa la ferie non risulterebbe già nei turni
         if(unbar.length) { const o = Object.assign({}, desOk[k] || {}); unbar.forEach(x => delete o[x[0]]); desOk[k] = o; desUnimportQueue(d, unbar); }
         desLogPush(d, 'days', logged); desResQueue(d, logged, days);
         desMarkDirty(d);
         desRefreshCols(d.idx, new Set(changes.map(c => c[0])));
+        if(!blocked && !locked) { const T3 = desThirdMap(desYear), late = logged.filter(x => (x[2] === 'F' || x[2] === 'S') && T3[x[0]] && T3[x[0]].has(d.idx)).map(x => x[0]).sort();
+            if(late.length) desToast(`Attenzione: ${late.length === 1 ? 'il ' + desKeyLabel(late[0]).replace(/ \d{4}$/, '') : late.length + ' giorni'} ci sono già 2 in ferie. ${d === desMe() ? 'Sei il terzo' : d.name + ' è il terzo'} (contorno rosso)`); }
         return n;
     }
     function desMarkDirty(who) {
         const d = who || desMe(); if(!d) return;
         desDirty = true; desDirtySet.add(desDKey(d));
         const me = desMe();
-        if(d === me && !desIsPS()) try { localStorage.setItem(desLocalKey(desYear), JSON.stringify({ name: desMyName(), days: desData[desDKey(me)] || {}, notes: desNotes[desDKey(me)] || {}, unsaved:true })); } catch(e) {}
+        if(d === me && !desIsPS()) try { localStorage.setItem(desLocalKey(desYear), JSON.stringify({ name: desMyName(), days: desData[desDKey(me)] || {}, notes: desNotes[desDKey(me)] || {}, at: desAt[desDKey(me)] || {}, unsaved:true })); } catch(e) {}
         clearTimeout(desSaveTimer); desSaveTimer = setTimeout(desSaveNow, 700);
         desSaveState = 'saving'; desRenderSum();
     }
@@ -716,6 +741,8 @@
                 const payload = { ns: DATA_NS, year: y, name, days, byUid: fbAuth.currentUser.uid, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
                 if(Object.keys(notes).length) payload.notes = notes;
                 if(Object.keys(ok).length) payload.ok = ok;
+                const at = {}; Object.keys(desAt[k] || {}).forEach(x => { if(days[x] === 'F' || days[x] === 'S') at[x] = desAt[k][x]; });
+                if(Object.keys(at).length) payload.at = at;
                 if(!mine) payload.adminBy = desIsPS() ? ((desIsCentrale() ? userIdentity : PS_NAME) + ' · ' + (desPSLastOp[k] || desPSOp || '?')).slice(0, 60) : (myName || 'admin');
                 const ref = db.collection(DES_COLL).doc(desDocId(name, y));
                 // lo storico si scrive insieme ai giorni: dal PC Pronto Soccorso o vanno tutti e due o nessuno
@@ -729,7 +756,7 @@
                     console.warn('Storico desiderate non salvato:', e);
                     await ref.set(payload);
                 }
-                if(mine) try { localStorage.setItem(desLocalKey(y), JSON.stringify({ name, days, notes })); } catch(e) {}
+                if(mine) try { localStorage.setItem(desLocalKey(y), JSON.stringify({ name, days, notes, at: desAt[k] || {} })); } catch(e) {}
             } catch(e) {
                 console.warn('Desiderate non salvate:', e); failed++;
                 desDirty = true; desDirtySet.add(k); desLogBack(logs);
