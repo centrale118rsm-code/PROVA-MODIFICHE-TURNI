@@ -111,7 +111,7 @@
     // serve e che sarà presto disponibile. Nel codice c'è solo l'impronta della password.
     const SF_PW_HASH = '6a7fc8198a7de9a70d9037652fac1880a2b97986b5ebecff217eb81bd663a03e', SF_PW_KEY = 'autisti_sf_ok';
     function sfUnlocked() { try { return localStorage.getItem(SF_PW_KEY) === SF_PW_HASH; } catch(e) { return false; } }
-    function sfGate(tab, focus) {
+    function sfGate(tab, focus, after) {
         vibrate();
         let m = document.getElementById('sf-gate');
         if(!m) { m = document.createElement('div'); m.id = 'sf-gate'; m.onclick = e => { if(e.target === m) sfGateClose(); }; document.body.appendChild(m); }
@@ -122,7 +122,7 @@
             <input type="password" inputmode="numeric" id="sf-gate-pw" placeholder="Password" autocomplete="off" onkeydown="if(event.key==='Enter')sfGateTry()">
             <div class="sf-gate-err" id="sf-gate-err"></div>
             <div class="sf-gate-btns"><button onclick="sfGateClose()">Chiudi</button><button class="pri" onclick="sfGateTry()">Apri</button></div></div>`;
-        m._args = [tab, focus]; m.classList.add('open');
+        m._args = [tab, focus]; m._after = after || null; m.classList.add('open');
     }
     function sfGateClose() { const m = document.getElementById('sf-gate'); if(m) m.classList.remove('open'); }
     async function sfGateTry() {
@@ -130,7 +130,7 @@
         let h = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sf118|' + pw.trim())); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch(e) {}
         if(h !== SF_PW_HASH) { document.getElementById('sf-gate-err').textContent = pw ? 'Password sbagliata' : 'Scrivi la password'; return; }
         try { localStorage.setItem(SF_PW_KEY, h); } catch(e) {}
-        sfGateClose(); openStoricoFerie(...(m._args || []));
+        sfGateClose(); if(m._after) m._after(); else openStoricoFerie(...(m._args || []));
     }
     function openStoricoFerie(tab, focus) {
         if(!sfUnlocked()) { sfGate(tab, focus); return; }
@@ -249,13 +249,16 @@
         return h + '</tbody></table>';
     }
     // ── chi ha diritto ──
-    function sfRankHtml(people, keys, refYear) {
+    // opt.list: classifica di tutti (senza "tiene/sposta"); opt.asked: Set degli autisti che hanno chiesto ferie in quei giorni
+    function sfRankHtml(people, keys, refYear, opt) {
+        opt = opt || {};
         const R = sfRank(people, keys, refYear);
         const yrs = R.years;
         let h = `<div class="sf-rk-win">Confronto sui giorni <b>${sfFmt(R.win[0])} – ${sfFmt(R.win[R.win.length - 1])}</b> (il periodo ± ${SF_PAD} giorni) negli anni ${yrs[0]}–${yrs[yrs.length - 1]}</div>`;
         h += `<div class="sf-rk-wrap"><table class="sf-rk"><thead><tr><th>#</th><th>Autista</th>${yrs.map(y => `<th>${String(y).slice(2)}</th>`).join('')}<th title="Media dei giorni di ferie in questo periodo, negli anni in servizio">Media</th></tr></thead><tbody>`;
         R.rows.forEach(r => {
-            h += `<tr class="${r.keeps ? 'ok' : 'no'}"><td>${r.pos}</td><td><b>${esc(r.d.name)}</b><small>${r.keeps ? (r.boundaryTie ? 'pari merito: decidete voi' : 'ha più diritto') : r.boundaryTie ? 'pari merito: decidete voi' : 'dovrebbe spostare'}</small></td>`
+            const lbl = opt.list ? (opt.asked && opt.asked.has(r.d) ? '<i class="sf-ask">ha chiesto ferie</i>' : '') : (r.keeps ? (r.boundaryTie ? 'pari merito: decidete voi' : 'ha più diritto') : r.boundaryTie ? 'pari merito: decidete voi' : 'dovrebbe spostare');
+            h += `<tr class="${opt.list ? 'ls' + (r.pos <= 3 ? ' top' : '') : r.keeps ? 'ok' : 'no'}"><td>${r.pos}</td><td><b>${esc(r.d.name)}</b><small>${lbl}</small></td>`
                 + r.per.map(p => `<td class="${p.n === null ? 'na' : p.n ? 'some' : ''}" title="${p.n === null ? 'non in servizio in quel periodo' : p.n + ' giorni di ferie in questo periodo nel ' + p.y}">${p.n === null ? '–' : p.n}</td>`).join('')
                 + `<td class="avg">${r.avg === null ? '–' : (Math.round(r.avg * 10) / 10).toString().replace('.', ',')}</td></tr>`;
         });
@@ -295,3 +298,52 @@
         const c = sfConflicts().find(x => x.keys.includes(key));
         if(c) openStoricoFerie('diritto', c.from);
     }
+
+    // ── Classifica trascinando sulle date (06/12/2026, Mat) ───────────────────────
+    // Nel calendario Ferie desiderate (viste Tutti e Colonne) si preme sulla colonna DATA e si
+    // trascina: i giorni scelti si colorano e, lasciando, si apre la classifica di tutti gli autisti
+    // per quei giorni (stessa formula di "Chi ha diritto"). Come lo storico, serve la password.
+    let sfSel = null;
+    function sfDateKeyAt(x, y) {
+        const el = document.elementFromPoint(x, y), td = el && el.closest('#des-all td.d, #des-table td.td-date'), tr = td && td.closest('tr[data-key]');
+        return tr ? tr.dataset.key : null;
+    }
+    function sfSelPaint() {
+        const a = sfSel && (sfSel.a < sfSel.b ? sfSel.a : sfSel.b), b = sfSel && (sfSel.a < sfSel.b ? sfSel.b : sfSel.a);
+        document.querySelectorAll('#des-all tr[data-key], #des-body tr[data-key]').forEach(tr => tr.classList.toggle('sf-sel', !!sfSel && tr.dataset.key >= a && tr.dataset.key <= b));
+    }
+    function sfSelEnd() {
+        if(!sfSel) return;
+        const a = sfSel.a < sfSel.b ? sfSel.a : sfSel.b, b = sfSel.a < sfSel.b ? sfSel.b : sfSel.a;
+        sfSel = null;
+        const go = () => { sfRankPop(a, b); };
+        if(sfUnlocked()) go(); else { sfSelPaint(); sfGate(null, null, go); }
+    }
+    function sfRankPop(a, b) {
+        vibrate();
+        const y = desYear || SHIFT_YEAR + 1, keys = sfRangeKeys(a, b, 0), act = drivers.filter(d => !d.hidden);
+        const asked = new Set(act.filter(d => { const r = desResolveShow(d, y); return keys.some(k => r[k] && sfInFerie(r[k].t)); }));
+        let pop = document.getElementById('sf-rkpop');
+        if(!pop) { pop = document.createElement('div'); pop.id = 'sf-rkpop'; pop.onclick = e => { if(e.target === pop) sfRankPopClose(); }; document.body.appendChild(pop); }
+        pop.innerHTML = `<div class="sf-rkpop-box"><div class="sf-rkpop-h"><span class="material-icons-round">leaderboard</span><b>Chi ha più diritto</b><button onclick="sfRankPopClose()" title="Chiudi"><span class="material-icons-round">close</span></button></div>
+            <div class="sf-rkpop-sub">${a === b ? sfFmt(a, y, true) : 'dal ' + sfFmt(a, y, true) + ' al ' + sfFmt(b, y, true)} ${y} · ${asked.size ? `<b>${asked.size}</b> ${asked.size === 1 ? 'ha' : 'hanno'} chiesto ferie in questi giorni` : 'nessuno ha chiesto ferie in questi giorni'}</div>
+            ${sfRankHtml(act, keys, y, { list: true, asked })}
+            <p class="sf-rkpop-note">1° = chi negli anni è andato meno in ferie in questi giorni (± ${SF_PAD}), quindi ha più diritto. Media dei giorni di ferie per anno in servizio; "–" = non in servizio.</p></div>`;
+        pop.classList.add('open');
+    }
+    function sfRankPopClose() { const p = document.getElementById('sf-rkpop'); if(p) p.classList.remove('open'); sfSel = null; sfSelPaint(); }
+    (function sfSelSetup() {
+        document.addEventListener('pointerdown', e => {
+            if(e.button > 0 || !e.target.closest || !e.target.closest('#des-all td.d, #des-table td.td-date')) return;
+            const k = sfDateKeyAt(e.clientX, e.clientY); if(!k) return;
+            e.preventDefault(); sfSel = { a: k, b: k, id: e.pointerId }; sfSelPaint();
+        });
+        document.addEventListener('pointermove', e => {
+            if(!sfSel || e.pointerId !== sfSel.id) return;
+            const k = sfDateKeyAt(e.clientX, e.clientY); if(k && k !== sfSel.b) { sfSel.b = k; sfSelPaint(); }
+            // vicino ai bordi la tabella scorre da sola
+            const sc = document.getElementById('des-scroll'); if(sc) { const r = sc.getBoundingClientRect(); if(e.clientY > r.bottom - 40) sc.scrollTop += 14; else if(e.clientY < r.top + 130) sc.scrollTop -= 14; }
+        });
+        document.addEventListener('pointerup', e => { if(sfSel && e.pointerId === sfSel.id) sfSelEnd(); });
+        document.addEventListener('pointercancel', e => { if(sfSel && e.pointerId === sfSel.id) { sfSel = null; sfSelPaint(); } });
+    })();
