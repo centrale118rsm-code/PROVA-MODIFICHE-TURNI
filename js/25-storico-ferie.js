@@ -14,7 +14,7 @@
     //  4. più diritto = punteggio più basso; a parità, chi ne ha fatte meno nell'anno più vicino,
     //     poi chi ne ha fatte meno in totale nell'anno più vicino. I primi SF_MAX tengono le ferie.
     const SF_MAX = 2, SF_PAD = 3;
-    let sfYear = null, sfTab = 'anno', sfFocus = null, sfManual = { from: '', to: '', who: null };
+    let sfYear = null, sfTab = 'tutti', sfYearsOff = new Set(), sfFocus = null, sfManual = { from: '', to: '', who: null };
     function sfYears() { const ys = Object.keys(typeof STORICO_FERIE !== 'undefined' ? STORICO_FERIE : {}).map(Number); if(!ys.includes(SHIFT_YEAR)) ys.push(SHIFT_YEAR); return ys.sort((a, b) => a - b); }
     function sfLive(y) { return y === SHIFT_YEAR && typeof finalData !== 'undefined' && finalData.length > 1; }
     function sfMK(m, d) { return String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
@@ -137,7 +137,7 @@
         vibrate();
         const ys = sfYears();
         if(!sfYear || !ys.includes(sfYear)) sfYear = ys.filter(y => y < (desYear || SHIFT_YEAR + 1)).pop() || ys[ys.length - 1];
-        sfTab = tab || sfTab || 'anno'; sfFocus = focus || null;
+        sfTab = tab || sfTab || 'tutti'; sfFocus = focus || null;
         document.getElementById('sf-view').classList.add('open'); document.body.classList.add('sf-open');
         sfRender();
         if(typeof setCurrentView === 'function') setCurrentView('Storico ferie');
@@ -147,13 +147,64 @@
     function sfSetTab(t) { vibrate(); sfTab = t; sfFocus = null; sfRender(); }
     function sfRender() {
         const ys = sfYears(), conf = sfConflicts();
-        document.getElementById('sf-chips').innerHTML = ys.map(y => `<button class="${sfTab === 'anno' && y === sfYear ? 'on' : ''}" onclick="sfSetYear(${y})">${y}${sfLive(y) ? '<small>app</small>' : ''}</button>`).join('')
+        document.getElementById('sf-chips').innerHTML = `<button class="sf-all${sfTab === 'tutti' ? ' on' : ''}" onclick="sfSetTab('tutti')"><span class="material-icons-round">layers</span>Tutti gli anni</button>` + ys.map(y => `<button class="${sfTab === 'anno' && y === sfYear ? 'on' : ''}" onclick="sfSetYear(${y})">${y}${sfLive(y) ? '<small>app</small>' : ''}</button>`).join('')
             + `<button class="sf-dir${sfTab === 'diritto' ? ' on' : ''}" onclick="sfSetTab('diritto')"><span class="material-icons-round">balance</span>Chi ha diritto${conf.length ? `<b>${conf.length}</b>` : ''}</button>`;
         const body = document.getElementById('sf-body');
-        body.innerHTML = sfTab === 'diritto' ? sfDirittoHtml(conf) : sfYearHtml(sfYear);
+        body.innerHTML = sfTab === 'diritto' ? sfDirittoHtml(conf) : sfTab === 'tutti' ? sfAllHtml() : sfYearHtml(sfYear);
         body.scrollTop = 0;
-        if(sfTab === 'anno') requestAnimationFrame(() => { const t = document.getElementById('sf-today'); if(t) body.scrollTop = Math.max(0, t.offsetTop - 130); });
+        if(sfTab === 'anno' || sfTab === 'tutti') requestAnimationFrame(() => { const t = document.getElementById('sf-today'); if(t) body.scrollTop = Math.max(0, t.offsetTop - 130); });
         if(sfTab === 'diritto' && sfFocus) requestAnimationFrame(() => { const t = document.getElementById('sf-c-' + sfFocus); if(t) { body.scrollTop = Math.max(0, t.offsetTop - 10); t.classList.add('sf-flash'); } });
+    }
+    // ── tutti gli anni insieme (06/12/2026, Mat): ogni casella è divisa in strisce, una per anno, colorata
+    // se quel giorno l'autista era in ferie in quell'anno. Toccando una casella si leggono gli anni.
+    // La legenda degli anni accende/spegne un anno. A destra: media di colleghi in ferie quel giorno.
+    const SF_YCOL = ['#0ea5e9', '#22c55e', '#a855f7', '#f59e0b', '#e11d48', '#14b8a6', '#6366f1'];
+    function sfYColor(y) { const ys = sfYears(); return SF_YCOL[Math.max(0, ys.indexOf(y)) % SF_YCOL.length]; }
+    function sfToggleYear(y) { vibrate(); if(sfYearsOff.has(y)) sfYearsOff.delete(y); else if(sfYears().length - sfYearsOff.size > 1) sfYearsOff.add(y); const b = document.getElementById('sf-body'), top = b.scrollTop; sfRender(); b.scrollTop = top; }
+    function sfAllCols() {
+        const ys = sfYears().filter(y => !sfYearsOff.has(y)), Ds = ys.map(y => ({ y, D: sfYearData(y) }));
+        return { ys, cols: drivers.filter(d => !d.hidden).map(d => ({ d, per: Ds.map(({ y, D }) => { const k = sfKeyFor(D, d); return { y, m: (k && D.days[k]) || {}, sp: k && D.span[k] }; }) })).filter(c => c.per.some(p => p.sp || Object.keys(p.m).length)) };
+    }
+    function sfAllHtml() {
+        const all = sfYears(), { ys, cols } = sfAllCols(), RY = 2001, today = new Date(), MN = Object.keys(MONTH_MAP);
+        let h = `<div class="sf-ylg">${all.map(y => `<button class="${sfYearsOff.has(y) ? 'off' : ''}" onclick="sfToggleYear(${y})"><i style="background:${sfYColor(y)}"></i>${y}</button>`).join('')}<span>tocca un anno per toglierlo o rimetterlo</span></div>`;
+        h += `<div class="sf-info"><span>Ogni casella ha una striscia per anno: colorata = quel giorno era in ferie. Tocca una casella per leggere gli anni.</span></div>`;
+        h += `<div class="sf-tots">${cols.map(c => { const v = c.per.filter(p => p.sp || Object.keys(p.m).length); const tot = v.reduce((a, p) => a + Object.keys(p.m).length, 0); return `<span><b>${esc(c.d.name)}</b>${v.length ? Math.round(tot / v.length) : 0} gg/anno</span>`; }).join('')}</div>`;
+        h += `<table class="sf-tab sf-alltab"><colgroup><col class="c-date">${cols.map(() => '<col>').join('')}<col class="c-ass"></colgroup><thead><tr><th class="h-date">Data</th>${cols.map(c => `<th title="${esc(c.d.name)}"><span class="vn">${esc(c.d.name)}</span></th>`).join('')}<th class="h-ass" title="Media di colleghi in ferie quel giorno negli anni scelti">Media</th></tr></thead><tbody>`;
+        let lastM = -1;
+        for(const d = new Date(RY, 0, 1); d.getFullYear() === RY; d.setDate(d.getDate() + 1)) {
+            const m = d.getMonth(), dn = d.getDate(), k = sfMK(m, dn);
+            if(m !== lastM) { lastM = m; h += `<tr class="sf-m"><td colspan="${cols.length + 2}">${MN[m]}</td></tr>`; }
+            let n = 0;
+            const tds = cols.map((c, ci) => {
+                const st = c.per.map(p => { const t = p.m[k]; if(t) n++; return `<i style="${t ? 'background:' + sfYColor(p.y) : ''}"></i>`; }).join('');
+                const any = c.per.some(p => p.m[k]);
+                return `<td class="c${any ? ' on' : ''}"${any ? ` onclick="sfAllTap(${ci},'${k}',this)"` : ''}><div class="sf-st">${st}</div></td>`;
+            }).join('');
+            const avg = ys.length ? n / ys.length : 0, isT = m === today.getMonth() && dn === today.getDate();
+            h += `<tr${isT ? ' class="today" id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
+        }
+        // 29 febbraio: solo negli anni bisestili, non c'è una riga a sé
+        return h + '</tbody></table>';
+    }
+    function sfAllTap(ci, k, td) {
+        vibrate();
+        const { cols } = sfAllCols(), c = cols[ci]; if(!c) return;
+        const on = c.per.filter(p => p.m[k]).map(p => `<li><i style="background:${sfYColor(p.y)}"></i><b>${p.y}</b>${p.m[k] === 'V' ? ' ferie residue' : ' C.O.'}${sfPeriodOf(p.m, k, p.y)}</li>`).join('');
+        const off = c.per.filter(p => !p.m[k]).map(p => p.sp && k >= p.sp[0] && k <= p.sp[1] ? `${p.y}` : `${p.y} (non in servizio)`).join(', ');
+        let pop = document.getElementById('sf-pop');
+        if(!pop) { pop = document.createElement('div'); pop.id = 'sf-pop'; pop.onclick = () => pop.classList.remove('open'); document.body.appendChild(pop); }
+        pop.innerHTML = `<div class="sf-pop-box"><b>${esc(c.d.name)} · ${sfFmt(k, 2001, false)}</b><ul>${on}</ul>${off ? `<small>Al lavoro: ${off}</small>` : ''}</div>`;
+        pop.classList.add('open');
+    }
+    // periodo di ferie di fila che contiene il giorno k in quell'anno ("dal 9 al 20 ago")
+    function sfPeriodOf(m, k, y) {
+        const d = new Date(y, +k.slice(0, 2) - 1, +k.slice(3)), a = new Date(d), b = new Date(d), key = x => sfMK(x.getMonth(), x.getDate());
+        while(true) { const t = new Date(a); t.setDate(t.getDate() - 1); if(t.getFullYear() !== y || !m[key(t)]) break; a.setTime(t); }
+        while(true) { const t = new Date(b); t.setDate(t.getDate() + 1); if(t.getFullYear() !== y || !m[key(t)]) break; b.setTime(t); }
+        if(+a === +b) return '';
+        const f = x => x.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+        return ` <span>dal ${f(a)} al ${f(b)}</span>`;
     }
     // ── un anno: tutte le colonne in una schermata, come la vista "Tutti" delle desiderate ──
     function sfYearHtml(y) {
