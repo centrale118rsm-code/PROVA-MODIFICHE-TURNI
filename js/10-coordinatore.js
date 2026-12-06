@@ -131,7 +131,7 @@
         document.getElementById('ab-grid').innerHTML = xgHtml('ab2', headL, head, body, otherShown ? 790 : 740);
     }
     function absOpenDetail(idx, key) { vibrate(); absDetailIdx = idx; absOpenKey = key || null; renderAbsences(); document.querySelector('#abs-modal .modal-body').scrollTop = 0; }
-    function absCloseDetail() { vibrate(); absDetailIdx = null; renderAbsences(); }
+    function absCloseDetail() { if(meIsFam()) { closeAbsModal(); return; } vibrate(); absDetailIdx = null; renderAbsences(); }   // 06/12: il familiare non vede l'elenco di tutti
     function absToggle(k) { vibrate(); absOpenKey = absOpenKey === k ? null : k; renderAbsDetail(); }
     // giorni consecutivi raggruppati: "3–7 agosto (5 giorni)"
     function absRanges(dates) {
@@ -262,6 +262,7 @@
         if(!listEl.children.length) listEl.innerHTML = `<div class="coord-sync-empty">Nessun operatore trovato</div>`;
     }
     function hoursBackToList() {
+        if(meIsFam()) { closeHoursModal(); return; }   // 06/12: il familiare non vede l'elenco di tutti
         vibrate();
         document.getElementById('hc-list-view').style.display='block';
         document.getElementById('hc-detail-view').style.display='none';
