@@ -150,8 +150,17 @@
         document.getElementById('sf-chips').innerHTML = `<button class="sf-all${sfTab === 'tutti' ? ' on' : ''}" onclick="sfSetTab('tutti')"><span class="material-icons-round">layers</span>Tutti gli anni</button>` + ys.map(y => `<button class="${sfTab === 'anno' && y === sfYear ? 'on' : ''}" onclick="sfSetYear(${y})">${y}${sfLive(y) ? '<small>app</small>' : ''}</button>`).join('')
             + `<button class="sf-dir${sfTab === 'diritto' ? ' on' : ''}" onclick="sfSetTab('diritto')"><span class="material-icons-round">balance</span>Chi ha diritto${conf.length ? `<b>${conf.length}</b>` : ''}</button>`;
         const body = document.getElementById('sf-body');
+        // 06/12/2026 (Mat): cambiando anno resta in vista lo stesso giorno, non si torna a gennaio
+        let keep = null, keepOff = 0;
+        if(sfTab !== 'diritto' && body.classList.contains('sf-cal')) {
+            const th = body.querySelector('.sf-tab thead'), top = body.scrollTop + (th ? th.offsetHeight : 0) + 30;
+            const r = [...body.querySelectorAll('tr[data-k]')].find(x => x.offsetTop >= top);
+            if(r) { keep = r.dataset.k; keepOff = r.offsetTop - body.scrollTop; }
+        }
+        body.classList.toggle('sf-cal', sfTab !== 'diritto');
         body.innerHTML = sfTab === 'diritto' ? sfDirittoHtml(conf) : sfTab === 'tutti' ? sfAllHtml() : sfYearHtml(sfYear);
         body.scrollTop = 0;
+        if(keep) { const r = body.querySelector(`tr[data-k="${keep}"]`) || body.querySelector(`tr[data-k="${keep === '02-29' ? '02-28' : keep}"]`); if(r) { body.scrollTop = Math.max(0, r.offsetTop - keepOff); return; } }
         if(sfTab === 'anno' || sfTab === 'tutti') requestAnimationFrame(() => { const t = document.getElementById('sf-today'); if(t) body.scrollTop = Math.max(0, t.offsetTop - 130); });
         if(sfTab === 'diritto' && sfFocus) requestAnimationFrame(() => { const t = document.getElementById('sf-c-' + sfFocus); if(t) { body.scrollTop = Math.max(0, t.offsetTop - 10); t.classList.add('sf-flash'); } });
     }
@@ -182,7 +191,7 @@
                 return `<td class="c${any ? ' on' : ''}"${any ? ` onclick="sfAllTap(${ci},'${k}',this)"` : ''}><div class="sf-st">${st}</div></td>`;
             }).join('');
             const avg = ys.length ? n / ys.length : 0, isT = m === today.getMonth() && dn === today.getDate();
-            h += `<tr${isT ? ' class="today" id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
+            h += `<tr data-k="${k}"${isT ? ' class="today" id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
         }
         // 29 febbraio: solo negli anni bisestili, non c'è una riga a sé
         return h + '</tbody></table>';
@@ -221,7 +230,7 @@
             if(m !== lastM) { lastM = m; h += `<tr class="sf-m"><td colspan="${cols.length + 2}">${MN[m]} ${y}</td></tr>`; }
             const we = wd === 0 || wd === 6 || H[m + '-' + dn], isT = y === today.getFullYear() && m === today.getMonth() && dn === today.getDate();
             let n = 0; const tds = cols.map(c => { const t = c.m[k]; if(t) n++; return `<td class="c${t ? ' ' + t : ''}"></td>`; }).join('');
-            h += `<tr class="${[we ? 'we' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${RT_WEEKDAY_FMT.format(d).slice(0, 2).toUpperCase()}</small></td>${tds}<td class="a${n > SF_MAX ? ' a3' : n === SF_MAX ? ' a2' : n ? ' a1' : ''}">${n || ''}</td></tr>`;
+            h += `<tr data-k="${k}" class="${[we ? 'we' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${RT_WEEKDAY_FMT.format(d).slice(0, 2).toUpperCase()}</small></td>${tds}<td class="a${n > SF_MAX ? ' a3' : n === SF_MAX ? ' a2' : n ? ' a1' : ''}">${n || ''}</td></tr>`;
         }
         return h + '</tbody></table>';
     }
