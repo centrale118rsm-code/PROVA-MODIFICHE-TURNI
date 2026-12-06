@@ -1,0 +1,223 @@
+    // ═══ STORICO FERIE (06/12/2026, Mat) ══════════════════════════════════
+    // Dal calendario Ferie desiderate (tasto "Storico"): le ferie fatte da ogni autista negli anni,
+    // un anno alla volta, e il calcolo di "chi ha più diritto" quando nello stesso giorno più di
+    // SF_MAX colleghi chiedono le ferie (massimo 2 in ferie insieme).
+    // Fonte: anni passati dai file Excel "Autisti 2022…2026" (js/storico-ferie-dati.js, fogli
+    // FERIE / CARTELLINO: codice "f" = C.O., "v" = ferie residue); l'anno aperto nei turni
+    // (SHIFT_YEAR) si legge invece dal calendario dell'app, che dal 03/12/2026 è la fonte vera.
+    //
+    // Formula del diritto (per ogni periodo con più di 2 in ferie):
+    //  1. finestra = gli stessi giorni del periodo, allargati di SF_PAD giorni prima e dopo;
+    //  2. per ogni anno passato in cui la persona era in servizio in tutta la finestra si contano
+    //     i suoi giorni di ferie (C.O. + residue) dentro la finestra;
+    //  3. punteggio = media dei giorni per anno (chi era assente/non assunto in un anno non è penalizzato);
+    //  4. più diritto = punteggio più basso; a parità, chi ne ha fatte meno nell'anno più vicino,
+    //     poi chi ne ha fatte meno in totale nell'anno più vicino. I primi SF_MAX tengono le ferie.
+    const SF_MAX = 2, SF_PAD = 3;
+    let sfYear = null, sfTab = 'anno', sfFocus = null, sfManual = { from: '', to: '', who: null };
+    function sfYears() { const ys = Object.keys(typeof STORICO_FERIE !== 'undefined' ? STORICO_FERIE : {}).map(Number); if(!ys.includes(SHIFT_YEAR)) ys.push(SHIFT_YEAR); return ys.sort((a, b) => a - b); }
+    function sfLive(y) { return y === SHIFT_YEAR && typeof finalData !== 'undefined' && finalData.length > 1; }
+    function sfMK(m, d) { return String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+    function sfNorm(n) { return String(n || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); }
+    function sfDriver(n) { const u = sfNorm(n); return drivers.find(d => sfNorm(d.originalName) === u || sfNorm(d.name) === u) || drivers.find(d => sfNorm(d.originalName).split(' ')[0] === u.split(' ')[0]) || null; }
+    function sfLabel(n) { const d = sfDriver(n); return d ? d.name : String(n).charAt(0) + String(n).slice(1).toLowerCase(); }
+    // { NOME: { "MM-GG": 'F' | 'V' } } di un anno; NOME = cognome maiuscolo come nel file o originalName dell'app
+    const sfCache = {};
+    function sfYearData(y) {
+        if(sfLive(y)) {
+            const out = {}, span = {};
+            const idx = buildDaysIndex();
+            drivers.forEach(d => {
+                const m = {}; let first = null, last = null;
+                idx.forEach(x => {
+                    const c = (finalData[x.rowIdx] || [])[d.idx] || {}, sub = String(c.subV || '').trim().toLowerCase(), v = String(c.v || '').trim();
+                    const k = sfMK(x.monthIdx, x.day);
+                    if(sub === 'f') m[k] = 'F'; else if(sub === 'v') m[k] = 'V';
+                    if(sub || (v && v !== '-')) { if(!first) first = k; last = k; }
+                });
+                if(first) { out[d.originalName] = m; span[d.originalName] = [first, last]; }
+            });
+            return { days: out, span };
+        }
+        if(sfCache[y]) return sfCache[y];
+        const src = STORICO_FERIE[y] || {}, sp = (typeof STORICO_SERVIZIO !== 'undefined' && STORICO_SERVIZIO[y]) || {}, out = {}, span = {};
+        Object.keys(src).forEach(n => {
+            const m = {};
+            src[n].forEach(r => {
+                const t = /v$/.test(r) ? 'V' : 'F', [a, b] = r.replace(/v$/, '').split('-'), b2 = b || a;
+                const d = new Date(y, +a.slice(0, 2) - 1, +a.slice(2)), e = new Date(y, +b2.slice(0, 2) - 1, +b2.slice(2));
+                for(; d <= e; d.setDate(d.getDate() + 1)) m[sfMK(d.getMonth(), d.getDate())] = t;
+            });
+            out[n] = m;
+        });
+        Object.keys(sp).forEach(n => span[n] = [sp[n][0].slice(0, 2) + '-' + sp[n][0].slice(2), sp[n][1].slice(0, 2) + '-' + sp[n][1].slice(2)]);
+        return (sfCache[y] = { days: out, span });
+    }
+    // trova nei dati di un anno il nome che corrisponde a un autista dell'app
+    function sfKeyFor(data, d) { const want = sfNorm(d.originalName), w1 = want.split(' ')[0]; return Object.keys(data.days).concat(Object.keys(data.span)).find(n => sfNorm(n) === want) || Object.keys(data.span).find(n => sfNorm(n).split(' ')[0] === w1) || Object.keys(data.days).find(n => sfNorm(n).split(' ')[0] === w1) || null; }
+    // giorni "MM-GG" da a a b (stesso anno di riferimento, anche a cavallo di capodanno se b < a)
+    function sfRangeKeys(a, b, pad) {
+        const out = [], y = 2001, [am, ad] = a.split('-').map(Number), [bm, bd] = b.split('-').map(Number);
+        let s = new Date(y, am - 1, ad - (pad || 0)), e = new Date(b < a ? y + 1 : y, bm - 1, bd + (pad || 0));
+        if(b >= a) { if(s.getFullYear() < y) s = new Date(y, 0, 1); if(e.getFullYear() > y) e = new Date(y, 11, 31); }   // il margine non scavalca capodanno
+        for(const d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) { const k = sfMK(d.getMonth(), d.getDate()); if(k !== '02-29' && !out.includes(k)) out.push(k); }
+        return out;
+    }
+    // Calcolo del diritto: people = autisti dell'app, keys = giorni del periodo ("MM-GG"), refYear = anno delle ferie richieste
+    function sfRank(people, keys, refYear) {
+        const win = sfRangeKeys(keys[0], keys[keys.length - 1], SF_PAD), years = sfYears().filter(y => y < refYear);
+        const rows = people.map(d => {
+            const per = years.map(y => {
+                const D = sfYearData(y), k = sfKeyFor(D, d), sp = k && D.span[k];
+                const inServ = !!sp && win.every(x => x >= sp[0] && x <= sp[1]) && !(win[0] > win[win.length - 1]);
+                const m = (k && D.days[k]) || {}, n = win.filter(x => m[x]).length;
+                const tot = Object.keys(m).length;
+                return { y, n: inServ || n ? n : null, tot };
+            });
+            const valid = per.filter(p => p.n !== null), sum = valid.reduce((a, p) => a + p.n, 0);
+            const last = valid.length ? valid[valid.length - 1] : null;
+            return { d, per, sum, nY: valid.length, avg: valid.length ? sum / valid.length : null, last: last ? last.n : 0, lastTot: last ? last.tot : 0 };
+        });
+        rows.sort((a, b) => (a.avg === null) - (b.avg === null) || (a.avg || 0) - (b.avg || 0) || a.last - b.last || a.lastTot - b.lastTot || a.d.name.localeCompare(b.d.name));
+        rows.forEach((r, i) => { r.pos = i + 1; r.keeps = i < SF_MAX; r.tie = i > 0 && r.avg === rows[i - 1].avg && r.last === rows[i - 1].last && r.lastTot === rows[i - 1].lastTot; });
+        // pari merito al confine: lo si dice
+        if(rows.length > SF_MAX && rows[SF_MAX].tie) rows.forEach(r => r.boundaryTie = r.avg === rows[SF_MAX].avg && r.last === rows[SF_MAX].last && r.lastTot === rows[SF_MAX].lastTot);
+        return { rows, win, years };
+    }
+    // Periodi delle ferie desiderate (anno desYear) con più di SF_MAX persone in ferie lo stesso giorno
+    function sfInFerie(t) { return t === 'F' || t === 'S' || t === 'R' || t === 'V' || t === 'VR'; }
+    function sfConflicts() {
+        if(typeof desYear === 'undefined' || !desYear) return [];
+        const y = desYear, cols = drivers.filter(d => !d.hidden), R = new Map(cols.map(d => [d, desResolveShow(d, y)]));
+        const out = []; let cur = null;
+        desYearDays(y).forEach(({ key }) => {
+            const who = cols.filter(d => { const r = R.get(d)[key]; return r && sfInFerie(r.t); });
+            if(who.length > SF_MAX) {
+                if(cur) { cur.to = key; cur.keys.push(key); who.forEach(d => cur.who.add(d)); cur.max = Math.max(cur.max, who.length); }
+                else cur = { from: key, to: key, keys: [key], who: new Set(who), max: who.length };
+            } else if(cur) { out.push(cur); cur = null; }
+        });
+        if(cur) out.push(cur);
+        return out;
+    }
+    function sfFmt(key, y, long) { const [m, d] = key.split('-').map(Number); return new Date(y || 2001, m - 1, d).toLocaleDateString('it-IT', long ? { weekday: 'short', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' }); }
+    function sfBadge() {
+        const b = document.getElementById('des-sf-badge'); if(!b) return;
+        let n = 0; try { n = sfConflicts().length; } catch(e) {}
+        b.textContent = n || ''; b.style.display = n ? '' : 'none';
+    }
+
+    // 06/12/2026 (Mat): per ora si apre solo con la password; a chi tocca il tasto si spiega a cosa
+    // serve e che sarà presto disponibile. Nel codice c'è solo l'impronta della password.
+    const SF_PW_HASH = '6a7fc8198a7de9a70d9037652fac1880a2b97986b5ebecff217eb81bd663a03e', SF_PW_KEY = 'autisti_sf_ok';
+    function sfUnlocked() { try { return localStorage.getItem(SF_PW_KEY) === SF_PW_HASH; } catch(e) { return false; } }
+    function sfGate(tab, focus) {
+        vibrate();
+        let m = document.getElementById('sf-gate');
+        if(!m) { m = document.createElement('div'); m.id = 'sf-gate'; m.onclick = e => { if(e.target === m) sfGateClose(); }; document.body.appendChild(m); }
+        m.innerHTML = `<div class="sf-gate-box"><div class="sf-gate-ic"><span class="material-icons-round">manage_history</span></div><h3>Storico ferie</h3>
+            <p>Qui si vedrà il calendario delle ferie fatte da ogni autista negli anni, dal 2022 a oggi, un anno alla volta.</p>
+            <p>Servirà quando nello stesso periodo chiedono le ferie più di 2 colleghi (massimo 2 in ferie insieme): l'app calcolerà chi ha più diritto, cioè chi negli anni è andato meno in ferie in quel periodo.</p>
+            <p class="sf-gate-soon"><span class="material-icons-round">schedule</span>Sarà presto disponibile.</p>
+            <input type="password" inputmode="numeric" id="sf-gate-pw" placeholder="Password" autocomplete="off" onkeydown="if(event.key==='Enter')sfGateTry()">
+            <div class="sf-gate-err" id="sf-gate-err"></div>
+            <div class="sf-gate-btns"><button onclick="sfGateClose()">Chiudi</button><button class="pri" onclick="sfGateTry()">Apri</button></div></div>`;
+        m._args = [tab, focus]; m.classList.add('open');
+    }
+    function sfGateClose() { const m = document.getElementById('sf-gate'); if(m) m.classList.remove('open'); }
+    async function sfGateTry() {
+        const m = document.getElementById('sf-gate'), pw = (document.getElementById('sf-gate-pw') || {}).value || '';
+        let h = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sf118|' + pw.trim())); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch(e) {}
+        if(h !== SF_PW_HASH) { document.getElementById('sf-gate-err').textContent = pw ? 'Password sbagliata' : 'Scrivi la password'; return; }
+        try { localStorage.setItem(SF_PW_KEY, h); } catch(e) {}
+        sfGateClose(); openStoricoFerie(...(m._args || []));
+    }
+    function openStoricoFerie(tab, focus) {
+        if(!sfUnlocked()) { sfGate(tab, focus); return; }
+        vibrate();
+        const ys = sfYears();
+        if(!sfYear || !ys.includes(sfYear)) sfYear = ys.filter(y => y < (desYear || SHIFT_YEAR + 1)).pop() || ys[ys.length - 1];
+        sfTab = tab || sfTab || 'anno'; sfFocus = focus || null;
+        document.getElementById('sf-view').classList.add('open'); document.body.classList.add('sf-open');
+        sfRender();
+        if(typeof setCurrentView === 'function') setCurrentView('Storico ferie');
+    }
+    function closeStoricoFerie() { document.getElementById('sf-view').classList.remove('open'); document.body.classList.remove('sf-open'); sfFocus = null; }
+    function sfSetYear(y) { vibrate(); sfYear = y; sfTab = 'anno'; sfRender(); }
+    function sfSetTab(t) { vibrate(); sfTab = t; sfFocus = null; sfRender(); }
+    function sfRender() {
+        const ys = sfYears(), conf = sfConflicts();
+        document.getElementById('sf-chips').innerHTML = ys.map(y => `<button class="${sfTab === 'anno' && y === sfYear ? 'on' : ''}" onclick="sfSetYear(${y})">${y}${sfLive(y) ? '<small>app</small>' : ''}</button>`).join('')
+            + `<button class="sf-dir${sfTab === 'diritto' ? ' on' : ''}" onclick="sfSetTab('diritto')"><span class="material-icons-round">balance</span>Chi ha diritto${conf.length ? `<b>${conf.length}</b>` : ''}</button>`;
+        const body = document.getElementById('sf-body');
+        body.innerHTML = sfTab === 'diritto' ? sfDirittoHtml(conf) : sfYearHtml(sfYear);
+        body.scrollTop = 0;
+        if(sfTab === 'anno') requestAnimationFrame(() => { const t = document.getElementById('sf-today'); if(t) body.scrollTop = Math.max(0, t.offsetTop - 130); });
+        if(sfTab === 'diritto' && sfFocus) requestAnimationFrame(() => { const t = document.getElementById('sf-c-' + sfFocus); if(t) { body.scrollTop = Math.max(0, t.offsetTop - 10); t.classList.add('sf-flash'); } });
+    }
+    // ── un anno: tutte le colonne in una schermata, come la vista "Tutti" delle desiderate ──
+    function sfYearHtml(y) {
+        const D = sfYearData(y), all = Object.keys(D.span).length ? Object.keys(D.span) : Object.keys(D.days);
+        const names = all.filter(n => { const d = sfDriver(n); return d && !d.hidden; });   // 06/12 (Mat): solo i colleghi di oggi, niente ex
+        const cols = names.map(n => ({ n, lbl: sfLabel(n), m: D.days[n] || {}, cur: !!sfDriver(n) && !sfDriver(n).hidden }));
+        const tot = c => Object.keys(c.m).length, H = holidaysFor(y), today = new Date(), MN = Object.keys(MONTH_MAP);
+        let h = `<div class="sf-info"><span><i style="background:var(--bg-cong)"></i>C.O. (ferie dell'anno)</span><span><i style="background:var(--bg-ferie)"></i>Ferie residue dell'anno prima</span><span class="sf-src">${sfLive(y) ? 'Dal calendario dell’app' : 'Dal file Excel Autisti ' + y}</span></div>`;
+        h += `<div class="sf-tots">${cols.map(c => `<span><b>${esc(c.lbl)}</b>${tot(c)} gg</span>`).join('')}</div>`;
+        h += `<table class="sf-tab"><colgroup><col class="c-date">${cols.map(() => '<col>').join('')}<col class="c-ass"></colgroup><thead><tr><th class="h-date">Data</th>${cols.map(c => `<th title="${esc(c.lbl)}"><span class="vn">${esc(c.lbl)}</span></th>`).join('')}<th class="h-ass" title="Quanti in ferie quel giorno">Fer.</th></tr></thead><tbody>`;
+        let lastM = -1;
+        for(const d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) {
+            const m = d.getMonth(), dn = d.getDate(), wd = d.getDay(), k = sfMK(m, dn);
+            if(m !== lastM) { lastM = m; h += `<tr class="sf-m"><td colspan="${cols.length + 2}">${MN[m]} ${y}</td></tr>`; }
+            const we = wd === 0 || wd === 6 || H[m + '-' + dn], isT = y === today.getFullYear() && m === today.getMonth() && dn === today.getDate();
+            let n = 0; const tds = cols.map(c => { const t = c.m[k]; if(t) n++; return `<td class="c${t ? ' ' + t : ''}"></td>`; }).join('');
+            h += `<tr class="${[we ? 'we' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${RT_WEEKDAY_FMT.format(d).slice(0, 2).toUpperCase()}</small></td>${tds}<td class="a${n > SF_MAX ? ' a3' : n === SF_MAX ? ' a2' : n ? ' a1' : ''}">${n || ''}</td></tr>`;
+        }
+        return h + '</tbody></table>';
+    }
+    // ── chi ha diritto ──
+    function sfRankHtml(people, keys, refYear) {
+        const R = sfRank(people, keys, refYear);
+        const yrs = R.years;
+        let h = `<div class="sf-rk-win">Confronto sui giorni <b>${sfFmt(R.win[0])} – ${sfFmt(R.win[R.win.length - 1])}</b> (il periodo ± ${SF_PAD} giorni) negli anni ${yrs[0]}–${yrs[yrs.length - 1]}</div>`;
+        h += `<div class="sf-rk-wrap"><table class="sf-rk"><thead><tr><th>#</th><th>Autista</th>${yrs.map(y => `<th>${String(y).slice(2)}</th>`).join('')}<th title="Media dei giorni di ferie in questo periodo, negli anni in servizio">Media</th></tr></thead><tbody>`;
+        R.rows.forEach(r => {
+            h += `<tr class="${r.keeps ? 'ok' : 'no'}"><td>${r.pos}</td><td><b>${esc(r.d.name)}</b><small>${r.keeps ? (r.boundaryTie ? 'pari merito: decidete voi' : 'ha più diritto') : r.boundaryTie ? 'pari merito: decidete voi' : 'dovrebbe spostare'}</small></td>`
+                + r.per.map(p => `<td class="${p.n === null ? 'na' : p.n ? 'some' : ''}" title="${p.n === null ? 'non in servizio in quel periodo' : p.n + ' giorni di ferie in questo periodo nel ' + p.y}">${p.n === null ? '–' : p.n}</td>`).join('')
+                + `<td class="avg">${r.avg === null ? '–' : (Math.round(r.avg * 10) / 10).toString().replace('.', ',')}</td></tr>`;
+        });
+        return h + '</tbody></table></div>';
+    }
+    function sfDirittoHtml(conf) {
+        const y = desYear || SHIFT_YEAR + 1;
+        let h = `<div class="sf-expl"><b>Regola:</b> al massimo ${SF_MAX} in ferie insieme. Se in un periodo sono di più, ha più diritto chi negli anni passati è andato <b>meno</b> in ferie negli stessi giorni: per ogni anno si contano i giorni di ferie (C.O. e residue) nel periodo ± ${SF_PAD} giorni, poi si fa la media sugli anni in cui la persona era in servizio. Media più bassa = più diritto. A parità conta chi ne ha fatte meno l'anno più recente.</div>`;
+        h += `<h3 class="sf-h">Ferie desiderate ${y}: periodi con più di ${SF_MAX} in ferie</h3>`;
+        if(!conf.length) h += `<p class="sf-none"><span class="material-icons-round">check_circle</span>Nessun periodo con più di ${SF_MAX} in ferie nelle desiderate del ${y}.</p>`;
+        conf.forEach(c => {
+            const people = [...c.who];
+            h += `<div class="sf-conf" id="sf-c-${c.from}"><div class="sf-conf-h"><span class="material-icons-round">groups</span><b>${c.from === c.to ? sfFmt(c.from, y, true) : sfFmt(c.from, y, true) + ' → ' + sfFmt(c.to, y, true)}</b><span class="sf-n">${c.max} in ferie</span></div>${sfRankHtml(people, c.keys, y)}</div>`;
+        });
+        // calcolo a mano su un periodo qualsiasi
+        const act = drivers.filter(d => !d.hidden);
+        if(!sfManual.who) sfManual.who = new Set();
+        h += `<h3 class="sf-h">Prova su un periodo a scelta</h3><div class="sf-man">
+            <label>Dal <input type="date" id="sf-from" value="${sfManual.from}" onchange="sfManual.from=this.value"></label>
+            <label>Al <input type="date" id="sf-to" value="${sfManual.to}" onchange="sfManual.to=this.value"></label>
+            <div class="sf-who">${act.map(d => `<label><input type="checkbox" ${sfManual.who.has(d.originalName) ? 'checked' : ''} onchange="sfManWho('${esc(d.originalName).replace(/'/g, '&#39;')}',this.checked)">${esc(d.name)}</label>`).join('')}</div>
+            <button class="des-b2" onclick="sfManCalc()"><span class="material-icons-round">balance</span>Calcola</button>
+            <div id="sf-man-out"></div></div>`;
+        return h;
+    }
+    function sfManWho(n, on) { if(on) sfManual.who.add(n); else sfManual.who.delete(n); }
+    function sfManCalc() {
+        const f = sfManual.from, t = sfManual.to || sfManual.from, out = document.getElementById('sf-man-out');
+        const people = drivers.filter(d => sfManual.who.has(d.originalName));
+        if(!f || people.length < 2) { out.innerHTML = '<p class="sf-none">Scegli le date e almeno 2 autisti.</p>'; return; }
+        if(t < f) { out.innerHTML = '<p class="sf-none">La data di fine è prima di quella di inizio.</p>'; return; }
+        const y = +f.slice(0, 4), keys = sfRangeKeys(f.slice(5), t.slice(5), 0);
+        out.innerHTML = sfRankHtml(people, keys, y);
+    }
+    // nella vista "Tutti" delle desiderate: toccando il numero degli assenti di un giorno con più di 2 in ferie
+    function sfAssTap(key) {
+        const c = sfConflicts().find(x => x.keys.includes(key));
+        if(c) openStoricoFerie('diritto', c.from);
+    }
