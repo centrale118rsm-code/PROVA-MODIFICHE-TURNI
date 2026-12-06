@@ -4614,3 +4614,22 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-gate-btns { display:flex; gap:8px; margin-top:4px; }
         .sf-gate-btns button { flex:1; height:42px; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--text-main); font:800 14px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
         .sf-gate-btns button.pri { background:#7c3aed; border-color:#7c3aed; color:#fff; }
+        /* storico ferie: tutti gli anni insieme */
+        .sf-chips .sf-all { border-color:#0ea5e9; color:#0369a1; } .sf-chips .sf-all .material-icons-round { font-size:18px; }
+        .sf-chips .sf-all.on { background:#0ea5e9; border-color:#0ea5e9; color:#fff; }
+        .sf-ylg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 10px 0; }
+        .sf-ylg button { display:inline-flex; align-items:center; gap:5px; height:30px; padding:0 10px; border:1px solid var(--border); border-radius:15px; background:var(--bg-card); color:var(--text-main); font:800 12.5px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+        .sf-ylg button i { width:12px; height:12px; border-radius:3px; display:inline-block; }
+        .sf-ylg button.off { opacity:.4; text-decoration:line-through; }
+        .sf-ylg span { font:600 11px 'Plus Jakarta Sans',sans-serif; color:var(--text-sec); }
+        .sf-alltab td.c { padding:2px 1px; } .sf-alltab td.c.on { cursor:pointer; }
+        .sf-st { display:flex; gap:1px; height:18px; }
+        .sf-st i { flex:1; border-radius:2px; background:rgba(148,163,184,.12); }
+        .sf-alltab td.a { font-size:9.5px; }
+        #sf-pop { position:fixed; inset:0; z-index:2000; display:none; align-items:flex-end; justify-content:center; background:rgba(15,23,42,.35); padding:16px 16px calc(var(--bnav-h, 0px) + 16px); }
+        #sf-pop.open { display:flex; }
+        .sf-pop-box { width:100%; max-width:380px; background:var(--bg-card); color:var(--text-main); border-radius:16px; padding:14px 16px; box-shadow:0 14px 40px rgba(0,0,0,.3); font:600 13.5px/1.4 'Plus Jakarta Sans',sans-serif; }
+        .sf-pop-box ul { list-style:none; margin:8px 0; padding:0; display:flex; flex-direction:column; gap:5px; }
+        .sf-pop-box li { display:flex; align-items:center; gap:7px; } .sf-pop-box li i { width:14px; height:14px; border-radius:4px; flex-shrink:0; }
+        .sf-pop-box li span { color:var(--text-sec); font-weight:600; }
+        .sf-pop-box small { color:var(--text-sec); font-weight:700; }
