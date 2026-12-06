@@ -294,7 +294,7 @@
             const we = wd === 0 || wd === 6 || H[m + '-' + dn], isT = y === today.getFullYear() && m === today.getMonth() && dn === today.getDate();
             html += `<tr data-key="${key}" class="${[we ? 'we' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="da-today"' : ''}><td class="d">${dn}<small>${RT_WEEKDAY_FMT.format(date).slice(0, 2).toUpperCase()}</small></td>`;
             cols.forEach(d => { const mine = d === me; html += `<td class="c${mine ? ' me' : ''}" data-col="${d.idx}" onclick="desCellTap('${key}',${d.idx})"></td>`; });
-            html += '<td class="a"></td></tr>';
+            html += `<td class="a" onclick="sfAssTap('${key}')"></td></tr>`;   // più di 2 in ferie: apre "Chi ha diritto"
         });
         tb.innerHTML = html + '</tbody>';
         desFillCompact();
@@ -351,6 +351,7 @@
         box.innerHTML = html;
     }
     function desRenderSum() {
+        if(typeof sfBadge === 'function') sfBadge();   // numero dei periodi con più di 2 in ferie sul tasto Storico
         const el = document.getElementById('des-sum'); if(!el) return;
         const me = desMe();
         if(desAdmin && !me) { el.innerHTML = `<span class="des-pill"><b class="des-adm-tag">ADMIN</b> tocca o trascina nelle colonne di tutti</span>`; return; }
