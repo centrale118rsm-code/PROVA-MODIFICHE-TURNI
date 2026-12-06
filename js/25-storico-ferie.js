@@ -204,12 +204,14 @@
             }).join('');
             const avg = ys.length ? n / ys.length : 0, isT = m === today.getMonth() && dn === today.getDate();
             const wy = (typeof desYear !== 'undefined' && desYear) || SHIFT_YEAR, wd = new Date(wy, m, dn).getDay();   // settimane dell'anno delle desiderate
-            h += `<tr data-k="${k}" class="${[isT ? 'today' : '', wd === 1 && dn !== 1 ? 'wk' : '', wd === 0 || wd === 6 ? 'we' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${['do', 'lu', 'ma', 'me', 'gi', 've', 'sa'][wd]}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
+            h += `<tr data-k="${k}" class="${[isT ? 'today' : '', wd === 1 && dn !== 1 ? 'wk' : '', sfWeekIdx(wy, m, dn) % 2 ? 'w2' : '', wd === 0 || wd === 6 ? 'we' : ''].filter(Boolean).join(' ')}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${['do', 'lu', 'ma', 'me', 'gi', 've', 'sa'][wd]}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
         }
         h += '</tbody></table></div>';
         // 29 febbraio: solo negli anni bisestili, non c'è una riga a sé
         return h;
     }
+    // numero della settimana (da lunedì) nell'anno wy: le settimane si alternano con una fascia chiara
+    function sfWeekIdx(wy, m, dn) { const d = new Date(wy, m, dn), j = new Date(wy, 0, 1), off = (j.getDay() + 6) % 7; return Math.floor((Math.round((d - j) / 86400000) + off) / 7); }
     function sfAllTap(ci, k, td) {
         vibrate();
         const { cols } = sfAllCols(), c = cols[ci]; if(!c) return;
