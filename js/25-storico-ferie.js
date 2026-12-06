@@ -107,7 +107,33 @@
         b.textContent = n || ''; b.style.display = n ? '' : 'none';
     }
 
+    // 06/12/2026 (Mat): per ora si apre solo con la password; a chi tocca il tasto si spiega a cosa
+    // serve e che sarà presto disponibile. Nel codice c'è solo l'impronta della password.
+    const SF_PW_HASH = '6a7fc8198a7de9a70d9037652fac1880a2b97986b5ebecff217eb81bd663a03e', SF_PW_KEY = 'autisti_sf_ok';
+    function sfUnlocked() { try { return localStorage.getItem(SF_PW_KEY) === SF_PW_HASH; } catch(e) { return false; } }
+    function sfGate(tab, focus) {
+        vibrate();
+        let m = document.getElementById('sf-gate');
+        if(!m) { m = document.createElement('div'); m.id = 'sf-gate'; m.onclick = e => { if(e.target === m) sfGateClose(); }; document.body.appendChild(m); }
+        m.innerHTML = `<div class="sf-gate-box"><div class="sf-gate-ic"><span class="material-icons-round">manage_history</span></div><h3>Storico ferie</h3>
+            <p>Qui si vedrà il calendario delle ferie fatte da ogni autista negli anni, dal 2022 a oggi, un anno alla volta.</p>
+            <p>Servirà quando nello stesso periodo chiedono le ferie più di 2 colleghi (massimo 2 in ferie insieme): l'app calcolerà chi ha più diritto, cioè chi negli anni è andato meno in ferie in quel periodo.</p>
+            <p class="sf-gate-soon"><span class="material-icons-round">schedule</span>Sarà presto disponibile.</p>
+            <input type="password" inputmode="numeric" id="sf-gate-pw" placeholder="Password" autocomplete="off" onkeydown="if(event.key==='Enter')sfGateTry()">
+            <div class="sf-gate-err" id="sf-gate-err"></div>
+            <div class="sf-gate-btns"><button onclick="sfGateClose()">Chiudi</button><button class="pri" onclick="sfGateTry()">Apri</button></div></div>`;
+        m._args = [tab, focus]; m.classList.add('open');
+    }
+    function sfGateClose() { const m = document.getElementById('sf-gate'); if(m) m.classList.remove('open'); }
+    async function sfGateTry() {
+        const m = document.getElementById('sf-gate'), pw = (document.getElementById('sf-gate-pw') || {}).value || '';
+        let h = ''; try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('sf118|' + pw.trim())); h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch(e) {}
+        if(h !== SF_PW_HASH) { document.getElementById('sf-gate-err').textContent = pw ? 'Password sbagliata' : 'Scrivi la password'; return; }
+        try { localStorage.setItem(SF_PW_KEY, h); } catch(e) {}
+        sfGateClose(); openStoricoFerie(...(m._args || []));
+    }
     function openStoricoFerie(tab, focus) {
+        if(!sfUnlocked()) { sfGate(tab, focus); return; }
         vibrate();
         const ys = sfYears();
         if(!sfYear || !ys.includes(sfYear)) sfYear = ys.filter(y => y < (desYear || SHIFT_YEAR + 1)).pop() || ys[ys.length - 1];
@@ -131,11 +157,12 @@
     }
     // ── un anno: tutte le colonne in una schermata, come la vista "Tutti" delle desiderate ──
     function sfYearHtml(y) {
-        const D = sfYearData(y), names = Object.keys(D.span).length ? Object.keys(D.span) : Object.keys(D.days);
+        const D = sfYearData(y), all = Object.keys(D.span).length ? Object.keys(D.span) : Object.keys(D.days);
+        const names = all.filter(n => { const d = sfDriver(n); return d && !d.hidden; });   // 06/12 (Mat): solo i colleghi di oggi, niente ex
         const cols = names.map(n => ({ n, lbl: sfLabel(n), m: D.days[n] || {}, cur: !!sfDriver(n) && !sfDriver(n).hidden }));
         const tot = c => Object.keys(c.m).length, H = holidaysFor(y), today = new Date(), MN = Object.keys(MONTH_MAP);
         let h = `<div class="sf-info"><span><i style="background:var(--bg-cong)"></i>C.O. (ferie dell'anno)</span><span><i style="background:var(--bg-ferie)"></i>Ferie residue dell'anno prima</span><span class="sf-src">${sfLive(y) ? 'Dal calendario dell’app' : 'Dal file Excel Autisti ' + y}</span></div>`;
-        h += `<div class="sf-tots">${cols.map(c => `<span${c.cur ? '' : ' class="old" title="Non più in servizio"'}><b>${esc(c.lbl)}</b>${tot(c)} gg</span>`).join('')}</div>`;
+        h += `<div class="sf-tots">${cols.map(c => `<span><b>${esc(c.lbl)}</b>${tot(c)} gg</span>`).join('')}</div>`;
         h += `<table class="sf-tab"><colgroup><col class="c-date">${cols.map(() => '<col>').join('')}<col class="c-ass"></colgroup><thead><tr><th class="h-date">Data</th>${cols.map(c => `<th title="${esc(c.lbl)}"><span class="vn">${esc(c.lbl)}</span></th>`).join('')}<th class="h-ass" title="Quanti in ferie quel giorno">Fer.</th></tr></thead><tbody>`;
         let lastM = -1;
         for(const d = new Date(y, 0, 1); d.getFullYear() === y; d.setDate(d.getDate() + 1)) {

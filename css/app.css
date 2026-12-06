@@ -4601,3 +4601,16 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-rk thead th { position:static; min-width:0; height:auto; backdrop-filter:none; background:var(--bg-card); letter-spacing:0; }
         .sf-rk tbody td { height:auto; border-right:none; vertical-align:middle; }
         .sf-rk th:first-child, .sf-rk td:first-child { width:26px; } .sf-rk td:nth-child(2) { white-space:nowrap; }
+        #sf-gate { position:fixed; inset:0; z-index:2000; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; padding:16px; }
+        #sf-gate.open { display:flex; }
+        .sf-gate-box { width:100%; max-width:380px; background:var(--bg-card); color:var(--text-main); border-radius:18px; padding:18px 18px 14px; box-shadow:0 20px 50px rgba(0,0,0,.35); font:600 13.5px/1.45 'Plus Jakarta Sans',sans-serif; text-align:center; }
+        .sf-gate-ic { width:52px; height:52px; margin:0 auto 6px; border-radius:16px; background:rgba(124,58,237,.12); color:#7c3aed; display:flex; align-items:center; justify-content:center; }
+        .sf-gate-ic .material-icons-round { font-size:30px; }
+        .sf-gate-box h3 { margin:2px 0 8px; font:900 17px 'Plus Jakarta Sans',sans-serif; }
+        .sf-gate-box p { margin:0 0 8px; color:var(--text-sec); text-align:left; }
+        .sf-gate-box .sf-gate-soon { display:flex; align-items:center; justify-content:center; gap:6px; color:#7c3aed; font-weight:900; text-align:center; }
+        .sf-gate-box input { width:100%; box-sizing:border-box; height:44px; margin-top:4px; border:1.5px solid var(--border); border-radius:12px; padding:0 12px; background:var(--bg); color:var(--text-main); font:700 15px 'Plus Jakarta Sans',sans-serif; text-align:center; }
+        .sf-gate-err { min-height:18px; color:#dc2626; font-weight:800; font-size:12px; margin-top:4px; }
+        .sf-gate-btns { display:flex; gap:8px; margin-top:4px; }
+        .sf-gate-btns button { flex:1; height:42px; border-radius:12px; border:1px solid var(--border); background:var(--bg); color:var(--text-main); font:800 14px 'Plus Jakarta Sans',sans-serif; cursor:pointer; }
+        .sf-gate-btns button.pri { background:#7c3aed; border-color:#7c3aed; color:#fff; }
