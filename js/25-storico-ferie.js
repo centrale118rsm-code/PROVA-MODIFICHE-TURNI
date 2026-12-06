@@ -153,7 +153,7 @@
         // 06/12/2026 (Mat): cambiando anno resta in vista lo stesso giorno, non si torna a gennaio
         let keep = null, keepOff = 0;
         if(sfTab !== 'diritto' && body.classList.contains('sf-cal')) {
-            const th = body.querySelector('.sf-tab thead'), top = body.scrollTop + (th ? th.offsetHeight : 0) + 30;
+            const th = body.querySelector('.sf-tab thead, .sf-alltab2 thead'), top = body.scrollTop + (th ? th.offsetHeight : 0) + 30;
             const r = [...body.querySelectorAll('tr[data-k]')].find(x => x.offsetTop >= top);
             if(r) { keep = r.dataset.k; keepOff = r.offsetTop - body.scrollTop; }
         }
@@ -177,24 +177,37 @@
     function sfAllHtml() {
         const all = sfYears(), { ys, cols } = sfAllCols(), RY = 2001, today = new Date(), MN = Object.keys(MONTH_MAP);
         let h = `<div class="sf-ylg">${all.map(y => `<button class="${sfYearsOff.has(y) ? 'off' : ''}" onclick="sfToggleYear(${y})"><i style="background:${sfYColor(y)}"></i>${y}</button>`).join('')}<span>tocca un anno per toglierlo o rimetterlo</span></div>`;
-        h += `<div class="sf-info"><span>Ogni casella ha una striscia per anno: colorata = quel giorno era in ferie. Tocca una casella per leggere gli anni.</span></div>`;
+        h += `<div class="sf-info"><span>Ogni autista ha una colonna per anno: barra colorata = in ferie, tratteggio = non ancora in servizio. Tocca una barra per i dettagli.</span></div>`;
         h += `<div class="sf-tots">${cols.map(c => { const v = c.per.filter(p => p.sp || Object.keys(p.m).length); const tot = v.reduce((a, p) => a + Object.keys(p.m).length, 0); return `<span><b>${esc(c.d.name)}</b>${v.length ? Math.round(tot / v.length) : 0} gg/anno</span>`; }).join('')}</div>`;
-        h += `<table class="sf-tab sf-alltab"><colgroup><col class="c-date">${cols.map(() => '<col>').join('')}<col class="c-ass"></colgroup><thead><tr><th class="h-date">Data</th>${cols.map(c => `<th title="${esc(c.d.name)}"><span class="vn">${esc(c.d.name)}</span></th>`).join('')}<th class="h-ass" title="Media di colleghi in ferie quel giorno negli anni scelti">Media</th></tr></thead><tbody>`;
+        // 06/12/2026 (Mat, disegno): ogni autista è una colonna larga divisa in sotto-colonne fisse, una per
+        // anno (con l'anno scritto in testa); fra un autista e l'altro una riga scura. I giorni di ferie di
+        // fila formano una barra continua; dove la persona non era in servizio la sotto-colonna è tratteggiata.
+        const prevK = k => { const x = new Date(RY, +k.slice(0, 2) - 1, +k.slice(3) - 1); return x.getFullYear() === RY ? sfMK(x.getMonth(), x.getDate()) : null; };
+        const nextK = k => { const x = new Date(RY, +k.slice(0, 2) - 1, +k.slice(3) + 1); return x.getFullYear() === RY ? sfMK(x.getMonth(), x.getDate()) : null; };
+        const inServ = (p, k) => !!p.sp && k >= p.sp[0] && k <= p.sp[1];
+        h += `<div class="sf-allwrap"><table class="sf-alltab2" style="--ny:${ys.length}"><thead><tr class="r1"><th class="h-date" rowspan="2">Data</th>${cols.map(c => `<th class="op">${esc(c.d.name)}</th>`).join('')}<th class="h-ass" rowspan="2" title="Media di colleghi in ferie quel giorno negli anni scelti">Media</th></tr>`
+            + `<tr class="r2">${cols.map(c => `<th class="op"><div class="sf-yh">${c.per.map(p => `<span style="color:${sfYColor(p.y)}">${String(p.y).slice(2)}</span>`).join('')}</div></th>`).join('')}</tr></thead><tbody>`;
         let lastM = -1;
         for(const d = new Date(RY, 0, 1); d.getFullYear() === RY; d.setDate(d.getDate() + 1)) {
-            const m = d.getMonth(), dn = d.getDate(), k = sfMK(m, dn);
-            if(m !== lastM) { lastM = m; h += `<tr class="sf-m"><td colspan="${cols.length + 2}">${MN[m]}</td></tr>`; }
+            const m = d.getMonth(), dn = d.getDate(), k = sfMK(m, dn), pk = prevK(k), nk = nextK(k);
+            if(m !== lastM) { lastM = m; h += `<tr class="sf-m"><td colspan="${cols.length + 2}"><span>${MN[m]}</span></td></tr>`; }
             let n = 0;
             const tds = cols.map((c, ci) => {
-                const st = c.per.map(p => { const t = p.m[k]; if(t) n++; return `<i style="${t ? 'background:' + sfYColor(p.y) : ''}"></i>`; }).join('');
+                const st = c.per.map(p => {
+                    const t = p.m[k]; if(t) n++;
+                    if(!t) return `<i${inServ(p, k) ? '' : ' class="ns"'}></i>`;
+                    const cls = [t === 'V' ? 'v' : '', !(pk && p.m[pk]) ? 's' : '', !(nk && p.m[nk]) ? 'e' : ''].filter(Boolean).join(' ');
+                    return `<i class="on ${cls}" style="background:${sfYColor(p.y)}"></i>`;
+                }).join('');
                 const any = c.per.some(p => p.m[k]);
-                return `<td class="c${any ? ' on' : ''}"${any ? ` onclick="sfAllTap(${ci},'${k}',this)"` : ''}><div class="sf-st">${st}</div></td>`;
+                return `<td class="op${any ? ' on' : ''}"${any ? ` onclick="sfAllTap(${ci},'${k}',this)"` : ''}><div class="sf-yb">${st}</div></td>`;
             }).join('');
             const avg = ys.length ? n / ys.length : 0, isT = m === today.getMonth() && dn === today.getDate();
-            h += `<tr data-k="${k}"${isT ? ' class="today" id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
+            h += `<tr data-k="${k}" class="${isT ? 'today' : ''}"${isT ? ' id="sf-today"' : ''}><td class="d">${dn}<small>${MN[m].slice(0, 3).toLowerCase()}</small></td>${tds}<td class="a${avg > SF_MAX ? ' a3' : avg >= 1.5 ? ' a2' : avg ? ' a1' : ''}">${avg ? (Math.round(avg * 10) / 10).toString().replace('.', ',') : ''}</td></tr>`;
         }
+        h += '</tbody></table></div>';
         // 29 febbraio: solo negli anni bisestili, non c'è una riga a sé
-        return h + '</tbody></table>';
+        return h;
     }
     function sfAllTap(ci, k, td) {
         vibrate();
