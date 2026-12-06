@@ -3431,7 +3431,7 @@
         #des-all td.c.P { background:var(--bg-perm); color:var(--t-perm); }
         #des-all td.c.R, #des-all td.c.VR { background:var(--c-R); color:var(--t-R); }
         #des-all .des-fr { display:block; font-size:7px; line-height:1.05; font-weight:900; letter-spacing:-.2px; }
-        #des-all td.c.nt::after { content:''; position:absolute; top:1px; right:1px; width:6px; height:6px; border-radius:50%; background:#2563eb; box-shadow:0 0 0 1px #fff; }
+        #des-all td.c.nt::after { content:none; }
         #des-all td.a { font-size:10px; color:var(--text-sec); background:var(--bg-card); border-left:2px solid var(--border); }
         #des-all td.a.a1 { color:#166534; } #des-all td.a.a2 { background:#fef3c7; color:#92400e; } #des-all td.a.a3 { background:#fee2e2; color:#b91c1c; }
         body.dark-mode #des-all td.a.a2 { background:rgba(245,158,11,.2); color:#fcd34d; } body.dark-mode #des-all td.a.a3 { background:rgba(220,38,38,.25); color:#fecaca; }
@@ -4670,3 +4670,11 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-alltab2 tr.today td.d { background:#f97316; color:#fff; } .sf-alltab2 tr.today td.d small { color:#fff; }
         .sf-alltab2 tr.wk td { border-top:2px solid #64748b; }   /* inizio settimana (lunedì) */
         .sf-alltab2 tr.we td.d, .sf-alltab2 tr.we td.d small { color:#dc2626; }
+        /* 06/12/2026 (Mat): nota sul giorno = parola "nota" + triangolino giallo (prima un puntino blu) */
+        .des-nt { position:absolute; top:3px; right:3px; z-index:2; display:inline-flex; align-items:center; gap:2px; padding:0 3px; border-radius:4px; background:rgba(15,23,42,.78); color:#fff; font:900 9px/13px 'Plus Jakarta Sans',sans-serif; text-transform:lowercase; letter-spacing:.1px; pointer-events:none; }
+        .des-nt i { width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:7px solid #facc15; }
+        #des-all .des-nt { top:auto; bottom:1px; left:50%; right:auto; transform:translateX(-50%); font-size:7px; line-height:10px; padding:0 2px; gap:1px; }
+        #des-all .des-nt i { border-left-width:3px; border-right-width:3px; border-bottom-width:5px; }
+        #des-all td.c.nt { vertical-align:top; padding-top:2px; line-height:1; }   /* lettera in alto, "nota" in basso */
+        .yg-d .des-nt { top:auto; bottom:1px; left:50%; right:auto; transform:translateX(-50%); font-size:7px; line-height:10px; padding:0 2px; }
+        .yg-d .des-nt i { border-left-width:3px; border-right-width:3px; border-bottom-width:5px; }
