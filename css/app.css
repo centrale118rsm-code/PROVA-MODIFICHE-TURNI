@@ -4693,3 +4693,22 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-rk tr.ls td:first-child { background:var(--bg); color:var(--text-main); font-weight:900; }
         .sf-rk tr.ls.top td:first-child { background:#7c3aed; color:#fff; }
         .sf-rk .sf-ask { font-style:normal; color:#b45309; background:#fef3c7; border-radius:5px; padding:0 4px; }
+        /* 06/12/2026 (Mat): "Tutti gli anni" più leggero: niente righe scure, autisti separati da uno spazio,
+           settimane a fasce alterne molto chiare, giorni senza righe */
+        .sf-alltab2 th.op, .sf-alltab2 td.op, body.dark-mode .sf-alltab2 th.op, body.dark-mode .sf-alltab2 td.op { border-left:6px solid var(--bg-card); }
+        .sf-alltab2 td.a { border-left:6px solid var(--bg-card); }
+        .sf-alltab2 tbody td { border-bottom:none; }
+        .sf-alltab2 tr.wk td { border-top:none; }
+        .sf-alltab2 tbody td.op { background:rgba(148,163,184,.07); }
+        .sf-alltab2 tr.w2 td.op { background:rgba(148,163,184,.16); }
+        .sf-alltab2 tr.we td.op { background:rgba(148,163,184,.07); } .sf-alltab2 tr.we.w2 td.op { background:rgba(148,163,184,.16); }
+        .sf-alltab2 td.d { border-bottom:none; }
+        .sf-alltab2 tr.w2 td.d { background:color-mix(in srgb, var(--date-col-bg) 80%, #94a3b8); }
+        .sf-alltab2 tr.wk td.d { font-weight:900; }
+        .sf-alltab2 .sf-yb i { background:transparent; }
+        .sf-alltab2 .sf-yb i.ns { background:repeating-linear-gradient(135deg, rgba(148,163,184,.18) 0 2px, transparent 2px 6px); }
+        .sf-alltab2 tr.r1 th.op { border-bottom:none; }
+        .sf-alltab2 tr.r1 th.op, .sf-alltab2 tr.r2 th.op { background:var(--bg-card); }
+        .sf-alltab2 tr.r2 th { border-bottom:1px solid var(--border); }
+        .sf-alltab2 th.h-date, .sf-alltab2 th.h-ass { border-bottom:1px solid var(--border); }
+        .sf-yb i.on { box-shadow:0 1px 2px rgba(15,23,42,.18); }
