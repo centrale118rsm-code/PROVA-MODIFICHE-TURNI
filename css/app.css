@@ -4633,3 +4633,8 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .sf-pop-box li { display:flex; align-items:center; gap:7px; } .sf-pop-box li i { width:14px; height:14px; border-radius:4px; flex-shrink:0; }
         .sf-pop-box li span { color:var(--text-sec); font-weight:600; }
         .sf-pop-box small { color:var(--text-sec); font-weight:700; }
+        /* 06/12/2026 (Mat): terzo in ferie lo stesso giorno (ce ne sono già 2): contorno rosso */
+        .cell.des-3rd { box-shadow:inset 0 0 0 3px #dc2626 !important; position:relative; }
+        .des-3rd-t { position:absolute; top:2px; left:3px; background:#dc2626; color:#fff; font:900 9px/13px 'Plus Jakarta Sans',sans-serif; padding:0 3px; border-radius:4px; }
+        #des-all td.c.x3 { box-shadow:inset 0 0 0 2px #dc2626 !important; }
+        .yg-d.x3 { box-shadow:inset 0 0 0 2px #dc2626 !important; }
