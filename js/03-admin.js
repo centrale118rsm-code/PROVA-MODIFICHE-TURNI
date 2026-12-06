@@ -494,7 +494,7 @@
             s: e.note ? String(e.note) : it.slice(0, 4).map(x => String(x.key || '').replace('__', ' ').replace('@', ' ')).join(', ') + (it.length > 4 ? '…' : '') }); });
         p.reqs.forEach(r => { const tp = (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || r.type || 'Richiesta';
             ev.push({ t: admMs(r.timestamp), k: 'req', ico: 'inbox', h: `Ha chiesto <b>${admEsc(tp)}</b>`, s: admReqWhen(r) + ' · ' + admReqState(r)[0] }); });
-        if(p.des) { const c = desCount(p.des.days || {}, p.des.year); ev.push({ t: admMs(p.des.updatedAt), k: 'des', ico: 'beach_access', h: `Ferie desiderate ${p.des.year}: <b>${c.f} ferie, ${c.p} permessi</b>${c.auto ? ', ' + c.auto + ' riposi' : ''}`, s: p.des.adminBy ? 'ultima modifica fatta da ' + p.des.adminBy : 'scritte da lui/lei' }); }
+        if(p.des) { const c = desCount(p.des.days || {}, p.des.year); ev.push({ t: admMs(p.des.updatedAt), k: 'des', ico: 'beach_access', h: `Ferie desiderate ${p.des.year}: <b>${c.s ? c.s + ' ferie residue, ' : ''}${c.f} ferie, ${c.p} permessi</b>${c.auto ? ', ' + c.auto + ' riposi' : ''}`, s: p.des.adminBy ? 'ultima modifica fatta da ' + p.des.adminBy : 'scritte da lui/lei' }); }
         ev.sort((a, b) => b.t - a.t);
         const dv = {}; p.sess.forEach(s => { const k = s.device || 'Dispositivo'; dv[k] = dv[k] || { n: 0, last: 0, ua: s.userAgent || '' }; dv[k].n++; dv[k].last = Math.max(dv[k].last, admMs(s.lastActive) || admMs(s.startTime)); });
         const pend = p.reqs.filter(r => admReqState(r)[1] === 'warn').length;
@@ -601,9 +601,9 @@
         const box = document.getElementById('adm-desiderate'); if(!box) return;
         if(!admData) { box.innerHTML = admLoadingHtml(); return; }
         const y = admDesYear(), by = {}; (admData.des || []).forEach(x => by[admKey(x.name)] = x);
-        const rows = (drivers || []).filter(d => !d.virtual).map(d => { const x = by[admKey(d.originalName || d.name)] || by[admKey(d.name)], c = x ? desCount(x.days || {}, y) : { f: 0, p: 0, auto: 0 }, A = desAllow(d);
+        const rows = (drivers || []).filter(d => !d.virtual).map(d => { const x = by[admKey(d.originalName || d.name)] || by[admKey(d.name)], c = x ? desCount(x.days || {}, y) : { f: 0, p: 0, auto: 0, s: 0 }, A = desAllow(d);
             return { d, x, c, A, notes: x ? Object.keys(x.notes || {}).length : 0, ok: x ? Object.keys(x.ok || {}).length : 0 }; });
-        const started = rows.filter(r => r.c.f || r.c.p), over = rows.filter(r => r.c.f > r.A.co || r.c.p > r.A.sp);
+        const started = rows.filter(r => r.c.f || r.c.p || r.c.s), over = rows.filter(r => r.c.f > r.A.co || r.c.p > r.A.sp);
         box.innerHTML = `<div class="adm-kpis">
                 ${admKpi('beach_access', started.length + ' / ' + rows.length, 'Hanno scritto', 'ferie desiderate ' + y, started.length ? 'ok' : 'muted')}
                 ${admKpi('event', rows.reduce((a, r) => a + r.c.f, 0), 'Giorni di ferie', 'chiesti in tutto', 'info')}
@@ -611,7 +611,7 @@
                 ${admKpi('report', over.length, 'Oltre le spettanze', over.map(r => r.d.name).join(', ') || 'nessuno', over.length ? 'warn' : 'ok')}
             </div>
             <div class="adm-toolbar"><button class="adm-btn sm primary" onclick="closeAdminPanel();setTimeout(openDesiderate,300)"><span class="material-icons-round">open_in_new</span>Apri il calendario desiderate</button></div>
-            <div class="adm-rows">${rows.sort((a, b) => b.c.f - a.c.f || a.d.name.localeCompare(b.d.name)).map(r => `<div class="adm-row"><span class="adm-av" style="width:32px;height:32px">${admEsc(admInit(r.d.name))}</span><div><b>${admEsc(r.d.name)}</b><small>Ferie <b>${r.c.f}</b>/${r.A.co} · permessi <b>${r.c.p}</b>/${r.A.sp}${r.c.auto ? ' · riposi ' + r.c.auto : ''}${r.notes ? ' · ' + r.notes + ' note' : ''}${r.ok ? ' · ' + r.ok + ' barrati' : ''}</small><div class="adm-desbar"><i class="${r.c.f > r.A.co ? 'over' : ''}" style="width:${Math.min(100, Math.round(r.c.f / Math.max(1, r.A.co) * 100))}%"></i></div></div><span class="r">${r.x ? 'aggiornate ' + admAgo(admMs(r.x.updatedAt)) + (r.x.adminBy ? '<br>da ' + admEsc(r.x.adminBy) : '') : 'non ancora scritte'}</span></div>`).join('')}</div>`;
+            <div class="adm-rows">${rows.sort((a, b) => b.c.f - a.c.f || a.d.name.localeCompare(b.d.name)).map(r => `<div class="adm-row"><span class="adm-av" style="width:32px;height:32px">${admEsc(admInit(r.d.name))}</span><div><b>${admEsc(r.d.name)}</b><small>${r.c.s ? 'Residue ' + (y - 1) + ' <b>' + r.c.s + '</b> · ' : ''}Ferie <b>${r.c.f}</b>/${r.A.co} · permessi <b>${r.c.p}</b>/${r.A.sp}${r.c.auto ? ' · riposi ' + r.c.auto : ''}${r.notes ? ' · ' + r.notes + ' note' : ''}${r.ok ? ' · ' + r.ok + ' barrati' : ''}</small><div class="adm-desbar"><i class="${r.c.f > r.A.co ? 'over' : ''}" style="width:${Math.min(100, Math.round(r.c.f / Math.max(1, r.A.co) * 100))}%"></i></div></div><span class="r">${r.x ? 'aggiornate ' + admAgo(admMs(r.x.updatedAt)) + (r.x.adminBy ? '<br>da ' + admEsc(r.x.adminBy) : '') : 'non ancora scritte'}</span></div>`).join('')}</div>`;
     }
 
     // ── copie di sicurezza ──
