@@ -9,6 +9,9 @@
     const DES_KINDS = {
         F: { label:'Ferie', cls:'spec-cong', bg:'var(--bg-cong)', fg:'var(--t-cong)', icon:'beach_access' },
         P: { label:'Permesso', cls:'spec-perm', bg:'var(--bg-perm)', fg:'var(--t-perm)', icon:'event_available' },
+        // 06/12/2026 (Mat): ferie residue dell'anno prima (es. scrivendo il 2027: le ferie 2026 non ancora fatte).
+        // Contano a parte: sulle ferie rimaste dell'anno prima, non sulle ferie nuove dell'anno.
+        S: { label:'Ferie residue', short:'Ferie res.', cls:'spec-ferie', bg:'var(--bg-ferie)', fg:'var(--t-ferie)', icon:'history' },
         X: { label:'Cancella', cls:'', bg:'#e2e8f0', fg:'#334155', icon:'backspace' },   // ink_eraser non c'è nel font Material Icons Round: compariva un rettangolo vuoto
         N: { label:'Nota', cls:'', bg:'#7c3aed', fg:'#fff', icon:'edit_note' },
         B: { label:'Barra', cls:'', bg:'#111827', fg:'#fff', icon:'strikethrough_s' },
@@ -58,17 +61,33 @@
         const out = {}; let run = 0;
         desYearDays(y).forEach(({ key }) => {
             const v = days[key];
-            if(v === 'F') { run++; out[key] = run % 5 === 0 ? { t:'R', auto:true, n:run } : { t:'F' }; }
+            if(v === 'F' || v === 'S') { run++; out[key] = run % 5 === 0 ? { t:'R', auto:true, n:run } : { t:v }; }
             else if(v === 'P') out[key] = { t:'P' };
             else run = 0;
         });
         return out;
     }
     function desCount(days, y) {
-        const r = desResolve(days, y); let f = 0, p = 0, auto = 0;
-        Object.values(r).forEach(x => { if(x.t === 'F') f++; else if(x.t === 'R') auto++; else p++; });
-        return { f, p, auto };
+        const r = desResolve(days, y); let f = 0, p = 0, auto = 0, s = 0;
+        Object.values(r).forEach(x => { if(x.t === 'F') f++; else if(x.t === 'S') s++; else if(x.t === 'R') auto++; else p++; });
+        return { f, p, auto, s };
     }
+    // Ferie residue che restano a una persona (anno prima = anno aperto nei turni): spettanza C.O.
+    // meno le ferie già usate nei turni di quell'anno (comprese le residue già messe nell'anno dopo).
+    // Le residue desiderate già importate (barrate) sono già fra le usate: si rimettono nel conto.
+    // Se l'anno prima non è quello aperto nei turni il conto non si sa: nessun limite (null).
+    function desResidueMax(d, y) {
+        y = y || desYear; if(!d || y - 1 !== SHIFT_YEAR || typeof absCountFor !== 'function' || !finalData.length) return null;
+        try {
+            const a = absCountFor(d, buildDaysIndex()), days = desDaysOf(d), ok = desOkOf(d);
+            const back = Object.keys(days).filter(k => days[k] === 'S' && ok[k]).length;
+            return Math.max(0, a.max.co - a.allow.co + back);
+        } catch(e) { return null; }
+    }
+    // spettanze della persona per le desiderate: ferie nuove (co), permessi (sp), ferie residue (res)
+    function desLimits(d) { const al = desAllow(d); return { co: al.co, sp: al.sp, res: desResidueMax(d) }; }
+    // true se il passaggio da b ad c supera una spettanza (solo se quel conto è cresciuto)
+    function desOverLim(b, c, L) { return (c.f > L.co && c.f > b.f) || (c.p > L.sp && c.p > b.p) || (L.res != null && c.s > L.res && c.s > b.s); }
     function desCellHtml(info, mine, note, ok) {
         let h = desCellHtml0(info, mine);
         if(ok && info) h = h.replace('<div class="cell', '<div class="cell des-okc').replace(/<\/div>$/, '<span class="des-okt" title="Già inserito nei turni">✓</span></div>');
@@ -96,6 +115,7 @@
         if(info.t === 'V') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1}, già nei turni">${box('FERIE<br>RESIDUE')}</div>`;
         if(info.t === 'VR') return `<div class="cell t-R" title="Riposo dentro le ferie residue del ${desYear - 1}, già nei turni">${box('RIPOSO<span class="des-auto">ferie residue</span>')}</div>`;
         if(info.t === 'F') return `<div class="cell spec-cong">${box('FERIE')}</div>`;
+        if(info.t === 'S') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1} (contano sulle ferie rimaste del ${desYear - 1})">${box(`FERIE RES.<span class="des-auto">${desYear - 1}</span>`)}</div>`;
         if(info.t === 'R') return `<div class="cell t-R" title="Quinto giorno di ferie di fila: è un riposo, non scala le ferie">${box(`RIPOSO<span class="des-auto">${info.n}° giorno ferie</span>`)}</div>`;
         return `<div class="cell spec-perm">${box('PERMESSO')}</div>`;
     }
@@ -289,7 +309,7 @@
                     const idx = +td.dataset.col, r = R.get(idx)[key], nt = N.get(idx)[key], okd = r && O.get(idx)[key];
                     if(r) ass++;
                     const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '');
-                    if(td.className !== cls) { td.className = cls; if(r && r.t === 'V') td.innerHTML = '<span class="des-fr">FERIE<br>RES.</span>'; else td.textContent = r ? (r.t === 'VR' ? 'R' : r.t) : ''; td.title = nt || (r && r.t === 'V' ? 'Ferie residue' : r && r.t === 'VR' ? 'Riposo (ferie residue)' : ''); }
+                    if(td.className !== cls) { td.className = cls; if(r && (r.t === 'V' || r.t === 'S')) td.innerHTML = '<span class="des-fr">FERIE<br>RES.</span>'; else td.textContent = r ? (r.t === 'VR' ? 'R' : r.t) : ''; td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : ''); }
                 } else if(td.classList.contains('a')) {
                     const cls = 'a' + (ass >= 4 ? ' a3' : ass >= 3 ? ' a2' : ass ? ' a1' : '');
                     if(td.className !== cls) td.className = cls;
@@ -306,26 +326,26 @@
         const who = cols.find(d => d.idx === desYgWho); if(!who) { box.innerHTML = ''; return; }
         const mine = desCanEdit(who), oks = who ? desOkOf(who) : {};
         const res = who ? desResolveShow(who, y) : {}, notes = who ? desNotesOf(who) : {};
-        const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0 };
+        const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0, s:0 };
         const MN = Object.keys(MONTH_MAP), WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
         let html = `<div class="yg-who">Calendario di <select onchange="desYgWho = +this.value; desRenderYearGrid()">${cols.map(d => `<option value="${d.idx}"${d === who ? ' selected' : ''}>${esc(d.name)}${d === me ? ' (tu)' : ''}</option>`).join('')}</select>${mine ? (desAdmin && who !== me ? '<span class="des-adm-tag">ADMIN</span>' : desIsPS() ? '<span class="des-ps-tag">' + desPSTag() + '</span>' : '') : '<span>solo da vedere</span>'}</div>`;
-        html += `<div class="yg-legend"><span><i style="background:var(--bg-cong)"></i>Ferie ${c.f}</span><span><i style="background:var(--bg-perm)"></i>Permessi ${c.p}</span><span><i style="background:var(--c-R)"></i>Riposo al 5° giorno ${c.auto}</span>${mine ? '<span>Tocca un giorno: usa lo strumento della ruota</span>' : ''}</div>`;
+        html += `<div class="yg-legend"><span><i style="background:var(--bg-ferie)"></i>Ferie residue ${y - 1}: ${c.s}</span><span><i style="background:var(--bg-cong)"></i>Ferie ${y}: ${c.f}</span><span><i style="background:var(--bg-perm)"></i>Permessi ${c.p}</span><span><i style="background:var(--c-R)"></i>Riposo al 5° giorno ${c.auto}</span>${mine ? '<span>Tocca un giorno: usa lo strumento della ruota</span>' : ''}</div>`;
         for(let m = 0; m < 12; m++) {
             const first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
             let cells = WD.map((w, i) => `<div class="yg-wd${i > 4 ? ' r' : ''}">${w}</div>`).join('');
             for(let i = 0; i < lead; i++) cells += '<div></div>';
-            let mf = 0, mp = 0;
+            let mf = 0, mp = 0, ms = 0;
             for(let d = 1; d <= n; d++) {
                 const dt = new Date(y, m, d), key = String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), r = res[key];
                 const hol = H[m + '-' + d], wd = dt.getDay();
                 const isToday = y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
-                if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; }   // le residue (V) non contano qui
+                if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S') ms++; }   // le residue (V) non contano qui
                 const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
-                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
+                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
                 const nt = notes[key];
-                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' ? 'RES' : 'RIP'}</small>` : ''}${nt ? '<span class="des-dot"></span>' : ''}</button>`;
+                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : 'RIP'}</small>` : ''}${nt ? '<span class="des-dot"></span>' : ''}</button>`;
             }
-            const sub = [mf ? mf + ' ferie' : '', mp ? mp + ' perm.' : ''].filter(Boolean).join(' · ');
+            const sub = [ms ? ms + ' res.' : '', mf ? mf + ' ferie' : '', mp ? mp + ' perm.' : ''].filter(Boolean).join(' · ');
             html += `<div class="yg-m${y === today.getFullYear() && m === today.getMonth() ? ' cur' : ''}"><h4>${MN[m]}<small>${sub}</small></h4><div class="yg-g">${cells}</div></div>`;
         }
         box.innerHTML = html;
@@ -342,10 +362,11 @@
             return;
         }
         if(!me) { el.innerHTML = `<span>Per scrivere le tue ferie desiderate scegli chi sei.</span><span class="des-who"><button onclick="requestChangeIdentityDirect()">Scegli chi sei</button></span>`; return; }
-        const c = desCount(desDaysOf(me), desYear), al = desAllow(me);
+        const c = desCount(desDaysOf(me), desYear), al = desAllow(me), rmax = desResidueMax(me);
         const save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Solo su questo telefono'] }[desSaveState] || ['cloud_done', 'Salvato'];
         el.innerHTML = (desIsPS() ? `<span class="des-pill"><b class="des-ps-tag">${desPSTag()}</b> a nome di <b>${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span>` : '')
-            + `<span class="des-pill${c.f > al.co ? ' over' : ''}"><i style="background:var(--bg-cong)"></i>Ferie <b>${c.f}</b>/${al.co}</span>`
+            + `<span class="des-pill${rmax != null && c.s > rmax ? ' over' : ''}" title="Ferie residue del ${desYear - 1}: quelle che restano dell'anno ${desYear - 1}"><i style="background:var(--bg-ferie)"></i>Residue ${desYear - 1} <b>${c.s}</b>${rmax != null ? '/' + rmax : ''}</span>`
+            + `<span class="des-pill${c.f > al.co ? ' over' : ''}" title="Ferie nuove del ${desYear}"><i style="background:var(--bg-cong)"></i>Ferie ${desYear} <b>${c.f}</b>/${al.co}</span>`
             + `<span class="des-pill${c.p > al.sp ? ' over' : ''}"><i style="background:var(--bg-perm)"></i>Permessi <b>${c.p}</b>/${al.sp}</span>`
             + (c.auto ? `<span class="des-pill"><i style="background:var(--c-R)"></i>Riposi al 5° giorno <b>${c.auto}</b></span>` : '')
             + `<span class="des-save${desSaveState === 'err' || desSaveState === 'offline' ? ' err' : ''}" title="${save[1]}"><span class="material-icons-round">${save[0]}</span><span class="des-save-t">${save[1]}</span></span>`;
@@ -361,17 +382,17 @@
         const d = who || desMe(); if(!desCanEdit(d)) return 0;
         const k = desDKey(d), days = Object.assign({}, desData[k] || {}), ok = desOkOf(d);
         // blocco: non si va oltre le spettanze dell'operatore (ferie = C.O., permessi straordinari)
-        const al = desAllow(d); let n = 0, blocked = 0, locked = 0; const logged = [], unbar = [], res0 = desResolve(days, desYear);
+        const al = desLimits(d); let n = 0, blocked = 0, locked = 0, bRes = 0; const logged = [], unbar = [], res0 = desResolve(days, desYear);
         changes.forEach(([key, val]) => {
             if(ok[key] && !desAdmin) { if((days[key] || null) !== (val || null)) locked++; return; }   // già inserito nei turni dal coordinatore
             if(val && days[key] !== val) {
                 const was = days[key], before = desCount(days, desYear); days[key] = val;
                 const c = desCount(days, desYear);
-                if((c.f > al.co && c.f > before.f) || (c.p > al.sp && c.p > before.p)) { if(was) days[key] = was; else delete days[key]; blocked++; return; }
+                if(desOverLim(before, c, al)) { if(was) days[key] = was; else delete days[key]; blocked++; if(val === 'S') bRes++; return; }
                 n++; logged.push([key, was || '', val]);
             } else if(!val && days[key]) { logged.push([key, days[key], '']); if(ok[key]) unbar.push([key, days[key], res0[key] && res0[key].t === 'R']); delete days[key]; n++; }
         });
-        if(blocked) { desToast(`Limite raggiunto: ${d === desMe() ? 'hai' : d.name + ' ha'} ${al.co} giorni di ferie e ${al.sp} permessi${blocked > 1 ? ` (${blocked} giorni non inseriti)` : ''}`); if(navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch(e) {} }
+        if(blocked) { desToast(bRes ? `Ferie residue finite: ${d === desMe() ? 'ti restano' : 'a ' + d.name + ' restano'} ${al.res} giorni di ferie del ${desYear - 1}${blocked > 1 ? ` (${blocked} giorni non inseriti)` : ''}` : `Limite raggiunto: ${d === desMe() ? 'hai' : d.name + ' ha'} ${al.co} giorni di ferie e ${al.sp} permessi${blocked > 1 ? ` (${blocked} giorni non inseriti)` : ''}`); if(navigator.vibrate) try { navigator.vibrate([30, 40, 30]); } catch(e) {} }
         else if(locked) desToast('Giorno barrato: è già nei turni. Lo toglie solo l’admin (riunione), con Barra o con Cancella');
         if(!n) return 0;
         desData[k] = days;
@@ -542,7 +563,7 @@
         if(!desCanEdit(d)) { desOtherTap(key, d.idx); return; }
         if(desTool === 'N') { desOpenNote(key, false, d); return; }
         if(desTool === 'I') { if(desAdmin) desImportTap(key, d); return; }
-        if((desTool === 'F' || desTool === 'P') && !desDaysOf(d)[key] && desResidueOn(d, key)) { desToast('Quel giorno è già ferie residue del ' + (desYear - 1) + ' nei turni'); return; }
+        if((desTool === 'F' || desTool === 'P' || desTool === 'S') && !desDaysOf(d)[key] && desResidueOn(d, key)) { desToast('Quel giorno è già ferie residue del ' + (desYear - 1) + ' nei turni'); return; }
         vibrate();
         if(desTool === 'B') { if(!desToggleOk([key], d) && !desDaysOf(d)[key]) desToast('Si barrano solo i giorni con ferie o permesso'); }
         else if(desTool === 'X') desSetDays([[key, null]], d);
@@ -721,7 +742,7 @@
         return out.map(x => ({ v: x.v, n: x.n, txt: (x.d1 === x.d2 ? x.d1 : x.d1 + '–' + x.d2) + ' ' + MN[x.m - 1] }));
     }
     function desLogWhat(r) {
-        const L = { F:'Ferie', P:'Permesso', '':'Tolto' }, C = { F:'F', P:'P', '':'X' };
+        const L = { F:'Ferie', S:'Ferie residue', P:'Permesso', '':'Tolto' }, C = { F:'F', S:'S', P:'P', '':'X' };
         const parts = desLogSpans(r.days).map(x => `<span class="dl-chip k${C[x.v] || 'X'}">${L[x.v] || x.v}: ${x.txt}${x.n > 1 ? ' (' + x.n + ' gg)' : ''}</span>`);
         Object.keys(r.notes || {}).sort().forEach(k => { const t = r.notes[k], [m, d] = k.split('-').map(Number); parts.push(`<span class="dl-chip kN">Nota ${d}/${m}: ${t ? '“' + esc(t) + '”' : 'tolta'}</span>`); });
         return parts.join('');
@@ -739,7 +760,7 @@
     function desLogCsv() {
         const list = desLogList(); if(!list.length) { desToast('Niente da scaricare'); return; }
         const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-        const L = { F:'Ferie', P:'Permesso', '':'Tolto' };
+        const L = { F:'Ferie', S:'Ferie residue', P:'Permesso', '':'Tolto' };
         const rows = [['Data', 'Ora', 'Operatore', 'Dispositivo', 'Colonna', 'Giorno', 'Cosa', 'Nota']];
         list.forEach(r => {
             const dt = new Date(r.ms), dd = dt.toLocaleDateString('it-IT'), hh = dt.toLocaleTimeString('it-IT');
@@ -757,7 +778,7 @@
         if(!desAdmin) { el.innerHTML = ''; return; }
         const b = (id, icon, label, fn, on) => `<button id="${id}" class="${on ? 'on' : ''}" onclick="${fn}"><span class="material-icons-round">${icon}</span>${label}</button>`;
         el.innerHTML = `<span class="dab-t"><span class="material-icons-round" style="font-size:17px">admin_panel_settings</span>ADMIN · scrivi nelle colonne di tutti</span>`
-            + b('dab-f', 'edit', 'Inserisci', "desPickTool('F')", ['F', 'P', 'X', 'N'].includes(desTool))
+            + b('dab-f', 'edit', 'Inserisci', "desPickTool('F')", ['F', 'S', 'P', 'X', 'N'].includes(desTool))
             + b('dab-b', 'strikethrough_s', 'Barra giorni', "desPickTool('B')", desTool === 'B')
             + b('dab-i', 'move_down', 'Importa un periodo', "desAdmImportOne()", desTool === 'I')
             + b('dab-a', 'playlist_add_check', 'Importa tutte', "desAdmImportAll()", false)
@@ -803,7 +824,7 @@
             { t:'Benvenuto', x:'Questo è il calendario delle ferie desiderate. Ti faccio vedere in un minuto come si usa. Puoi fermarmi quando vuoi.', el:() => document.querySelector('#des-view .des-title'), go:() => { wheel(false); mode('tutti'); } },
             { t:'La tua colonna', x: me ? `Questa è la tua colonna, ${me.name}: è la prima e c'è scritto TU. Scrivi solo qui; le colonne dei colleghi le puoi solo guardare.` : 'Per scrivere devi prima scegliere chi sei: poi la tua colonna sarà la prima, con scritto TU.', el: meTh, go:() => { wheel(false); mode('tutti'); } },
             { t:'Gli strumenti', x:'In basso a destra c\'è il cerchio degli strumenti. Toccalo e si apre la ruota.', el:() => document.getElementById('dw-hub'), go:() => wheel(false) },
-            { t:'La ruota', x:'Nella ruota scegli cosa mettere: Ferie, Permesso, Cancella, oppure Nota per scrivere un appunto su un giorno. Accanto al cerchio resta sempre scritto lo strumento scelto.', el:() => document.getElementById('des-wheel'), go:() => wheel(true), pad:4, round:true },
+            { t:'La ruota', x:'Nella ruota scegli cosa mettere: Ferie (dell’anno nuovo), Ferie residue (quelle rimaste dell’anno prima, contate a parte), Permesso, Cancella, oppure Nota per scrivere un appunto su un giorno. Accanto al cerchio resta sempre scritto lo strumento scelto.', el:() => document.getElementById('des-wheel'), go:() => wheel(true), pad:4, round:true },
             { t:'Tocca i giorni', x:'Poi tocca le caselle della tua colonna. Per tanti giorni di fila tieni premuto e trascina il dito. Ritoccando un giorno lo togli.', el: meTh, go:() => wheel(false) },
             { t:'Dal giorno al giorno', x:'Con questo tasto scrivi un periodo intero: metti la prima e l\'ultima data, e l\'app riempie tutti i giorni.', el:() => document.getElementById('des-range-btn'), go:() => wheel(false) },
             { t:'Le visualizzazioni', x:'Qui cambi visualizzazione. Tutti: tutti gli operatori in una schermata, con quanti sono assenti ogni giorno.', el:() => document.getElementById('des-seg'), go:() => mode('tutti') },
@@ -994,7 +1015,7 @@
                 const r = res[key]; if(ok[key]) return;
                 if(r.t === 'R') { rest.push({ d, key }); return; }   // il riposo del 5° giorno entra come riposo (R/r) insieme al suo periodo
                 const [mm, dd] = key.split('-').map(Number);
-                plan.push({ d, key, m: mm - 1, cell: `${orig}__${Object.keys(MONTH_MAP)[mm - 1]}-${dd}`, sub: r.t === 'F' ? 'f' : 'p', coY: early && r.t === 'F' && mm <= CO_CARRY_MONTHS ? y : 0 });
+                plan.push({ d, key, m: mm - 1, cell: `${orig}__${Object.keys(MONTH_MAP)[mm - 1]}-${dd}`, sub: r.t === 'F' ? 'f' : r.t === 'S' ? 'v' : 'p', coY: early && r.t === 'F' && mm <= CO_CARRY_MONTHS ? y : 0 });
             });
         });
         return { plan, skipped, rest };
@@ -1012,7 +1033,7 @@
         if(!desImportCheck()) return;
         const all = desImportPlan();
         if(!all.plan.length) { desToast('Niente da importare: tutti i giorni sono già barrati'); return; }
-        const ch = await ccDialog('Importa nel calendario turni', `Le ferie entrano come C.O., i permessi come permessi e il 5° giorno di ferie di fila come riposo nel calendario turni ${desYear}. I giorni importati vengono barrati.`, [
+        const ch = await ccDialog('Importa nel calendario turni', `Le ferie entrano come C.O., le ferie residue come ferie residue, i permessi come permessi e il 5° giorno di ferie di fila come riposo nel calendario turni ${desYear}. I giorni importati vengono barrati.`, [
             { label:'Scegli un periodo (tocca i giorni)', kind:'primary', value:'one' },
             { label:`Importa tutte (${all.plan.length} giorni)`, kind:'', value:'all' },
             { label:'Annulla', kind:'ghost', value:null }]);
@@ -1036,11 +1057,11 @@
     }
     function desImportConfirm(pl, one) {
         const { plan, rest } = pl, y = desYear;
-        const people = new Set(plan.map(p => p.d.idx)).size, f = plan.filter(p => p.sub === 'f').length, p = plan.length - f;
+        const people = new Set(plan.map(p => p.d.idx)).size, f = plan.filter(p => p.sub === 'f').length, v = plan.filter(p => p.sub === 'v').length, p = plan.length - f - v;
         const ks = plan.map(x => x.key).sort(), fmt = k => { const [m, g] = k.split('-').map(Number); return new Date(y, m - 1, g).toLocaleDateString('it-IT', { day:'numeric', month:'short' }); };
         const what = one ? `${one.name}, dal ${fmt(ks[0])} al ${fmt(ks[ks.length - 1])}` : `di ${people} ${people === 1 ? 'persona' : 'persone'}`;
         const nr = (rest || []).filter(r => plan.some(x => x.d === r.d)).length;
-        if(!confirm(`Importare nel calendario turni ${y} (${what}):\n• ${f} giorni di ferie (C.O.)\n• ${p} permessi${nr ? `\n• ${nr} ${nr === 1 ? 'riposo' : 'riposi'} (5° giorno di ferie di fila)` : ''}\n\nLe caselle che hanno già un’assenza non vengono toccate. Prima si fa una copia di sicurezza; i giorni importati vengono barrati.`)) return;
+        if(!confirm(`Importare nel calendario turni ${y} (${what}):${v ? `\n• ${v} giorni di ferie residue del ${y - 1}` : ''}\n• ${f} giorni di ferie (C.O.)\n• ${p} permessi${nr ? `\n• ${nr} ${nr === 1 ? 'riposo' : 'riposi'} (5° giorno di ferie di fila)` : ''}\n\nLe caselle che hanno già un’assenza non vengono toccate. Prima si fa una copia di sicurezza; i giorni importati vengono barrati.`)) return;
         desImportRun(plan, rest);
     }
     async function desImportRun(plan, rest) {
@@ -1095,8 +1116,8 @@
         const w = document.getElementById('des-wheel'); if(!w) return;
         w.classList.toggle('readonly', !desMe() && !desAll());
         const S = 250, c = S / 2, r0 = 46, r1 = 118;
-        // ruota semplice: solo i quattro strumenti di tutti i giorni (Dal… al… e l'admin hanno i loro tasti in alto)
-        const ids = ['F', 'P', 'X', 'N'], step = 360 / ids.length;
+        // ruota semplice: solo i cinque strumenti di tutti i giorni (Dal… al… e l'admin hanno i loro tasti in alto)
+        const ids = ['F', 'S', 'P', 'X', 'N'], step = 360 / ids.length;
         const items = ids.map((id, i) => [id, i * step]);
         let paths = '', lbls = '';
         items.forEach(([id, a]) => {
@@ -1104,14 +1125,14 @@
             const k = id === 'R' ? { label:'Dal… al…', bg:'#1d4ed8', fg:'#fff', icon:'date_range' } : DES_KINDS[id];
             paths += `<path class="dw-seg${desTool === id ? ' sel' : ''}" d="${annularSector(c, c, r0, r1, a0, a1)}" style="fill:${k.bg}" onclick="desPickTool('${id}')"><title>${esc(k.label)}</title></path>`;
             const [x, y] = polar(c, c, (r0 + r1) / 2, a);
-            lbls += `<div class="dw-lbl" style="left:${x}px;top:${y}px;color:${k.fg}"><span class="material-icons-round">${k.icon}</span>${esc(k.label)}</div>`;
+            lbls += `<div class="dw-lbl" style="left:${x}px;top:${y}px;color:${k.fg}"><span class="material-icons-round">${k.icon}</span>${esc(k.short || k.label)}</div>`;
         });
         document.getElementById('dw-ring').innerHTML = `<svg viewBox="0 0 ${S} ${S}">${paths}</svg>${lbls}`;
         const k = DES_KINDS[desTool];
-        const now = { F:'Metti <b>FERIE</b>: tocca i giorni', P:'Metti <b>PERMESSO</b>: tocca i giorni', X:'<b>CANCELLA</b>: tocca i giorni', N:'<b>NOTA</b>: tocca un giorno', B:'<b>BARRA</b>: tocca i giorni già nei turni', I:'<b>IMPORTA</b>: tocca un periodo' }[desTool] || '';
+        const now = { F:'Metti <b>FERIE</b>: tocca i giorni', S:'Metti <b>FERIE RESIDUE</b> del ' + (desYear - 1) + ': tocca i giorni', P:'Metti <b>PERMESSO</b>: tocca i giorni', X:'<b>CANCELLA</b>: tocca i giorni', N:'<b>NOTA</b>: tocca un giorno', B:'<b>BARRA</b>: tocca i giorni già nei turni', I:'<b>IMPORTA</b>: tocca un periodo' }[desTool] || '';
         let nw = document.getElementById('dw-now'); if(!nw) { nw = document.createElement('div'); nw.id = 'dw-now'; nw.className = 'dw-now'; nw.onclick = desToggleWheel; w.appendChild(nw); }
         nw.innerHTML = now;
-        document.getElementById('dw-hub').innerHTML = `<span class="dw-hub-sw" style="background:${k.bg};color:${k.fg}">${desTool === 'X' || desTool === 'N' || desTool === 'B' || desTool === 'I' ? `<span class="material-icons-round">${k.icon}</span>` : (desTool === 'F' ? 'FERIE' : 'PERM.')}</span><small>${w.classList.contains('collapsed') ? 'strumenti' : 'chiudi'}</small>`;
+        document.getElementById('dw-hub').innerHTML = `<span class="dw-hub-sw" style="background:${k.bg};color:${k.fg}">${desTool === 'X' || desTool === 'N' || desTool === 'B' || desTool === 'I' ? `<span class="material-icons-round">${k.icon}</span>` : (desTool === 'F' ? 'FERIE' : desTool === 'S' ? 'RES.' : 'PERM.')}</span><small>${w.classList.contains('collapsed') ? 'strumenti' : 'chiudi'}</small>`;
         document.getElementById('dw-caption').innerHTML = desTool === 'I' ? 'Tocca un <b>periodo</b> di ferie o permessi: lo importo nel calendario turni e lo barro' : desTool === 'B' ? 'Tocca un giorno per <b>barrarlo</b> (già inserito nei turni); ritocca per togliere<br><small>Tieni premuto e trascina per più giorni</small>' : desTool === 'N' ? 'Tocca un tuo giorno per <b>scrivere una nota</b>' : (desTool === 'X' ? 'Tocca una tua casella per <b>cancellarla</b>' : `Tocca una tua casella per mettere <b>${esc(k.label.toLowerCase())}</b>; ritocca per togliere`) + '<br><small>Tieni premuto e trascina per più giorni</small>';
     }
     function desToggleWheel() { vibrate(); const w = document.getElementById('des-wheel'); w.classList.toggle('collapsed'); desRenderWheel(); }
@@ -1136,7 +1157,7 @@
         const y = desYear, f = document.getElementById('dr-from'), t = document.getElementById('dr-to');
         f.min = t.min = y + '-01-01'; f.max = t.max = y + '-12-31';
         if(!f.value || +f.value.slice(0, 4) !== y) { f.value = ''; t.value = ''; }
-        desRangeKind = desTool === 'X' ? 'X' : (desTool === 'P' ? 'P' : 'F');
+        desRangeKind = desTool === 'X' ? 'X' : (desTool === 'P' || desTool === 'S' ? desTool : 'F');
         desRangePreview();
         const m = document.getElementById('des-range'); m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
     }
@@ -1152,7 +1173,7 @@
         return desYearDays(desYear).filter(x => x.date >= a && x.date <= b);
     }
     function desRangePreview() {
-        document.getElementById('dr-kinds').innerHTML = ['F', 'P', 'X'].map(k => `<button class="${desRangeKind === k ? 'on' : ''}" onclick="desRangeSel('${k}')"><i style="background:${DES_KINDS[k].bg}"></i>${DES_KINDS[k].label}</button>`).join('');
+        document.getElementById('dr-kinds').innerHTML = ['F', 'S', 'P', 'X'].map(k => `<button class="${desRangeKind === k ? 'on' : ''}" onclick="desRangeSel('${k}')"><i style="background:${DES_KINDS[k].bg}"></i>${DES_KINDS[k].label}</button>`).join('');
         const list = desRangeKeys(), pv = document.getElementById('dr-preview'), go = document.getElementById('dr-go');
         if(!list || !list.length) { pv.innerHTML = 'Scegli il primo e l’ultimo giorno del periodo.'; go.disabled = true; return; }
         go.disabled = false;
@@ -1161,11 +1182,11 @@
         if(desRangeKind === 'X') { pv.innerHTML = range + '<br>Le tue desiderate di questi giorni si cancellano.'; return; }
         // anteprima con la regola del 5° giorno
         // simulazione con il blocco delle spettanze
-        const me = desRangeWho(), al = desAllow(me), days = Object.assign({}, desDaysOf(me)); let skip = 0;
-        list.forEach(x => { if(days[x.key] === desRangeKind) return; const was = days[x.key], b = desCount(days, desYear); days[x.key] = desRangeKind; const c = desCount(days, desYear); if((c.f > al.co && c.f > b.f) || (c.p > al.sp && c.p > b.p)) { if(was) days[x.key] = was; else delete days[x.key]; skip++; } });
-        const res = desResolve(days, desYear); let f = 0, p = 0, auto = [];
-        list.forEach(x => { const r = res[x.key]; if(!r) return; if(r.t === 'F') f++; else if(r.t === 'R') auto.push(r.n + '°'); else p++; });
-        pv.innerHTML = range + `<br>Diventano <b>${f} ${f === 1 ? 'giorno' : 'giorni'} di ferie</b>` + (p ? ` e <b>${p} ${p === 1 ? 'permesso' : 'permessi'}</b>` : '') + (auto.length ? ` + <b>${auto.length} ${auto.length === 1 ? 'riposo' : 'riposi'}</b> (il ${auto.join(', ')} giorno di fila è riposo e non scala le ferie)` : '') + '.' + (skip ? `<br><b style="color:#b91c1c">${skip} ${skip === 1 ? 'giorno resta fuori' : 'giorni restano fuori'}: superano le tue spettanze (${al.co} ferie, ${al.sp} permessi).</b>` : '');
+        const me = desRangeWho(), al = desLimits(me), days = Object.assign({}, desDaysOf(me)); let skip = 0;
+        list.forEach(x => { if(days[x.key] === desRangeKind) return; const was = days[x.key], b = desCount(days, desYear); days[x.key] = desRangeKind; const c = desCount(days, desYear); if(desOverLim(b, c, al)) { if(was) days[x.key] = was; else delete days[x.key]; skip++; } });
+        const res = desResolve(days, desYear); let f = 0, p = 0, s = 0, auto = [];
+        list.forEach(x => { const r = res[x.key]; if(!r) return; if(r.t === 'F') f++; else if(r.t === 'S') s++; else if(r.t === 'R') auto.push(r.n + '°'); else p++; });
+        pv.innerHTML = range + `<br>Diventano ` + [s ? `<b>${s} ${s === 1 ? 'giorno' : 'giorni'} di ferie residue del ${desYear - 1}</b>` : '', f || !s ? `<b>${f} ${f === 1 ? 'giorno' : 'giorni'} di ferie</b>` : ''].filter(Boolean).join(' e ') + (p ? ` e <b>${p} ${p === 1 ? 'permesso' : 'permessi'}</b>` : '') + (auto.length ? ` + <b>${auto.length} ${auto.length === 1 ? 'riposo' : 'riposi'}</b> (il ${auto.join(', ')} giorno di fila è riposo e non scala le ferie)` : '') + '.' + (skip ? `<br><b style="color:#b91c1c">${skip} ${skip === 1 ? 'giorno resta fuori' : 'giorni restano fuori'}: superano le tue spettanze (${al.co} ferie, ${al.sp} permessi${al.res != null ? ', ' + al.res + ' ferie residue del ' + (desYear - 1) : ''}).</b>` : '');
     }
     function desApplyRange() {
         const list = desRangeKeys(); if(!list || !list.length) return;

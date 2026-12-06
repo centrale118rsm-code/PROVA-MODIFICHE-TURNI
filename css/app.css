@@ -3421,13 +3421,13 @@
         #des-all td.d { font-size:10.5px; font-weight:800; color:var(--text-main); white-space:nowrap; background:var(--date-col-bg); line-height:1.05; }
         #des-all td.d small { font-size:8.5px; font-weight:700; color:var(--text-sec); margin-left:2px; }
         #des-all tr.we td.d, #des-all tr.we td.d small { color:#dc2626; }
-        #des-all tr.we td.c:not(.F):not(.P):not(.R):not(.V):not(.VR) { background:rgba(220,38,38,.05); }
+        #des-all tr.we td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S) { background:rgba(220,38,38,.05); }
         #des-all tr.today td { box-shadow:inset 0 1px 0 #f97316, inset 0 -1px 0 #f97316; }
         #des-all tr.today td.d { background:#f97316; color:#fff; } #des-all tr.today td.d small { color:#fff; }
         #des-all td.c { cursor:default; }
         #des-all td.c.me { cursor:pointer; background:rgba(37,99,235,.08); box-shadow:inset 1px 0 0 rgba(37,99,235,.5), inset -1px 0 0 rgba(37,99,235,.5); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
         #des-all td.c.F { background:var(--bg-cong); color:var(--t-cong); }
-        #des-all td.c.V { background:var(--bg-ferie); color:var(--t-ferie); }
+        #des-all td.c.V, #des-all td.c.S { background:var(--bg-ferie); color:var(--t-ferie); }
         #des-all td.c.P { background:var(--bg-perm); color:var(--t-perm); }
         #des-all td.c.R, #des-all td.c.VR { background:var(--c-R); color:var(--t-R); }
         #des-all .des-fr { display:block; font-size:7px; line-height:1.05; font-weight:900; letter-spacing:-.2px; }
@@ -3549,7 +3549,7 @@
         .yg-d.hol::after { content:''; position:absolute; top:3px; left:3px; width:5px; height:5px; border-radius:50%; background:#dc2626; }
         .yg-d.today { box-shadow:0 0 0 2px #f97316; }
         .yg-d.F { background:var(--bg-cong); color:var(--t-cong); border-color:var(--b-cong); }
-        .yg-d.V { background:var(--bg-ferie); color:var(--t-ferie); border-color:var(--b-ferie); }
+        .yg-d.V, .yg-d.S { background:var(--bg-ferie); color:var(--t-ferie); border-color:var(--b-ferie); }
         .yg-d.P { background:var(--bg-perm); color:var(--t-perm); border-color:var(--b-perm); }
         .yg-d.R, .yg-d.VR { background:var(--c-R); color:var(--t-R); border-color:var(--b-R); }
         .yg-d small { font-size:0.42rem; font-weight:900; margin-top:2px; letter-spacing:.2px; }
@@ -3655,7 +3655,7 @@
         .dl-who b { color:var(--text-main); }
         .dl-what { display:flex; flex-wrap:wrap; gap:4px; }
         .dl-chip { font-size:0.74rem; font-weight:800; padding:2px 8px; border-radius:7px; background:#e2e8f0; color:#334155; }
-        .dl-chip.kF { background:var(--bg-cong); color:var(--t-cong); } .dl-chip.kP { background:var(--bg-perm); color:var(--t-perm); } .dl-chip.kN { background:#ede9fe; color:#5b21b6; }
+        .dl-chip.kF { background:var(--bg-cong); color:var(--t-cong); } .dl-chip.kP { background:var(--bg-perm); color:var(--t-perm); } .dl-chip.kS { background:var(--bg-ferie); color:var(--t-ferie); } .dl-chip.kN { background:#ede9fe; color:#5b21b6; }
         .dl-empty { padding:24px 0; text-align:center; color:var(--text-sec); font:700 0.85rem 'Plus Jakarta Sans',sans-serif; }
     /* pausa: scheda doppia o 30 minuti senza uso (gli aggiornamenti Firebase si fermano) */
     #live-pause { position:fixed; inset:0; z-index:100000; display:none; align-items:center; justify-content:center; padding:16px;
