@@ -110,7 +110,7 @@
     // 06/12/2026 (Mat): per ora si apre solo con la password; a chi tocca il tasto si spiega a cosa
     // serve e che sarà presto disponibile. Nel codice c'è solo l'impronta della password.
     const SF_PW_HASH = '6a7fc8198a7de9a70d9037652fac1880a2b97986b5ebecff217eb81bd663a03e', SF_PW_KEY = 'autisti_sf_ok';
-    function sfUnlocked() { try { return localStorage.getItem(SF_PW_KEY) === SF_PW_HASH; } catch(e) { return false; } }
+    function sfUnlocked() { return true; } // storico libero a tutti (06/12, Mat)
     function sfGate(tab, focus, after) {
         vibrate();
         let m = document.getElementById('sf-gate');
