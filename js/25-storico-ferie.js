@@ -13,7 +13,7 @@
     //  3. punteggio = media dei giorni per anno (chi era assente/non assunto in un anno non è penalizzato);
     //  4. più diritto = punteggio più basso; a parità, chi ne ha fatte meno nell'anno più vicino,
     //     poi chi ne ha fatte meno in totale nell'anno più vicino. I primi SF_MAX tengono le ferie.
-    const SF_MAX = 2, SF_PAD = 3;
+    const SF_MAX = 2, SF_PAD = 0;   // 06/12/2026 (Mat): solo i giorni esatti (le date restano uguali negli anni, cambia solo il giorno della settimana)
     let sfYear = null, sfTab = 'tutti', sfYearsOff = new Set(), sfFocus = null, sfManual = { from: '', to: '', who: null };
     function sfYears() { const ys = Object.keys(typeof STORICO_FERIE !== 'undefined' ? STORICO_FERIE : {}).map(Number); if(!ys.includes(SHIFT_YEAR)) ys.push(SHIFT_YEAR); return ys.sort((a, b) => a - b); }
     function sfLive(y) { return y === SHIFT_YEAR && typeof finalData !== 'undefined' && finalData.length > 1; }
@@ -256,7 +256,7 @@
         opt = opt || {};
         const R = sfRank(people, keys, refYear);
         const yrs = R.years;
-        let h = `<div class="sf-rk-win">Confronto sui giorni <b>${sfFmt(R.win[0])} – ${sfFmt(R.win[R.win.length - 1])}</b> (il periodo ± ${SF_PAD} giorni) negli anni ${yrs[0]}–${yrs[yrs.length - 1]}</div>`;
+        let h = `<div class="sf-rk-win">Confronto sui giorni <b>${sfFmt(R.win[0])} – ${sfFmt(R.win[R.win.length - 1])}</b>${SF_PAD ? ` (il periodo ± ${SF_PAD} giorni)` : ''} negli anni ${yrs[0]}–${yrs[yrs.length - 1]}</div>`;
         h += `<div class="sf-rk-wrap"><table class="sf-rk"><thead><tr><th>#</th><th>Autista</th>${yrs.map(y => `<th>${String(y).slice(2)}</th>`).join('')}<th title="Media dei giorni di ferie in questo periodo, negli anni in servizio">Media</th></tr></thead><tbody>`;
         R.rows.forEach(r => {
             const lbl = opt.list ? (opt.asked && opt.asked.has(r.d) ? '<i class="sf-ask">ha chiesto ferie</i>' : '') : (r.keeps ? (r.boundaryTie ? 'pari merito: decidete voi' : 'ha più diritto') : r.boundaryTie ? 'pari merito: decidete voi' : 'dovrebbe spostare');
@@ -268,7 +268,7 @@
     }
     function sfDirittoHtml(conf) {
         const y = desYear || SHIFT_YEAR + 1;
-        let h = `<div class="sf-expl"><b>Regola:</b> al massimo ${SF_MAX} in ferie insieme. Se in un periodo sono di più, ha più diritto chi negli anni passati è andato <b>meno</b> in ferie negli stessi giorni: per ogni anno si contano i giorni di ferie (C.O. e residue) nel periodo ± ${SF_PAD} giorni, poi si fa la media sugli anni in cui la persona era in servizio. Media più bassa = più diritto. A parità conta chi ne ha fatte meno l'anno più recente.</div>`;
+        let h = `<div class="sf-expl"><b>Regola:</b> al massimo ${SF_MAX} in ferie insieme. Se in un periodo sono di più, ha più diritto chi negli anni passati è andato <b>meno</b> in ferie negli stessi giorni: per ogni anno si contano i giorni di ferie (C.O. e residue) negli stessi giorni del periodo, poi si fa la media sugli anni in cui la persona era in servizio. Media più bassa = più diritto. A parità conta chi ne ha fatte meno l'anno più recente.</div>`;
         h += `<h3 class="sf-h">Ferie desiderate ${y}: periodi con più di ${SF_MAX} in ferie</h3>`;
         if(!conf.length) h += `<p class="sf-none"><span class="material-icons-round">check_circle</span>Nessun periodo con più di ${SF_MAX} in ferie nelle desiderate del ${y}.</p>`;
         conf.forEach(c => {
@@ -330,7 +330,7 @@
         pop.innerHTML = `<div class="sf-rkpop-box"><div class="sf-rkpop-h"><span class="material-icons-round">leaderboard</span><b>Chi ha più diritto</b><button onclick="sfRankPopClose()" title="Chiudi"><span class="material-icons-round">close</span></button></div>
             <div class="sf-rkpop-sub">${a === b ? sfFmt(a, y, true) : 'dal ' + sfFmt(a, y, true) + ' al ' + sfFmt(b, y, true)} ${y} · ${asked.size ? `<b>${asked.size}</b> ${asked.size === 1 ? 'ha' : 'hanno'} chiesto ferie in questi giorni` : 'nessuno ha chiesto ferie in questi giorni'}</div>
             ${sfRankHtml(act, keys, y, { list: true, asked })}
-            <p class="sf-rkpop-note">1° = chi negli anni è andato meno in ferie in questi giorni (± ${SF_PAD}), quindi ha più diritto. Media dei giorni di ferie per anno in servizio; "–" = non in servizio.</p></div>`;
+            <p class="sf-rkpop-note">1° = chi negli anni è andato meno in ferie in questi giorni, quindi ha più diritto. Media dei giorni di ferie per anno in servizio; "–" = non in servizio.</p></div>`;
         pop.classList.add('open');
     }
     function sfRankPopClose() { const p = document.getElementById('sf-rkpop'); if(p) p.classList.remove('open'); sfSel = null; sfSelPaint(); }
