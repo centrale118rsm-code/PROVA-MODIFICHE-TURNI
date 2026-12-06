@@ -4638,3 +4638,33 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
         .des-3rd-t { position:absolute; top:2px; left:3px; background:#dc2626; color:#fff; font:900 9px/13px 'Plus Jakarta Sans',sans-serif; padding:0 3px; border-radius:4px; }
         #des-all td.c.x3 { box-shadow:inset 0 0 0 2px #dc2626 !important; }
         .yg-d.x3 { box-shadow:inset 0 0 0 2px #dc2626 !important; }
+        /* storico ferie, tutti gli anni (disegno di Mat): sotto-colonne fisse per anno, separatori scuri */
+        .sf-body .sf-ylg, .sf-body .sf-info, .sf-body .sf-tots { position:sticky; left:0; width:100vw; max-width:100vw; box-sizing:border-box; }
+        .sf-alltab2 { border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-family:'Plus Jakarta Sans',sans-serif; }
+        .sf-alltab2 thead th::before { display:none !important; }
+        .sf-alltab2 thead th { position:sticky; z-index:6; background:var(--bg-card); min-width:0; height:auto; padding:0; backdrop-filter:none; letter-spacing:0; text-transform:none; }
+        .sf-alltab2 tr.r1 th { top:0; height:26px; font:900 11.5px 'Plus Jakarta Sans',sans-serif; color:var(--text-main); text-transform:uppercase; }
+        .sf-alltab2 tr.r2 th { top:26px; height:18px; border-bottom:2px solid var(--border); }
+        .sf-alltab2 th.h-date, .sf-alltab2 td.d { position:sticky; left:0; z-index:7; width:44px; min-width:44px; max-width:44px; }
+        .sf-alltab2 th.h-date { z-index:8; font:800 9.5px 'Plus Jakarta Sans',sans-serif; color:var(--text-sec); text-transform:uppercase; border-bottom:2px solid var(--border); }
+        .sf-alltab2 th.h-ass { font:800 9.5px 'Plus Jakarta Sans',sans-serif; color:var(--text-sec); text-transform:uppercase; width:34px; min-width:34px; border-bottom:2px solid var(--border); }
+        .sf-alltab2 th.op, .sf-alltab2 td.op { width:calc(var(--ny) * 15px + 10px); min-width:calc(var(--ny) * 15px + 10px); border-left:3px solid #1f2937; }
+        body.dark-mode .sf-alltab2 th.op, body.dark-mode .sf-alltab2 td.op { border-left-color:#94a3b8; }
+        .sf-yh, .sf-yb { display:grid; grid-template-columns:repeat(var(--ny), 1fr); gap:3px; padding:0 4px; height:100%; }
+        .sf-yh span { font:900 9.5px/18px 'Plus Jakarta Sans',sans-serif; text-align:center; }
+        .sf-alltab2 tbody td { height:20px; padding:0; border-bottom:1px solid rgba(148,163,184,.22); border-right:none; vertical-align:top; }
+        .sf-alltab2 tbody td.op { background:var(--bg); } .sf-alltab2 tbody td.op.on { cursor:pointer; }
+        .sf-alltab2 tr.we td.op { background:rgba(220,38,38,.04); }
+        .sf-alltab2 .sf-yb { height:21px; margin-bottom:-1px; }
+        .sf-yb i { display:block; background:rgba(148,163,184,.14); }
+        .sf-yb i.ns { background:repeating-linear-gradient(135deg, rgba(148,163,184,.28) 0 2px, transparent 2px 5px); }
+        .sf-yb i.on { position:relative; z-index:1; } .sf-yb i.on.s { border-top-left-radius:5px; border-top-right-radius:5px; margin-top:2px; } .sf-yb i.on.e { border-bottom-left-radius:5px; border-bottom-right-radius:5px; margin-bottom:3px; }
+        .sf-yb i.on.v { background-image:repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 3px, transparent 3px 6px) !important; }
+        .sf-alltab2 td.d { font-size:10.5px; font-weight:800; color:var(--text-main); white-space:nowrap; background:var(--date-col-bg); text-align:center; vertical-align:middle; border-bottom:1px solid var(--border); }
+        .sf-alltab2 td.d small { font-size:8.5px; font-weight:700; color:var(--text-sec); margin-left:2px; }
+        .sf-alltab2 tr.we td.d, .sf-alltab2 tr.we td.d small { color:#dc2626; }
+        .sf-alltab2 tr.sf-m td { position:sticky; top:46px; z-index:9; background:var(--month-bar-bg, #1e3a8a); color:#fff; font-weight:900; font-size:0.8rem; text-transform:uppercase; padding:5px 0; height:auto; }
+        .sf-alltab2 tr.sf-m td span { position:sticky; left:10px; padding-left:10px; }
+        .sf-alltab2 td.a { font-size:9.5px; font-weight:900; text-align:center; vertical-align:middle; color:var(--text-sec); background:var(--bg-card); border-left:3px solid #1f2937; }
+        .sf-alltab2 td.a.a1 { color:#166534; } .sf-alltab2 td.a.a2 { background:#fef3c7; color:#92400e; } .sf-alltab2 td.a.a3 { background:#fee2e2; color:#b91c1c; }
+        .sf-alltab2 tr.today td.d { background:#f97316; color:#fff; } .sf-alltab2 tr.today td.d small { color:#fff; }
