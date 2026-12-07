@@ -163,7 +163,7 @@
         if(!info) return mine ? '<div class="cell empty des-mine">+</div>' : '<div class="cell empty">-</div>';
         const box = t => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">${t}</div>`;
         if(info.t === 'V') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1}, già nei turni">${box('FERIE<br>RESIDUE')}</div>`;
-        if(info.t === 'VR' && info.fifth) return `<div class="cell spec-ferie" title="Ferie residue già nei turni sul giorno di riposo del ciclo: non scala le ferie">${box('FERIE RES.<span class="des-auto">+ RIPOSO</span>')}</div>`;   // come nel calendario turni
+        if(info.t === 'VR' && info.fifth) return `<div class="cell spec-ferie" title="Ferie residue già nei turni sul giorno di riposo del ciclo: non scala le ferie">${box('FERIE<br>RESIDUE')}</div>`;   // 07/12 (Mat): niente "+ RIPOSO", come nel calendario turni
         if(info.t === 'VR') return `<div class="cell t-R" title="${info.fifth ? 'Giorno di riposo del ciclo dentro le ferie residue: non scala le ferie' : 'Riposo dentro le ferie residue del ' + (desYear - 1) + ', già nei turni'}">${box(`RIPOSO<span class="des-auto">${info.fifth ? 'riposo del ciclo' : 'ferie residue'}</span>`)}</div>`;
         if(info.t === 'F') return `<div class="cell spec-cong">${box('FERIE')}</div>`;
         if(info.t === 'S') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1} (contano sulle ferie rimaste del ${desYear - 1})">${box(`FERIE RES.<span class="des-auto">${desYear - 1}</span>`)}</div>`;

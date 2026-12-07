@@ -160,7 +160,7 @@
     // il vecchio riconoscimento dal testo della cella ("M/R").
     function fmtResRiposo(info) {
         const x = fmtCellCtx; if(!x || x.info !== info || typeof absCycleCode !== 'function') return '';
-        try { return absCycleCode(x.r, x.c) === 'R' ? '<div class="riposo-sub" title="Giorno di riposo del ciclo: non scala le ferie">+ RIPOSO</div>' : ''; } catch(e) { return ''; }
+        return '';   // 07/12/2026 (Mat): "+ RIPOSO" sul riposo del ciclo tolto (cadeva nel posto sbagliato)
     }
     function formatCell(info, prevInfo, showGraziella = false, repOverride) {
         let rawValStr = (info.v || "").toString().trim();
