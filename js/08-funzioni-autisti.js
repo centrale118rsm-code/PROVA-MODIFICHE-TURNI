@@ -1226,7 +1226,7 @@
             if(!(r.dates[sb] || []).some(x => +x === +dd.date)) offDays.push(dd.date.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' (' + ((ABS_TYPES[sb] || {}).short || sb) + ')'); });
         const offHtml = offDays.length ? `<div class="abd-off"><span class="material-icons-round">info</span><div><b>${offDays.length} ${offDays.length === 1 ? 'giorno non conta' : 'giorni non contano'}</b> perché l’assenza cade su un giorno di riposo (nel giro P, M, N, smonto, riposo ogni 5 giorni uno è riposo): ${esc(offDays.slice(0, 12).join(', '))}${offDays.length > 12 ? '…' : ''}.</div></div>` : '';
         const counters = det.querySelector('.abd-counters');
-        if(counters) counters.outerHTML = `${absResHtml(r, Q)}<div class="abd-counters2">${card(Q.co, r.nextF ? `di cui ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} nel ${SHIFT_YEAR + 1} come ferie residue` : '')}${card(Q.sp, (r.counts.pn || 0) ? `di cui ${r.counts.pn} per permessi notte` : '')}${card(Q.pn)}${card(Q.pl)}</div>${offHtml}${absMonthChart(r)}`;
+        if(counters) counters.outerHTML = `${absResHtml(r, Q)}<div class="abd-counters2">${card(Q.co, r.nextF ? `di cui ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} nel ${SHIFT_YEAR + 1} come ferie residue` : '')}${card(Q.sp, (r.counts.pn || 0) ? `di cui ${r.counts.pn} per permessi notte` : '')}${card(Q.pn)}${card(Q.pl)}</div>${absMonthChart(r)}`;
     }
     // grafico mese per mese: colonne impilate per tipo di assenza
     function absMonthChart(r) {
