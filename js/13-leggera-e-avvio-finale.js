@@ -158,6 +158,10 @@
     // ── formatCell ────────────────────────────────────────────────────────────
     // repOverride: HTML della reperibilità a fasce (badge + striscia); se passato sostituisce
     // il vecchio riconoscimento dal testo della cella ("M/R").
+    function fmtResRiposo(info) {
+        const x = fmtCellCtx; if(!x || x.info !== info || typeof absCycleCode !== 'function') return '';
+        try { return absCycleCode(x.r, x.c) === 'R' ? '<div class="riposo-sub" title="Giorno di riposo del ciclo: non scala le ferie">+ RIPOSO</div>' : ''; } catch(e) { return ''; }
+    }
     function formatCell(info, prevInfo, showGraziella = false, repOverride) {
         let rawValStr = (info.v || "").toString().trim();
         let val       = rawValStr;
@@ -220,7 +224,7 @@
             return `<div class="cell spec-coord"><div style="flex:1;display:flex;align-items:center;text-align:center;">SOSTITUZIONE<br>COORD.</div>${repHtml}</div>`;
         if(subVal === "v") {
             const prevV = fmtDateCtx && +fmtDateCtx.slice(0, 4) > SHIFT_YEAR;   // nell'anno dopo: ferie di quest'anno
-            return `<div class="cell spec-ferie"${prevV ? ` title="Ferie residue del ${SHIFT_YEAR}"` : ''}><div style="flex:1;display:flex;align-items:center;text-align:center;">FERIE<br>${prevV ? 'RES. ' + SHIFT_YEAR : 'RESIDUE'}</div>${repHtml}</div>`;
+            return `<div class="cell spec-ferie"${prevV ? ` title="Ferie residue del ${SHIFT_YEAR}"` : ''}><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">FERIE<br>${prevV ? 'RES. ' + SHIFT_YEAR : 'RESIDUE'}${fmtResRiposo(info)}</div>${repHtml}</div>`;
         }
         if(subVal === "r")
             return `<div class="cell spec-rec"><div style="flex:1;display:flex;align-items:center;text-align:center;">RECUPERO</div>${repHtml}</div>`;
