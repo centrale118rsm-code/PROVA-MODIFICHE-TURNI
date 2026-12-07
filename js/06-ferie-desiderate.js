@@ -177,9 +177,17 @@
         });
         // 07/12/2026 (Mat): ferie residue o ferie già inserite nei turni = barretta sottile (ins) in ogni casella
         // 07/12/2026 (Mat): la barretta si vede solo entrando come Admin
+        // 07/12/2026 16:33 (Mat, Bedetti 25/03 Arengo): festivo non goduto messo nei turni = si vede anche
+        // nelle desiderate (non è un giorno di ferie usato)
+        yd.forEach(({ key }) => { if(desNgOn(d, key, y)) out[key] = { t: 'NG', asked: out[key] ? out[key].t : '' }; });
         // 07/12/2026 16:31 (Mat): la barretta la vedono tutti (prima solo l'Admin)
         yd.forEach(({ key }) => { const o = out[key]; if(o && desInShifts(d, key, y)) out[key] = Object.assign({}, o, { ins: true }); });
         return out;
+    }
+    function desNgOn(d, key, y) {
+        if(!d || !finalData.length) return false;
+        const r = repRowOfDate(y + '-' + key); if(!r || shiftRowYear(r) !== y) return false;
+        return String(((finalData[r] || [])[d.idx] || {}).subV || '').trim().toLowerCase() === 'ng';
     }
     function desInShifts(d, key, y) {
         if(!d || !finalData.length) return false;
@@ -192,6 +200,7 @@
         const box = t => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">${t}</div>`;
         if(info.t === 'V') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1}, già nei turni${info.asked ? ' (chieste come ferie ' + desYear + ')' : ''}">${box('FERIE<br>RESIDUE')}</div>`;
         if(info.t === 'VR') return `<div class="cell t-R" title="${info.fifth ? '5° giorno di ferie di fila: riposo, non scala le ferie' : 'Riposo dentro le ferie residue del ' + (desYear - 1) + ', già nei turni'}">${box(`RIPOSO<span class="des-auto">${info.fifth ? '5° giorno' : 'ferie residue'}</span>`)}</div>`;
+        if(info.t === 'NG') return `<div class="cell" style="background:var(--bg-ng);color:var(--t-ng)" title="Festivo non goduto, già nei turni: non è un giorno di ferie${info.asked === 'F' ? ' (era chiesto come ferie)' : ''}">${box('FEST.<br>NON GOD.')}</div>`;
         if(info.t === 'F') return `<div class="cell spec-cong">${box('FERIE')}</div>`;
         if(info.t === 'S') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1} (contano sulle ferie rimaste del ${desYear - 1})">${box(`FERIE RES.<span class="des-auto">${desYear - 1}</span>`)}</div>`;
         if(info.t === 'R' && info.manual) return `<div class="cell t-R" title="Riposo messo a mano dal coordinatore">${box('RIPOSO<span class="des-auto">a mano</span>')}</div>`;
@@ -375,8 +384,9 @@
         desYearDays(y).forEach(({ date, key }) => {
             const m = date.getMonth(), dn = date.getDate(), wd = date.getDay();
             if(m !== lastM) { lastM = m; html += `<tr class="da-m"><td colspan="${cols.length + 2}">${MN[m]} ${y}</td></tr>`; }
-            const we = wd === 0 || wd === 6 || H[m + '-' + dn], isT = y === today.getFullYear() && m === today.getMonth() && dn === today.getDate();
-            html += `<tr data-key="${key}" class="${[we ? 'we' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="da-today"' : ''}><td class="d">${dn}<small>${RT_WEEKDAY_FMT.format(date).slice(0, 2).toUpperCase()}</small></td>`;
+            const hol = H[m + '-' + dn], we = wd === 0 || wd === 6 || hol, isT = y === today.getFullYear() && m === today.getMonth() && dn === today.getDate();
+            // 07/12/2026 (Mat): festivi ben segnati (nome in rosso sotto la data)
+            html += `<tr data-key="${key}" class="${[we ? 'we' : '', hol ? 'hol' : '', isT ? 'today' : ''].filter(Boolean).join(' ')}"${isT ? ' id="da-today"' : ''}><td class="d"${hol ? ` title="Festivo: ${esc(hol)}"` : ''}>${dn}<small>${RT_WEEKDAY_FMT.format(date).slice(0, 2).toUpperCase()}</small>${hol ? `<span class="des-hol">${esc(hol)}</span>` : ''}</td>`;
             cols.forEach(d => { const mine = d === me; html += `<td class="c${mine ? ' me' : ''}" data-col="${d.idx}" onclick="desCellTap('${key}',${d.idx})"></td>`; });
             html += `<td class="a" onclick="sfAssTap('${key}')"></td></tr>`;   // più di 2 in ferie: apre "Chi ha diritto"
         });
@@ -393,7 +403,7 @@
                     const idx = +td.dataset.col, r = R.get(idx)[key], nt = N.get(idx)[key], okd = r && O.get(idx)[key];
                     if(r) ass++;
                     const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '') + (r && r.ins ? ' ins' : '') + (r && T3[key] && T3[key].has(idx) ? ' x3' : '');
-                    if(td.className !== cls) { td.className = cls; td.innerHTML = (r && (r.t === 'V' || r.t === 'S') ? '<span class="des-fr">FERIE<br>RES.</span>' : r ? (r.t === 'VR' ? 'R' : r.t) : '') + (nt ? '<span class="des-nt">nota<i></i></span>' : ''); td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : ''); }
+                    if(td.className !== cls) { td.className = cls; td.innerHTML = (r && (r.t === 'V' || r.t === 'S') ? '<span class="des-fr">FERIE<br>RES.</span>' : r ? (r.t === 'VR' ? 'R' : r.t) : '') + (nt ? '<span class="des-nt">nota<i></i></span>' : ''); td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : r && r.t === 'NG' ? 'Festivo non goduto (già nei turni)' : ''); }
                 } else if(td.classList.contains('a')) {
                     const cls = 'a' + (ass >= 4 ? ' a3' : ass >= 3 ? ' a2' : ass ? ' a1' : '');
                     if(td.className !== cls) td.className = cls;
@@ -425,9 +435,9 @@
                 const isToday = y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
                 if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S') ms++; }   // le residue (V) non contano qui
                 const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', r && r.ins ? 'ins' : '', r && T3[key] && T3[key].has(who.idx) ? 'x3' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
-                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : r.manual ? 'Riposo (messo a mano)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
+                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : r.t === 'NG' ? 'Festivo non goduto (già nei turni)' : r.manual ? 'Riposo (messo a mano)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
                 const nt = notes[key];
-                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : 'RIP'}</small>` : ''}${nt ? '<span class="des-nt">nota<i></i></span>' : ''}</button>`;
+                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : r.t === 'NG' ? 'NG' : 'RIP'}</small>` : ''}${nt ? '<span class="des-nt">nota<i></i></span>' : ''}</button>`;
             }
             const sub = [ms ? ms + ' res.' : '', mf ? mf + ' ferie' : '', mp ? mp + ' perm.' : ''].filter(Boolean).join(' · ');
             html += `<div class="yg-m${y === today.getFullYear() && m === today.getMonth() ? ' cur' : ''}"><h4>${MN[m]}<small>${sub}</small></h4><div class="yg-g">${cells}</div></div>`;
@@ -450,7 +460,7 @@
         const c = desCount(desDaysOf(me), desYear), al = desAllow(me), rmax = desResidueMax(me);
         // residue: quelle desiderate + quelle già nei turni; le desiderate F che nei turni sono residue contano come residue
         let rIn = new Set(); try { rIn = desResInShifts(me, desYear); } catch(e) {}
-        const rRes = desResolve(desDaysOf(me), desYear), dupS = Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k)).length, fIn = Object.keys(rRes).filter(k => rRes[k].t === 'F' && rIn.has(k)).length;
+        const rRes = desResolve(desDaysOf(me), desYear), dupS = Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k)).length, fIn = Object.keys(rRes).filter(k => rRes[k].t === 'F' && (rIn.has(k) || desNgOn(me, k, desYear))).length;
         const sAll = c.s - dupS + rIn.size, fEff = c.f - fIn, rAll = rmax != null ? rmax - (rIn.size ? dupS : 0) + rIn.size : null;
         const save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Solo su questo telefono'] }[desSaveState] || ['cloud_done', 'Salvato'];
         el.innerHTML = (desIsPS() ? `<span class="des-pill"><b class="des-ps-tag">${desPSTag()}</b> a nome di <b>${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span>` : '')
