@@ -3683,6 +3683,33 @@
         #des-toast { position:fixed; left:50%; top:calc(var(--header-h) + 64px); transform:translateX(-50%) translateY(-12px); background:var(--cc-ink, #16212e); color:#fff; font:700 13px 'Plus Jakarta Sans',sans-serif; padding:10px 16px; border-radius:12px; z-index:6400; opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; max-width:calc(100vw - 32px); text-align:center; }
         #des-toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
         .des-ps-tag { display:inline-block; background:#0f766e; color:#fff; font-size:0.62rem; font-weight:900; padding:1px 6px; border-radius:5px; letter-spacing:.4px; vertical-align:1px; }
+        /* 07/12/2026 17:55 (Mat): contatori delle desiderate in riquadri ordinati; da telefono il calendario ha la priorità */
+        .des-sum .des-mebox { display:contents; }
+        .des-sum .pn0 { display:none; }
+        @media (max-width:700px) {
+            #des-view .des-sum { display:flex !important; flex-wrap:nowrap !important; overflow:visible !important; gap:4px !important; padding:4px 6px !important; position:relative; align-items:stretch; }
+            #des-view .des-sum > .des-pill, #des-view .des-sum .des-mebox { flex:1 1 0; min-width:0; display:flex !important; flex-direction:column; align-items:center; justify-content:center; gap:0 !important; padding:3px 2px !important; border-radius:9px; text-align:center; line-height:1.15; white-space:nowrap; background:var(--bg); border:1px solid var(--border); }
+            #des-view .des-sum .des-mebox { flex-grow:1.25; }
+            #des-view .des-sum > .des-pill.over { border-color:#dc2626; background:#fef2f2; }
+            #des-view .des-sum .pl { font-size:8.5px; font-weight:800; text-transform:uppercase; letter-spacing:.2px; color:var(--text-sec); display:flex; align-items:center; gap:3px; max-width:100%; overflow:hidden; }
+            #des-view .des-sum .pl i { width:7px !important; height:7px !important; flex-shrink:0; }
+            #des-view .des-sum .pv { font-size:11.5px; font-weight:800; color:var(--text-main); }
+            #des-view .des-sum .pv b { font-size:15px; }
+            #des-view .des-sum .des-pill.over .pv { color:#b91c1c; }
+            #des-view .des-sum .pn { display:flex; align-items:center; gap:3px; font-size:8.5px; font-weight:800; color:#14532d; }
+            #des-view .des-sum .pn::before { content:''; width:3px; height:9px; border-radius:1px; background:#14532d; }
+            body.dark-mode #des-view .des-sum .pn { color:#86efac; } body.dark-mode #des-view .des-sum .pn::before { background:#86efac; }
+            #des-view .des-sum .pp, #des-view .des-sum .des-leg { display:none !important; }
+            #des-view .des-sum .des-mebox .des-me { display:block !important; border:none; background:none; padding:0 !important; max-width:100%; overflow:hidden; text-overflow:ellipsis; }
+            #des-view .des-sum .des-mebox .des-ps-tag, #des-view .des-sum .des-mebox .an { display:none; }
+            #des-view .des-sum .des-mebox .nm { font-size:11.5px; }
+            #des-view .des-sum .des-who { margin:0; font-size:9px; gap:2px; }
+            #des-view .des-sum .des-who button { font-size:9.5px; }
+            #des-view .des-sum .des-save { position:absolute; right:2px; top:0; opacity:.75; }
+            #des-view .des-sum .des-save .des-save-t { display:none; }
+            #des-view .des-sum .des-save .material-icons-round { font-size:11px; }
+            #des-view.des-compact .des-bar2, #des-view.des-compact .des-sum { display:none !important; }
+        }
         #des-view.des-ps .des-bar { box-shadow:inset 0 -3px 0 #14b8a6; }
         #des-op, #des-log { display:none; position:fixed; inset:0; z-index:6370; background:rgba(0,0,0,.55); backdrop-filter:blur(6px); align-items:flex-end; justify-content:center; opacity:0; transition:opacity .25s; }
         #des-op.open, #des-log.open { opacity:1; }
