@@ -230,7 +230,22 @@
         return me ? [me].concat(list.filter(d => d !== me)) : list;   // la propria colonna c'è sempre, anche se nei turni è nascosta
     }
 
+    // 07/12/2026 17:55 (Mat: "3/4 di schermo al calendario"): da telefono, scorrendo il calendario in giù
+    // si nascondono la riga delle viste e i contatori; tornando un po' su (o in cima) ricompaiono
+    let desCompactOn = false;
+    function desCompactInit() {
+        const sc = document.getElementById('des-scroll'); if(!sc || sc.dataset.cmp) return; sc.dataset.cmp = '1';
+        let last = 0, touchAt = 0; const mark = () => { touchAt = Date.now(); };
+        ['touchstart', 'touchmove', 'wheel', 'pointerdown'].forEach(ev => sc.addEventListener(ev, mark, { passive:true }));
+        sc.addEventListener('scroll', () => {
+            const v = document.getElementById('des-view'), t = sc.scrollTop;
+            if(!window.matchMedia('(max-width:700px)').matches || Date.now() - touchAt > 2500) { last = t; if(t < 30 && desCompactOn) { desCompactOn = false; v.classList.remove('des-compact'); } return; }
+            if(desCompactOn) { if(t > last) last = t; else if(last - t > 30 || t < 30) { desCompactOn = false; v.classList.remove('des-compact'); last = t; } }
+            else { if(t < last) last = t; else if(t - last > 30 && t > 80) { desCompactOn = true; v.classList.add('des-compact'); last = t; } }
+        }, { passive:true });
+    }
     function openDesiderate() {
+        try { desCompactOn = false; document.getElementById('des-view').classList.remove('des-compact'); desCompactInit(); } catch(e) {}
         closeMenu(); vibrate();
         if(!desYear || !desYearsAllowed().includes(desYear)) desYear = desDefaultYear();
         const v = document.getElementById('des-view');
@@ -482,12 +497,12 @@
         const dupS2 = dupS - Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k) && desIsHol(k, desYear)).length;
         const sAll = c.s - dupS2 - sRest + rIn.size, fEff = c.f - fIn, rAll = rmax != null ? rmax - (rIn.size ? dupS : 0) + rIn.size : null;
         const save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Solo su questo telefono'] }[desSaveState] || ['cloud_done', 'Salvato'];
-        el.innerHTML = (desIsPS() ? `<span class="des-pill"><b class="des-ps-tag">${desPSTag()}</b> a nome di <b>${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span>` : '')
-            + `<span class="des-pill${rAll != null && sAll > rAll ? ' over' : ''}" title="Ferie residue del ${desYear - 1} programmate nel ${desYear}${rIn.size ? ': ' + rIn.size + ' già nei turni' : ''}"><i style="background:var(--bg-ferie)"></i>Residue ${desYear - 1} <b>${sAll}</b>${rAll != null ? '/' + rAll : ''}${rIn.size ? ` <small>(${rIn.size} nei turni)</small>` : ''}</span>`
-            + `<span class="des-pill${fEff > al.co ? ' over' : ''}" title="Ferie nuove del ${desYear}${fIn ? ' (' + fIn + ' giorni chiesti come ' + desYear + ' sono residue nei turni)' : ''}"><i style="background:var(--bg-cong)"></i>Ferie ${desYear} <b>${fEff}</b>/${al.co}</span>`
-            + `<span class="des-pill${c.p > al.sp ? ' over' : ''}"><i style="background:var(--bg-perm)"></i>Permessi <b>${c.p}</b>/${al.sp}</span>`
-            + (c.auto ? `<span class="des-pill"><i style="background:var(--c-R)"></i>Riposi al 5° giorno <b>${c.auto}</b></span>` : '')
-            + (c.hol ? `<span class="des-pill" title="Ferie messe su un giorno festivo: valgono come festivo, non scalano le ferie"><i style="background:#dc2626"></i>Su festivi <b>${c.hol}</b></span>` : '')
+        el.innerHTML = (desIsPS() ? `<span class="des-mebox"><span class="des-pill des-me"><b class="des-ps-tag">${desPSTag()}</b> <span class="an">a nome di</span> <b class="nm">${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span></span>` : '')
+            + `<span class="des-pill${rAll != null && sAll > rAll ? ' over' : ''}" title="Ferie residue del ${desYear - 1} programmate nel ${desYear}${rIn.size ? ': ' + rIn.size + ' già nei turni' : ''}"><span class="pl"><i style="background:var(--bg-ferie)"></i>Residue ${desYear - 1}</span> <span class="pv"><b>${sAll}</b>${rAll != null ? '/' + rAll : ''}</span>${rIn.size ? ` <small class="pn"><span class="pp">(</span>${rIn.size} nei turni<span class="pp">)</span></small>` : ` <small class="pn pn0">già nei turni</small>`}</span>`
+            + `<span class="des-pill${fEff > al.co ? ' over' : ''}" title="Ferie nuove del ${desYear}${fIn ? ' (' + fIn + ' giorni chiesti come ' + desYear + ' sono residue nei turni)' : ''}"><span class="pl"><i style="background:var(--bg-cong)"></i>Ferie ${desYear}</span> <span class="pv"><b>${fEff}</b>/${al.co}</span></span>`
+            + `<span class="des-pill${c.p > al.sp ? ' over' : ''}"><span class="pl"><i style="background:var(--bg-perm)"></i>Permessi</span> <span class="pv"><b>${c.p}</b>/${al.sp}</span></span>`
+            + (c.auto ? `<span class="des-pill"><span class="pl"><i style="background:var(--c-R)"></i>Riposi 5° giorno</span> <span class="pv"><b>${c.auto}</b></span></span>` : '')
+            + (c.hol ? `<span class="des-pill" title="Ferie messe su un giorno festivo: valgono come festivo, non scalano le ferie"><span class="pl"><i style="background:#dc2626"></i>Su festivi</span> <span class="pv"><b>${c.hol}</b></span></span>` : '')
             + `<span class="des-pill des-leg" title="Le caselle con il trattino verde a sinistra sono ferie già inserite nei turni"><i style="width:16px;height:14px;border-radius:3px;background:var(--bg-ferie);box-shadow:inset 4px 0 0 #14532d"></i>Ferie già nei turni</span>`
             + `<span class="des-save${desSaveState === 'err' || desSaveState === 'offline' ? ' err' : ''}" title="${save[1]}"><span class="material-icons-round">${save[0]}</span><span class="des-save-t">${save[1]}</span></span>`;
     }
