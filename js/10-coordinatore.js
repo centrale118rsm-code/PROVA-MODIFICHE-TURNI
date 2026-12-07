@@ -60,7 +60,7 @@
             const cell = finalData[dd.rowIdx][d.idx] || {};
             const sub = (cell.subV || '').toString().trim().toLowerCase();
             let v = (cell.v || '').toString().trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
-            if(SPECIAL_SUBCODES[sub] !== undefined) { if(absCycleCode(dd.rowIdx, d.idx) !== 'R' && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v))) add(sub, dd); return; }   // assenza su un riposo (anche il riposo del ciclo del turno): non conta
+            if(SPECIAL_SUBCODES[sub] !== undefined) { if(!absRestDay(dd.rowIdx, d.idx) && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v))) add(sub, dd); return; }   // assenza su un riposo (anche il riposo del ciclo del turno): non conta
             const info = computeDayInfo(dd.rowIdx, d.idx);
             if(!WORK_SHIFTS.has(info.code) || !info.minutes) return;
             if(dd.date.getDay() === 0) add('dom', dd);
@@ -76,7 +76,7 @@
                 if(shiftRowYear(r) !== SHIFT_YEAR + 1) continue;
                 const cell = finalData[r][d.idx] || {}, sub = (cell.subV || '').toString().trim().toLowerCase();
                 let v = (cell.v || '').toString().trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
-                if(!(+cell.coY > SHIFT_YEAR) && absCycleCode(r, d.idx) !== 'R' && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v)) && (sub === 'v' || (sub === 'f' && MONTH_MAP[finalData[r][0].v] < CO_CARRY_MONTHS))) { add('f', { date: new Date(SHIFT_YEAR + 1, MONTH_MAP[finalData[r][0].v], parseInt(finalData[r][1].v)) }); nextF++; }
+                if(!(+cell.coY > SHIFT_YEAR) && !absRestDay(r, d.idx) && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v)) && (sub === 'v' || (sub === 'f' && MONTH_MAP[finalData[r][0].v] < CO_CARRY_MONTHS))) { add('f', { date: new Date(SHIFT_YEAR + 1, MONTH_MAP[finalData[r][0].v], parseInt(finalData[r][1].v)) }); nextF++; }
             }
         }
         const n = k => counts[k] || 0;
