@@ -1137,8 +1137,9 @@
     // settimana − (36 h − ore dovute dei giorni di gennaio di quella settimana, che l'app conta già)
     function hoursStartOffset(driverIdx) {
         const H = hoursStartImported, d = getDriverByIdx(driverIdx);
-        if(!H || H.year !== SHIFT_YEAR || !d || !H.by) return 0;
-        const st = H.by[d.originalName]; if(!st) return 0;
+        // senza il file principale di quest'anno: il saldo di fine anno prima salvato dall'app (dal 2027)
+        if(!H || H.year !== SHIFT_YEAR || !d || !H.by || !H.by[d.originalName]) return hoursCarryMinutes(driverIdx);
+        const st = H.by[d.originalName];
         const first = buildDaysIndex().filter(dd => dd.date.getMonth() === 0 && dd.date < new Date(SHIFT_YEAR, 0, 8)), sun = first.findIndex(dd => dd.date.getDay() === 0);
         const wk = sun === -1 ? [] : first.slice(0, sun + 1);
         if(wk.length >= 7) return st.carry || 0;   // l'anno comincia di lunedì: niente giorni dell'anno prima
@@ -1411,9 +1412,9 @@
         if(today.getFullYear() === SHIFT_YEAR) return today;
         return today.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR,11,31) : new Date(SHIFT_YEAR,0,1);
     }
-    function computeDriverBalance(driverIdx) {
+    function computeDriverBalance(driverIdx, refAt) {   // refAt: saldo a quella data (es. 31/12), se no ad oggi
         const days = buildDaysIndex();
-        let refDate = refDateForBalance();
+        let refDate = refAt || refDateForBalance();
         let elapsed = days.filter(dd => dd.date <= refDate);
         const drv = getDriverByIdx(driverIdx);
         if(drv && drv.virtual) { // operatore aggiunto a mano: il saldo parte dal primo giorno con un turno
@@ -1424,6 +1425,43 @@
         let worked = elapsed.reduce((s,dd)=>s+computeDayInfo(dd.rowIdx,driverIdx).minutes,0);
         let target = contractMinutesFor(getContractHours(driverIdx), elapsed.map(dd => dd.date), driverIdx);
         return worked - target + (drv && drv.virtual ? 0 : hoursStartOffset(driverIdx));
+    }
+
+    // ═══ SALDO ORE DA UN ANNO ALL'ALTRO (07/12/2026, Mat: "tutto automatico, niente a mano") ═══
+    // Il saldo al 31/12 di ogni persona, con i turni messi, si salva da solo nel documento anno_AAAA
+    // (campo saldoFine, in minuti): lo aggiornano l'app e il motore a ogni cambio dei turni e di nuovo
+    // la chiusura dell'anno a capodanno. Nell'anno dopo il Conteggio orario parte da quel saldo.
+    let hoursCarry = { year: null, by: {} }, hoursCarryLoading = null, saldoFineLast = null;
+    function yearEndSaldi() {
+        const out = {}, end = new Date(SHIFT_YEAR, 11, 31);
+        drivers.forEach(d => { if(!d.test) out[d.originalName] = Math.round(computeDriverBalance(d.idx, end)); });
+        return out;
+    }
+    function hoursCarryMinutes(driverIdx) {
+        const y = SHIFT_YEAR - 1, d = getDriverByIdx(driverIdx);
+        if(hoursCarry.year !== y) { loadHoursCarry(y); return 0; }
+        return d && !d.virtual ? (Number(hoursCarry.by[d.originalName]) || 0) : 0;
+    }
+    function loadHoursCarry(y) {
+        if(hoursCarryLoading === y || typeof db === 'undefined' || !db || !fbReady) return;
+        hoursCarryLoading = y;
+        cfgRef('anno_' + y).get().then(doc => {
+            if(SHIFT_YEAR - 1 !== y) return;
+            hoursCarry = { year: y, by: (doc.exists && (doc.data() || {}).saldoFine) || {} };
+            if(Object.keys(hoursCarry.by).length && typeof refreshAfterRemoteOverrides === 'function') refreshAfterRemoteOverrides();
+        }).catch(e => { hoursCarryLoading = null; console.warn('Saldo ore dell\'anno prima non letto:', e); });
+    }
+    function publishSaldoFine() {
+        if(!fbReady || !appBooted || isViewingArchive() || !finalData.length || !fbMonthsReady()) return;
+        if(dataSourceMode !== 'firebase' || SHIFT_YEAR !== activeYear) return;
+        const y = SHIFT_YEAR, by = yearEndSaldi(), json = stableJson(by);
+        if(json === saldoFineLast) return;
+        cfgRef('anno_' + y).get().then(doc => {
+            const x = doc.exists ? (doc.data() || {}) : {};
+            saldoFineLast = json;
+            if(x.closedAt || stableJson(x.saldoFine || {}) === json) return;   // anno già chiuso: resta il saldo della chiusura
+            return cfgRef('anno_' + y).set({ year: y, saldoFine: by, saldoFineAt: new Date().toISOString() }, { merge: true });
+        }).catch(e => console.warn('Saldo di fine anno non salvato:', e));
     }
 
     // ── Consigli IA (motore di regole locale, nessuna chiamata esterna) ─────
