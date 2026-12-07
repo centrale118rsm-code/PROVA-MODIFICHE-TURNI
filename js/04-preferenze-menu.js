@@ -1322,6 +1322,9 @@
         let sub = (cell.subV||"").toString().trim().toLowerCase();
         if(Object.prototype.hasOwnProperty.call(SPECIAL_SUBCODES, sub)) {
             // assenza giustificata: l'orario del turno che avrebbe fatto (come nel file Excel principale)
+            // 07/12/2026: se il file principale ha le ore di quel giorno (stessa assenza) valgono quelle, come nel
+            // calcolo principale; prima il doppio controllo dava sempre "Discrepanza tra i due metodi" (falso allarme)
+            const xm = absExcelMinutes(rowIdx, colIdx, sub); if(xm !== null) return xm;
             if(sub === 'pl') return plDayMinutes(cell);   // permesso legge: le ore scritte nella casella (6 h, Mat 26/11/2026)
             return justifiedDayMinutes(rowIdx, colIdx);
         }

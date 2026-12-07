@@ -29,10 +29,6 @@
         ps: { label:'Permesso sindacale', short:'Sindacale', color:'--bg-ps' },
         z:  { label:'Sostituzione coordinatore', short:'Sost. coord.', color:'--bg-coord', hex:'#dc2626', work:true },
         e:  { label:'Aspettativa',       short:'Aspettativa',   color:'--bg-stu' },
-        l:  { label:'Permessi lutto',    short:'Lutto',         color:'--bg-stu' },
-        s:  { label:'Permessi sportivi', short:'Sport',         color:'--bg-stu' },
-        a:  { label:'Permessi matrimonio', short:'Matrimonio',  color:'--bg-stu' },
-        k:  { label:'Distacco speciale', short:'Distacco',      color:'--bg-coord' },
         dom:   { label:'Domeniche lavorate', short:'Domeniche', hex:'#0ea5e9', work:true },
         fest:  { label:'Festivi lavorati',   short:'Festivi',   hex:'#f59e0b', work:true },
         notti: { label:'Notti',              short:'Notti',     hex:'#1e3a8a', work:true }
