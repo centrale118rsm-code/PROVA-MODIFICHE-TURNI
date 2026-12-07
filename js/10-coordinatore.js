@@ -156,7 +156,7 @@
         const item = k => {
             const T = ABS_TYPES[k], list = r.dates[k] || [], n = list.length;
             // 07/12/2026 (Mat): si dice a quale anno valgono le ferie
-            const yNote = k === 'f' ? `Ferie ${SHIFT_YEAR}${r.nextF ? ` (anche ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} messi nel ${SHIFT_YEAR + 1})` : ''} · ` : k === 'v' ? `Ferie del ${SHIFT_YEAR - 1} fatte nel ${SHIFT_YEAR} · ` : '';
+            const yNote = k === 'f' ? `Ferie ${SHIFT_YEAR}${r.nextF ? ` (anche ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} messi nel ${SHIFT_YEAR + 1})` : ''} · ` : '';
             const sub = yNote + (k === 'p' && (r.counts.pn || 0) ? `+ ${r.counts.pn} usati dai permessi notte` : (n ? absRanges(list).length + (absRanges(list).length === 1 ? ' periodo' : ' periodi') : 'nessuno'));
             return `<div class="abd-item ${absOpenKey === k ? 'open' : ''} ${n ? '' : 'empty'}" id="abd-${k}">
                 <div class="abd-row" ${n ? `onclick="absToggle('${k}')"` : ''} style="--pc:${typeColor(k)}"><span class="sw"></span><span class="t"><b>${T.label}</b><small>${sub}</small></span><span class="n">${n}</span>${n ? '<span class="material-icons-round">expand_more</span>' : ''}</div>
