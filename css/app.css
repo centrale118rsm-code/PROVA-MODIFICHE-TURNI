@@ -520,6 +520,10 @@
         body.dark-mode .hs-table tr.hs-mrow th, body.dark-mode .hs-table tr.hs-mrow td { background: #1b2742; }
         .hs-wrap.hs-one .hs-table { width: 100%; font-size: 0.82rem; }
         .hs-wrap.hs-one .hs-table tbody th, .hs-wrap.hs-one .hs-table tbody td { height: 30px; }
+        .hs-table td.hs-sp, .hs-table th.hs-sp, .hs-table tr.hs-gap td { padding: 0; border: 0 !important; background: transparent; }
+        .hs-wrap.hs-virt .hs-name { overflow: hidden; text-overflow: ellipsis; max-width: none; }
+        .hs-wrap.hs-virt .hs-mtot { overflow: hidden; }
+        .hs-table tr.hs-today th.hs-date { background: linear-gradient(rgba(249,115,22,.12), rgba(249,115,22,.12)), var(--bg-card); }   /* oggi: la colonna dei giorni resta coprente quando si scorre di lato */
         .src-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         @media (max-width: 560px) { .src-switch { grid-template-columns: 1fr; } }
         .src-opt { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: 1.5px solid var(--cc-line); border-radius: 14px; background: var(--cc-surface); color: var(--cc-text); cursor: pointer; font-family: inherit; position: relative; }
@@ -3434,7 +3438,7 @@
         #des-all tr.we td.d, #des-all tr.we td.d small { color:#dc2626; }
         #des-all td.d .des-hol { display:block; margin-top:1px; font-size:6.5px; font-weight:900; letter-spacing:.2px; color:#fff; background:#dc2626; border-radius:3px; padding:1px 2px; max-width:52px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
         #des-all tr.hol td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S):not(.NG) { background:rgba(220,38,38,.12); }
-        #des-all tr.we td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S) { background:rgba(220,38,38,.05); }
+        #des-all tr.we td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S):not(.NG) { background:rgba(220,38,38,.05); }
         #des-all tr.today td { box-shadow:inset 0 1px 0 #f97316, inset 0 -1px 0 #f97316; }
         #des-all tr.today td.d { background:#f97316; color:#fff; } #des-all tr.today td.d small { color:#fff; }
         #des-all td.c { cursor:default; }
@@ -3450,7 +3454,7 @@
         @media (max-width:700px) {
             #des-all td { height:30px; font-size:12px; vertical-align:middle; }
             #des-all td.c { line-height:1; overflow:hidden; }
-            #des-all .des-fr { font-size:8.5px; letter-spacing:-.4px; line-height:1; }
+            #des-all .des-fr { font-size:8.5px; letter-spacing:.3px; line-height:1; writing-mode:vertical-rl; transform:rotate(180deg); margin:0 auto; display:inline-block; }
             #des-all .des-fr .fl { display:none; } #des-all .des-fr .fs { display:inline; }
             #des-all td.d { font-size:12.5px; line-height:1.1; }
             #des-all td.d small { font-size:9.5px; }
@@ -3458,11 +3462,23 @@
             #des-all thead th .vn { font-size:11.5px; }
             #des-all thead th.h-date, #des-all thead th.h-ass { font-size:10px; }
             #des-all tr.da-m td { font-size:.9rem; text-align:center; }
-            #des-all td.c.ins { box-shadow:inset 3px 0 0 #14532d !important; }
-            body.dark-mode #des-all td.c.ins { box-shadow:inset 3px 0 0 #86efac !important; }
-            .des-sum { justify-content:center; font-size:.78rem !important; gap:6px !important; }
-            .des-sum .des-pill { padding:4px 10px !important; }
+            #des-all td.c.ins { box-shadow:inset 2px 0 0 #14532d !important; }
+            body.dark-mode #des-all td.c.ins { box-shadow:inset 2px 0 0 #86efac !important; }
+            #des-all td.c.NG { font-size:8px; letter-spacing:-.3px; }
+            /* 07/12/2026 16:32 (Mat): più spazio al calendario: contatori su una riga sola che scorre */
+            .des-sum { flex-wrap:nowrap !important; overflow-x:auto; scrollbar-width:none; font-size:.72rem !important; gap:5px !important; padding:4px 8px !important; }
+            .des-sum::-webkit-scrollbar { display:none; }
+            .des-sum > * { flex-shrink:0; }
+            .des-sum .des-pill { padding:2px 8px !important; }
             .des-sum .des-who { margin-left:0; }
+            .des-bar { padding:4px 8px; gap:6px; }
+            .des-bar .ov-btn { height:34px; min-height:34px; }
+            .des-bar2 { padding:4px 8px !important; }
+            .des-seg button { height:30px; }
+            .des-b2 { height:34px; }
+            #des-all thead th { height:72px; padding:2px 0; }
+            #des-all thead th .vn { max-height:68px; font-size:10.5px; }
+            #des-all tr.da-m td { top:72px; padding:3px 10px; }
         }
         #des-all td.c.nt::after { content:none; }
         #des-all td.a { font-size:10px; color:var(--text-sec); background:var(--bg-card); border-left:2px solid var(--border); }

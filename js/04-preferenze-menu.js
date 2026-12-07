@@ -105,23 +105,53 @@
     // Nelle finestre nessuna scritta sotto i 12 px (14 px con "Scritte più grandi" in Opzioni › Aspetto).
     // Il calendario resta fuori: lì decide "Grandezza del testo".
     const MINFS_ROOTS = '.modal-content, #me-body, #mn-head, #mn-body, #bnav, #guide-view, #ch-body, #acct-gate, #notif-center, .nc-panel';
-    function minFsFix(root) {
-        const min = prefs && prefs.bigText && root.id !== 'bnav' ? 14 : 12;   // la barra in basso resta a 12: sei tasti devono starci
-        root.querySelectorAll('[data-mfs]').forEach(el => { el.style.fontSize = ''; delete el.dataset.mfs; });
-        root.querySelectorAll('*').forEach(el => {
-            if(el instanceof SVGElement || el.closest('svg, canvas, .th-av')) return;
+    // 07/12/2026 (Conteggio orario lentissimo): prima si leggeva e si correggeva una casella alla volta
+    // (ogni correzione obbligava il telefono a ricalcolare tutta la finestra prima della lettura dopo):
+    // con le tabelle grandi erano secondi di blocco a ogni aggiornamento. Ora prima tutte le letture,
+    // poi tutte le correzioni; e nelle finestre molto grandi si guardano solo le parti appena aggiunte.
+    function minFsScan(els, min) {
+        const fix = [];
+        for(const el of els) {
+            if(el instanceof SVGElement || el.closest('svg, canvas, .th-av')) continue;
             let txt = false; for(const n of el.childNodes) if(n.nodeType === 3 && n.textContent.trim()) { txt = true; break; }
-            if(!txt) return;
+            if(!txt) continue;
             const fs = parseFloat(getComputedStyle(el).fontSize);
-            if(fs && fs < min - 0.05) { el.style.fontSize = min + 'px'; el.dataset.mfs = '1'; }
-        });
+            if(fs && fs < min - 0.05) fix.push(el);
+        }
+        fix.forEach(el => { el.style.fontSize = min + 'px'; el.dataset.mfs = '1'; });
+    }
+    function minFsMin(root) { return prefs && prefs.bigText && root.id !== 'bnav' ? 14 : 12; }   // la barra in basso resta a 12: sei tasti devono starci
+    function minFsFix(root) {
+        root.querySelectorAll('[data-mfs]').forEach(el => { el.style.fontSize = ''; delete el.dataset.mfs; });
+        minFsScan(root.querySelectorAll('*'), minFsMin(root));
     }
     function minFsAll() { document.querySelectorAll(MINFS_ROOTS).forEach(minFsFix); }
-    let minFsQ = new Set(), minFsT = null;
+    const MINFS_BIG = 1500;   // oltre questi elementi si controllano solo le parti nuove
+    let minFsQ = new Map(), minFsT = null;
+    function minFsRun() {
+        const q = [...minFsQ]; minFsQ.clear(); minFsT = null;
+        q.forEach(([r, x]) => {
+            try {
+                if(!r.isConnected) return;
+                if(x.full || r.getElementsByTagName('*').length <= MINFS_BIG) { minFsFix(r); return; }
+                const els = [];
+                x.nodes.forEach(n => { if(!n.isConnected || !r.contains(n)) return; els.push(n); if(x.deep.has(n)) els.push(...n.getElementsByTagName('*')); });
+                minFsScan(els, minFsMin(r));
+            } catch(e) {}
+        });
+    }
     try {
         new MutationObserver(list => {
-            for(const m of list) { const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; const r = t && t.closest && t.closest(MINFS_ROOTS); if(r && !(m.type === 'attributes')) minFsQ.add(r); }
-            if(minFsQ.size && !minFsT) minFsT = setTimeout(() => { const q = [...minFsQ]; minFsQ.clear(); minFsT = null; q.forEach(r => { try { minFsFix(r); } catch(e) {} }); }, 80);
+            for(const m of list) {
+                if(m.type === 'attributes') continue;
+                const t = m.target.nodeType === 1 ? m.target : m.target.parentElement; const r = t && t.closest && t.closest(MINFS_ROOTS); if(!r) continue;
+                let x = minFsQ.get(r); if(!x) minFsQ.set(r, x = { nodes: new Set(), deep: new Set(), full: false });
+                if(x.nodes.size > 5000) { x.full = true; continue; }
+                if(m.type === 'characterData') { x.nodes.add(t); continue; }
+                x.nodes.add(t);
+                m.addedNodes.forEach(n => { if(n.nodeType === 1) { x.nodes.add(n); x.deep.add(n); } });
+            }
+            if(minFsQ.size && !minFsT) minFsT = setTimeout(minFsRun, 80);
         }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     } catch(e) {}
     if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(minFsAll, 300)); else setTimeout(minFsAll, 300);
