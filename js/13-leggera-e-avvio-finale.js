@@ -169,6 +169,11 @@
         let prevSubVal= (prevInfo?.subV || "").toString().trim().toLowerCase();
         let prevRawVal= (prevInfo?.v   || "").toString().trim().toUpperCase().replace(/\s+/g,'');
         let supVal    = (info.supV  || "").toString().trim();
+        // 07/12/2026 (Mat): 5° giorno di ferie di fila = RIPOSO, come se l'avesse messo il coordinatore
+        if((subVal === 'f' || subVal === 'v') && fmtCellCtx && fmtCellCtx.info === info && typeof absFifthRest === 'function') {
+            let fifth = false; try { fifth = absFifthRest(fmtCellCtx.r, fmtCellCtx.c); } catch(e) {}
+            if(fifth) return formatCell({ v: 'R', subV: '' }, prevInfo, showGraziella, repOverride);
+        }
 
         // ── reperibilità ─────────────────────────────────────────────────────
         let isReperibile = false;
