@@ -3432,6 +3432,8 @@
         #des-all td.d { font-size:10.5px; font-weight:800; color:var(--text-main); white-space:nowrap; background:var(--date-col-bg); line-height:1.05; }
         #des-all td.d small { font-size:8.5px; font-weight:700; color:var(--text-sec); margin-left:2px; }
         #des-all tr.we td.d, #des-all tr.we td.d small { color:#dc2626; }
+        #des-all td.d .des-hol { display:block; margin-top:1px; font-size:6.5px; font-weight:900; letter-spacing:.2px; color:#fff; background:#dc2626; border-radius:3px; padding:1px 2px; max-width:52px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #des-all tr.hol td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S):not(.NG) { background:rgba(220,38,38,.12); }
         #des-all tr.we td.c:not(.F):not(.P):not(.R):not(.V):not(.VR):not(.S) { background:rgba(220,38,38,.05); }
         #des-all tr.today td { box-shadow:inset 0 1px 0 #f97316, inset 0 -1px 0 #f97316; }
         #des-all tr.today td.d { background:#f97316; color:#fff; } #des-all tr.today td.d small { color:#fff; }
