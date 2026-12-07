@@ -931,7 +931,7 @@
         let prevRow = finalData[i-1];
         const isoDate = ymd(dateObj); fmtDateCtx = isoDate;
         rtCols.forEach(d => {
-            let cellInfo = row[d.idx] || { v:"", subV:"" };
+            let cellInfo = row[d.idx] || { v:"", subV:"" }; fmtCellCtx = { info: cellInfo, r: i, c: d.idx };
             let prevCellInfo = prevRow ? prevRow[d.idx] : null;
             let v = (cellInfo.v || "").toString().trim();
             if(isRepStr(v)) { let si = v.indexOf('/'); if(si !== -1) v = v.substring(0, si).trim(); }
