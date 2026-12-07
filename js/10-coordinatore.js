@@ -1111,7 +1111,7 @@
             const header = (finalData[0] || []).slice(3);
             const newBase = header.filter(n => !operatorConfig.removed[n]);
             const batch = db.batch(), now = new Date().toISOString();
-            batch.set(cfgRef('anno_' + activeYear), { year: activeYear, baseNames: header, contract: operatorConfig.contract || {}, allow: operatorConfig.allow || {}, removed: operatorConfig.removed || {}, nameOverrides, closedAt: now, closedBy: whoAmI() });
+            batch.set(cfgRef('anno_' + activeYear), { year: activeYear, baseNames: header, contract: operatorConfig.contract || {}, allow: operatorConfig.allow || {}, removed: operatorConfig.removed || {}, nameOverrides, closedAt: now, closedBy: whoAmI(), saldoFine: yearEndSaldi(), saldoFineAt: now });
             batch.update(cfgRef('settings'), { activeYear: next, archivedYears: [...new Set(archivedYears.concat([activeYear]))], operatorConfig: Object.assign({}, operatorConfig, { baseNames: newBase, added: [], removed: {}, allow: {} }) });
             let conv = 0;
             for(let m = 0; m < CO_CARRY_MONTHS; m++) {

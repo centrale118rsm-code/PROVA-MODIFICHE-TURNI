@@ -1061,6 +1061,7 @@
     // JSON con le chiavi in ordine: Firestore restituisce le mappe in un ordine diverso
     function stableJson(o) { return JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v); }
     function publishSaldi() {
+        try { publishSaldoFine(); } catch(e) { console.warn(e); }   // anche il motore: saldo ore al 31/12
         if(SERVER_MODE || !fbReady || !appBooted || isViewingArchive() || !finalData.length || !fbMonthsReady()) return;
         const all = buildDaysIndex(), operatori = {};
         drivers.forEach(d => {
