@@ -376,7 +376,9 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
     const avAskWaits = r => !!r && r.type === 'cambio_turno' && !!r.swapWith && !r.shiftMove && r.needsAccept === true && !r.accepted && !r.refused && !r.obscured;
     const avShiftName = c => ({ M: 'mattina', P: 'pomeriggio', N: 'notte', R: 'riposo', S: 'smonto' })[String(c || '').toUpperCase().charAt(0)] || String(c || '');
     const avAskDay = iso => { const p = String(iso || '').split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; };
-    const avAskDetail = r => `${r.name} ti chiede il cambio turno di ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? `: tu faresti ${avShiftName(r.myShift)}, ${r.name} farebbe ${avShiftName(r.otherShift)}.` : '.');
+    const avAskDetail = r => (r.nightSwap && r.otherDate)   // cambio notte (07/12/2026): due notti in giorni diversi
+        ? `${r.name} ti chiede il cambio notte: ${r.name} farebbe la tua notte di ${avAskDay(r.otherDate)}, tu faresti la sua notte di ${avAskDay(r.dateFrom)}.` + (r.nightSwapKind && r.nightSwapKind !== 'swap' ? ' Con mattina + notte: lo inserisce il coordinatore.' : '')
+        : `${r.name} ti chiede il cambio turno di ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? `: tu faresti ${avShiftName(r.myShift)}, ${r.name} farebbe ${avShiftName(r.otherShift)}.` : '.');
     function avAskScan(docs, me, seen, first) {
         const out = [];
         Object.keys(AV_ASKS).forEach(k => delete AV_ASKS[k]);
@@ -449,9 +451,12 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
             if (ok) {
                 await db.collection(coll).doc(id).update({ accepted: true, acceptedBy: me, acceptedAt: now });
                 // come il portale: lo scambio entra nei turni (turno_overrides, id = id della richiesta)
-                if (r.dateFrom) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                // cambio notte (07/12/2026): notti lontane = due scambi (la mia notte e la sua); con mattina + notte lo fa il coordinatore
+                const nightHand = r.nightSwap === true && (r.nightSwapKind !== 'swap' || !r.otherDate);
+                const second = r.nightSwap ? r.otherDate : r.restDateOther;
+                if (r.dateFrom && !nightHand) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
                 // riposo restituito in un altro giorno (stessa richiesta): quel giorno lo scambio si fa al contrario, come nel portale
-                if (r.restDateOther) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: r.restDateOther, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                if (second && !nightHand) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: second, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
             } else {
                 await db.collection(coll).doc(id).update({ refused: true, refusedBy: me, refusedAt: now, obscured: true });
                 await db.collection('turno_overrides').doc(id).delete().catch(() => {});
