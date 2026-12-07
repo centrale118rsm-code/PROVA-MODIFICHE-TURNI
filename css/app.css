@@ -520,6 +520,10 @@
         body.dark-mode .hs-table tr.hs-mrow th, body.dark-mode .hs-table tr.hs-mrow td { background: #1b2742; }
         .hs-wrap.hs-one .hs-table { width: 100%; font-size: 0.82rem; }
         .hs-wrap.hs-one .hs-table tbody th, .hs-wrap.hs-one .hs-table tbody td { height: 30px; }
+        .hs-table td.hs-sp, .hs-table th.hs-sp, .hs-table tr.hs-gap td { padding: 0; border: 0 !important; background: transparent; }
+        .hs-wrap.hs-virt .hs-name { overflow: hidden; text-overflow: ellipsis; max-width: none; }
+        .hs-wrap.hs-virt .hs-mtot { overflow: hidden; }
+        .hs-table tr.hs-today th.hs-date { background: linear-gradient(rgba(249,115,22,.12), rgba(249,115,22,.12)), var(--bg-card); }   /* oggi: la colonna dei giorni resta coprente quando si scorre di lato */
         .src-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         @media (max-width: 560px) { .src-switch { grid-template-columns: 1fr; } }
         .src-opt { display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: 1.5px solid var(--cc-line); border-radius: 14px; background: var(--cc-surface); color: var(--cc-text); cursor: pointer; font-family: inherit; position: relative; }
