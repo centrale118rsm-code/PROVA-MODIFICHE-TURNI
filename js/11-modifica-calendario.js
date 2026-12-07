@@ -89,6 +89,7 @@
         let valSrc = { v: cellSrc.v||"", subV: cellSrc.subV||"" };
         if(cellSrc.customMinutes !== undefined) valSrc.customMinutes = cellSrc.customMinutes;
         if(cellSrc.perm) valSrc.perm = cellSrc.perm;
+        if(+cellSrc.coY) valSrc.coY = +cellSrc.coY;   // trascinando un C.O. 2027 restano C.O. 2027 (prima diventavano residue)
         let list = [];
         for(let r=lo; r<=hi; r++) {
             if(!finalData[r]) continue;
