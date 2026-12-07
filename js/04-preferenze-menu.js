@@ -165,7 +165,7 @@
         return [
             // 28/11/2026 notte (critica): "La mia pagina" sta già nella barra in basso, qui non si ripete
             { id:'mine', icon:'event_available', label:'Ferie e conteggi', desc:'Ore, assenze, ferie desiderate e consigli', color:'#1d4ed8', children: [
-                { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Ore, assenze ed equità dell’anno', color: MN_COLORS.ore, run: () => openHoursModal() },
+                { id:'conti', icon:'query_stats', label:'Conteggi', desc:'Assenze, ore ed equità dell’anno', color: MN_COLORS.ore, run: () => openAbsModal() },
                 { id:'desid', icon:'beach_access', label:'Ferie desiderate', desc:'Scrivi le ferie e i permessi che vorresti, nella tua colonna', color:'#16a34a', run: () => openDesiderate() },
                 { id:'ferie', icon:'tips_and_updates', label:'Quando fare ferie', desc:'Giorni e periodi consigliati per ferie e permessi', color:'#16a34a', run: () => openFerieAdvice() }
             ] },
@@ -211,8 +211,8 @@
     // In cima a ognuna delle tre finestre c'è la stessa fila di schede: si passa dall'una
     // all'altra senza chiudere. Il tasto indietro del telefono chiude quella aperta.
     const CONTI = [
-        { k:'ore', id:'hours-modal', ic:'query_stats', l:'Ore', open: () => openHoursModal(), close: () => closeHoursModal() },
         { k:'assenze', id:'abs-modal', ic:'event_busy', l:'Assenze', open: () => openAbsModal(), close: () => closeAbsModal() },
+        { k:'ore', id:'hours-modal', ic:'query_stats', l:'Ore', open: () => openHoursModal(), close: () => closeHoursModal() },
         { k:'equita', id:'eq-modal', ic:'balance', l:'Equità', open: () => openEquity(), close: () => closeEquity() }
     ];
     function contiTabsInstall() {

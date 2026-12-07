@@ -3445,6 +3445,25 @@
         #des-all td.c.P { background:var(--bg-perm); color:var(--t-perm); }
         #des-all td.c.R, #des-all td.c.VR { background:var(--c-R); color:var(--t-R); }
         #des-all .des-fr { display:block; font-size:7px; line-height:1.05; font-weight:900; letter-spacing:-.2px; }
+        #des-all .des-fr b { font-weight:900; } #des-all .des-fr .fs { display:none; }
+        /* 07/12/2026 (Mat): da telefono la vista Tutti più leggibile: scritte centrate e più grandi */
+        @media (max-width:700px) {
+            #des-all td { height:30px; font-size:12px; vertical-align:middle; }
+            #des-all td.c { line-height:1; overflow:hidden; }
+            #des-all .des-fr { font-size:8.5px; letter-spacing:-.4px; line-height:1; }
+            #des-all .des-fr .fl { display:none; } #des-all .des-fr .fs { display:inline; }
+            #des-all td.d { font-size:12.5px; line-height:1.1; }
+            #des-all td.d small { font-size:9.5px; }
+            #des-all td.a { font-size:12px; }
+            #des-all thead th .vn { font-size:11.5px; }
+            #des-all thead th.h-date, #des-all thead th.h-ass { font-size:10px; }
+            #des-all tr.da-m td { font-size:.9rem; text-align:center; }
+            #des-all td.c.ins { box-shadow:inset 3px 0 0 #14532d !important; }
+            body.dark-mode #des-all td.c.ins { box-shadow:inset 3px 0 0 #86efac !important; }
+            .des-sum { justify-content:center; font-size:.78rem !important; gap:6px !important; }
+            .des-sum .des-pill { padding:4px 10px !important; }
+            .des-sum .des-who { margin-left:0; }
+        }
         #des-all td.c.nt::after { content:none; }
         #des-all td.a { font-size:10px; color:var(--text-sec); background:var(--bg-card); border-left:2px solid var(--border); }
         #des-all td.a.a1 { color:#166534; } #des-all td.a.a2 { background:#fef3c7; color:#92400e; } #des-all td.a.a3 { background:#fee2e2; color:#b91c1c; }
