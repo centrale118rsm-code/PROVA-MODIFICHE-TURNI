@@ -1188,6 +1188,24 @@
         }
         return flat ? 'F6' : code;
     }
+    // 07/12/2026 (Mat): dentro un periodo di ferie (C.O. 'f' o residue 'v') ogni 5° giorno di fila è
+    // RIPOSO: non scala le ferie e nel calendario si vede come un riposo messo dal coordinatore.
+    // La conta riparte dopo un riposo vero (anche una casella di ferie con scritto R). Le ore restano
+    // quelle del ciclo (absCycleCode), come nel file Excel.
+    function absFerieSub(r, c) { const s = String(((finalData[r] || [])[c] || {}).subV || '').trim().toLowerCase(); return s === 'f' || s === 'v'; }
+    function absCellIsR(r, c) { return /^r(iposo)?$/i.test(String(((finalData[r] || [])[c] || {}).v || '').split('/')[0].trim()); }
+    function absFifthRest(rowIdx, colIdx) {
+        if(rowIdx < 1 || !finalData[rowIdx] || !absFerieSub(rowIdx, colIdx) || absCellIsR(rowIdx, colIdx)) return false;
+        let start = rowIdx; while(start - 1 >= 1 && finalData[start - 1] && absFerieSub(start - 1, colIdx)) start--;
+        let run = 0;
+        for(let r = start; r <= rowIdx; r++) {
+            if(absCellIsR(r, colIdx)) { run = 0; continue; }
+            if(++run === 5) { if(r === rowIdx) return true; run = 0; }
+        }
+        return false;
+    }
+    // giorno di assenza che non conta (riposo): ferie → 5° giorno o R scritto; altre assenze → riposo del ciclo
+    function absRestDay(r, c) { return absFerieSub(r, c) ? (absCellIsR(r, c) || absFifthRest(r, c)) : absCycleCode(r, c) === 'R'; }
     // ore di un giorno di assenza secondo absCycleCode
     function absCycleMinutes(code, rowIdx, colIdx) {
         if(code === 'D') return minutesFromRange(diurniSched('m', repRowDate(rowIdx)));
