@@ -114,6 +114,7 @@
     }
     function desCellHtml(info, mine, note, ok, third) {
         let h = desCellHtml0(info, mine);
+        if(info && info.ins) h = h.replace('<div class="cell', '<div class="cell des-ins');
         if(third && info) h = h.replace('<div class="cell', '<div class="cell des-3rd').replace(/<\/div>$/, '<span class="des-3rd-t" title="Sei il terzo in ferie: ce ne sono già 2">3°</span></div>');
         if(ok && info) h = h.replace('<div class="cell', '<div class="cell des-okc').replace(/<\/div>$/, '<span class="des-okt" title="Già inserito nei turni">✓</span></div>');
         return note ? h.replace('<div class="cell', '<div title="' + esc(note) + '" class="cell').replace(/<\/div>$/, '<span class="des-nt">nota<i></i></span></div>') : h;
@@ -157,7 +158,15 @@
             if(fif === true || (fif == null && run % 5 === 0)) { out[key] = { t: 'VR', fifth: true }; run = 0; }
             else out[key] = { t: 'V' };
         });
+        // 07/12/2026 (Mat): ferie residue o ferie già inserite nei turni = barretta sottile (ins) in ogni casella
+        yd.forEach(({ key }) => { const o = out[key]; if(o && desInShifts(d, key, y)) out[key] = Object.assign({}, o, { ins: true }); });
         return out;
+    }
+    function desInShifts(d, key, y) {
+        if(!d || !finalData.length) return false;
+        const r = repRowOfDate(y + '-' + key); if(!r || shiftRowYear(r) !== y) return false;
+        const s = String(((finalData[r] || [])[d.idx] || {}).subV || '').trim().toLowerCase();
+        return s === 'f' || s === 'v';
     }
     function desCellHtml0(info, mine) {
         if(!info) return mine ? '<div class="cell empty des-mine">+</div>' : '<div class="cell empty">-</div>';
@@ -364,7 +373,7 @@
                 if(td.classList.contains('c')) {
                     const idx = +td.dataset.col, r = R.get(idx)[key], nt = N.get(idx)[key], okd = r && O.get(idx)[key];
                     if(r) ass++;
-                    const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '') + (r && T3[key] && T3[key].has(idx) ? ' x3' : '');
+                    const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '') + (r && r.ins ? ' ins' : '') + (r && T3[key] && T3[key].has(idx) ? ' x3' : '');
                     if(td.className !== cls) { td.className = cls; td.innerHTML = (r && (r.t === 'V' || r.t === 'S') ? '<span class="des-fr">FERIE<br>RES.</span>' : r ? (r.t === 'VR' ? 'R' : r.t) : '') + (nt ? '<span class="des-nt">nota<i></i></span>' : ''); td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : ''); }
                 } else if(td.classList.contains('a')) {
                     const cls = 'a' + (ass >= 4 ? ' a3' : ass >= 3 ? ' a2' : ass ? ' a1' : '');
@@ -396,7 +405,7 @@
                 const hol = H[m + '-' + d], wd = dt.getDay();
                 const isToday = y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
                 if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S') ms++; }   // le residue (V) non contano qui
-                const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', r && T3[key] && T3[key].has(who.idx) ? 'x3' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
+                const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', r && r.ins ? 'ins' : '', r && T3[key] && T3[key].has(who.idx) ? 'x3' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
                 const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : r.manual ? 'Riposo (messo a mano)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
                 const nt = notes[key];
                 cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : 'RIP'}</small>` : ''}${nt ? '<span class="des-nt">nota<i></i></span>' : ''}</button>`;
