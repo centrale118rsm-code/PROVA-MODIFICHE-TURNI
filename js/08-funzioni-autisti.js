@@ -1178,7 +1178,7 @@
             + `<div class="ab-kpi2 today"><small>Assenti oggi</small><b>${absentToday.length}<span> ${absentToday.length === 1 ? 'persona' : 'persone'}</span></b><em>${esc(absentToday.slice(0, 4).join(', ') || 'nessuno')}${absentToday.length > 4 ? '…' : ''}</em></div>`;
         const otherKeys = ABS_OTHER, otherShown = rows.some(r => otherKeys.some(k => r.counts[k])), psShown = rows.some(r => r.hours.ps > 0);
         const headL = `<th class="ab-op">${year ? 'Anno ' + SHIFT_YEAR : mName}</th>`;
-        const head = `<th>Ferie (C.O.)</th><th>Perm. straord.</th><th>Perm. notte</th><th>Perm. legge</th>${psShown ? '<th>Sindacale</th>' : ''}<th>Malattia</th><th>Recuperi</th><th title="Ferie residue del ${SHIFT_YEAR - 1} fatte nel ${SHIFT_YEAR}">Res. ${SHIFT_YEAR - 1}</th>${year ? `<th title="Ferie del ${SHIFT_YEAR} messe nel ${SHIFT_YEAR + 1} (ferie residue)">Res. ${SHIFT_YEAR} nel ${SHIFT_YEAR + 1}</th>` : ''}${otherShown ? '<th>Altre</th>' : ''}<th>Totale</th>`;
+        const head = `<th>Ferie (C.O.)</th><th>Perm. straord.</th><th>Perm. notte</th><th>Perm. legge</th>${psShown ? '<th>Sindacale</th>' : ''}<th>Malattia</th><th>Recuperi</th>${year ? `<th title="Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}">Res. ${SHIFT_YEAR} nel ${SHIFT_YEAR + 1}</th>` : '<th title="Ferie residue fatte in questo mese">Ferie res.</th>'}${otherShown ? '<th>Altre</th>' : ''}<th>Totale</th>`;
         const body = rows.map((r, i) => {
             const c = k => r.counts[k] || 0, other = otherKeys.reduce((a, k) => a + c(k), 0), q = year ? absQuota(r) : null;
             return { attrs: `class="${r.isMe ? 'me' : ''}" onclick="absOpenDetail(${r.d.idx})"`,
@@ -1188,7 +1188,7 @@
                     <td>${year ? absMeter3(q.pn) : absPillN(c('pn'), 'pn')}</td>
                     <td>${year ? absMeter3(q.pl) : absPillN(r.hours.pl, 'pl', 'h')}</td>
                     ${psShown ? `<td>${absPillN(r.hours.ps, 'ps', 'h')}</td>` : ''}
-                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td><td>${absPillN(c('v'), 'v')}</td>${year ? `<td>${absPillN(r.nextF || 0, 'v')}</td>` : ''}
+                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td>${year ? `<td>${absPillN(r.nextF || 0, 'v')}</td>` : `<td>${absPillN(c('v'), 'v')}</td>`}
                     ${otherShown ? `<td>${other ? `<span class="ab-pill" style="--pc:#94a3b8" title="${esc(otherKeys.filter(k => c(k)).map(k => ABS_TYPES[k].label + ' ' + c(k)).join(', '))}">${other}</span>` : '<span class="ab-dot">·</span>'}</td>` : ''}
                     <td><span class="ab-tot">${r.total || '·'}</span></td>` };
         });
@@ -1202,7 +1202,7 @@
     function absResHtml(r, Q) {
         if(!r || !Q || !Q.co) return '';
         const nx = r.nextF || 0, left = Math.round((Q.co.max - Q.co.used) * 100) / 100, g = n => n === 1 ? 'giorno' : 'giorni';
-        return `<div class="ab-res" style="grid-template-columns:1fr"><div style="--pc:${typeColor('v')}"><small>Ferie residue in programma nel ${SHIFT_YEAR + 1}</small><b>${nx} ${g(nx)} effettivi</b><em>ferie del ${SHIFT_YEAR} messe nel ${SHIFT_YEAR + 1} (senza i riposi) · contano nelle ferie ${SHIFT_YEAR} · ${left > 0 ? 'ne restano ' + absFmtQ(left, '') + ' da mettere' : left < 0 ? 'oltre di ' + absFmtQ(-left, '') : 'nessuna rimasta'}</em></div></div>`;
+        return `<div class="ab-res" style="grid-template-columns:1fr"><div style="--pc:${typeColor('v')}"><small>Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}</small><b>${nx} ${g(nx)} effettivi</b><em>ferie del ${SHIFT_YEAR} messe nel ${SHIFT_YEAR + 1} (senza i riposi) · contano nelle ferie ${SHIFT_YEAR} · ${left > 0 ? 'ne restano ' + absFmtQ(left, '') + ' da mettere' : left < 0 ? 'oltre di ' + absFmtQ(-left, '') : 'nessuna rimasta'}</em></div></div>`;
     }
     // dettaglio della persona: contatori con fatti/in programma/restano e grafico mese per mese
     function renderAbsDetail() {
