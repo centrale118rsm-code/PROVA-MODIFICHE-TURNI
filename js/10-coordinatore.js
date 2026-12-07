@@ -133,10 +133,11 @@
     function absRanges(dates) {
         const out = []; let start = null, prev = null;
         const flush = () => { if(!start) return; const n = Math.round((prev - start) / 86400000) + 1;
-            const f = dt => dt.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'long' });
+            const f = dt => dt.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'long', year:'numeric' });   // 07/12/2026 (Mat): sempre con l'anno
             const wd = dt => dt.toLocaleDateString('it-IT', { weekday:'short' });
             const from = start.getMonth() === prev.getMonth() ? `${wd(start)} ${start.getDate()}` : start.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'long' });
-            out.push([n === 1 ? f(start) : `${from} \u2013 ${f(prev)}`, n === 1 ? '1 giorno' : n + ' giorni']); };
+            const yTag = prev.getFullYear() > SHIFT_YEAR ? ` · nel ${prev.getFullYear()}` : '';
+            out.push([n === 1 ? f(start) : `${from} \u2013 ${f(prev)}`, (n === 1 ? '1 giorno' : n + ' giorni') + yTag]); };
         dates.slice().sort((a, b) => a - b).forEach(dt => { if(prev && Math.round((dt - prev) / 86400000) === 1) prev = dt; else { flush(); start = dt; prev = dt; } });
         flush(); return out;
     }
@@ -154,7 +155,9 @@
         };
         const item = k => {
             const T = ABS_TYPES[k], list = r.dates[k] || [], n = list.length;
-            const sub = k === 'p' && (r.counts.pn || 0) ? `+ ${r.counts.pn} usati dai permessi notte` : (n ? absRanges(list).length + (absRanges(list).length === 1 ? ' periodo' : ' periodi') : 'nessuno');
+            // 07/12/2026 (Mat): si dice a quale anno valgono le ferie
+            const yNote = k === 'f' ? `Ferie ${SHIFT_YEAR}${r.nextF ? ` (anche ${r.nextF} ${r.nextF === 1 ? 'giorno' : 'giorni'} messi nel ${SHIFT_YEAR + 1})` : ''} · ` : k === 'v' ? `Ferie del ${SHIFT_YEAR - 1} fatte nel ${SHIFT_YEAR} · ` : '';
+            const sub = yNote + (k === 'p' && (r.counts.pn || 0) ? `+ ${r.counts.pn} usati dai permessi notte` : (n ? absRanges(list).length + (absRanges(list).length === 1 ? ' periodo' : ' periodi') : 'nessuno'));
             return `<div class="abd-item ${absOpenKey === k ? 'open' : ''} ${n ? '' : 'empty'}" id="abd-${k}">
                 <div class="abd-row" ${n ? `onclick="absToggle('${k}')"` : ''} style="--pc:${typeColor(k)}"><span class="sw"></span><span class="t"><b>${T.label}</b><small>${sub}</small></span><span class="n">${n}</span>${n ? '<span class="material-icons-round">expand_more</span>' : ''}</div>
                 <div class="abd-dates">${absRanges(list).map(([a, b]) => `<div><span>${a}</span><span>${b}</span></div>`).join('')}</div>
