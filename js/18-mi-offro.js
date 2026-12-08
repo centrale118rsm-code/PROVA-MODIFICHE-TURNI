@@ -75,11 +75,12 @@ function moBlock(d, date, s, R) {
 function moRef() { return cfgRef('offerte'); }
 function listenOfferte() {
     if(!fbReady || SERVER_MODE || listenOfferte.on) return; listenOfferte.on = true;
-    moRef().onSnapshot(doc => {
+    listenOfferte.unsub = moRef().onSnapshot(doc => {
+        listenOfferte.tries = 0;
         const x = doc.exists ? (doc.data() || {}) : {}, obj = v => (v && typeof v === 'object') ? v : {};
         moData = { off: obj(x.off), cerca: obj(x.cerca), asg: obj(x.asg), cnt: obj(x.cnt), lib: obj(x.lib), vol: obj(x.vol) };
         moReady = true; moAnnounce(); moAfterChange();
-    }, err => console.error('Errore ascolto offerte:', err));
+    }, err => fbListenFailed(listenOfferte, 'offerte', err));
 }
 function moWrite(patch) {
     if(!fbReady) { ccToast('Senza connessione: non salvato.', true); return false; }
@@ -531,8 +532,7 @@ function moNavCount() { const el = document.getElementById('cc-count-offerte'); 
         b.innerHTML = '<span class="material-icons-round" style="font-size:20px">volunteer_activism</span><span>Reperibilità cedute</span><span class="cc-count" id="cc-count-offerte"></span>';
         rb.insertAdjacentElement('afterend', b);
     }
-    const t = setInterval(() => { if(typeof fbReady !== 'undefined' && fbReady && !SERVER_MODE) { clearInterval(t); listenOfferte(); } }, 1500);
-    setTimeout(() => clearInterval(t), 120000);
+    fbWhenSignedIn(listenOfferte);
 })();
 function renderCcOfferte() {
     const main = document.getElementById('cc-main'), R = repData(), all = moAllOffers();

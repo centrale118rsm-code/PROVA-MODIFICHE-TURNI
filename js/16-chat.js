@@ -50,9 +50,32 @@ function chatUnreadTotal() { return chatMyConvs().reduce((a, c) => a + chatUnrea
 
 // ── Firebase ─────────────────────────────────────────────────────────────
 let chatSeen = null;
+// 08/12/2026: chat e offerte si ascoltano solo DOPO l'accesso anonimo a Firebase. Prima partivano appena
+// Firebase era caricato: con rete lenta arrivavano prima dell'accesso, le regole rispondevano
+// "permission-denied" (errore "Errore ascolto offerte") e l'ascolto restava spento fino alla riapertura.
+function fbWhenSignedIn(fn) {
+    let done = false;
+    const go = () => { if(done) return; done = true; fn(); };
+    const t = setInterval(() => {
+        if(typeof fbReady === 'undefined' || !fbReady || SERVER_MODE || typeof fbAuth === 'undefined' || !fbAuth) return;
+        clearInterval(t);
+        if(fbAuth.currentUser) return go();
+        let off = null;
+        off = fbAuth.onAuthStateChanged(u => { if(u) { if(off) off(); go(); } });
+    }, 1500);
+    setTimeout(() => clearInterval(t), 120000);
+}
+// un ascolto che si interrompe per errore viene riattaccato (max 3 volte); l'errore si registra solo se non riparte
+function fbListenFailed(f, label, err) {
+    if(f.unsub) { try { f.unsub(); } catch(e) {} f.unsub = null; }
+    f.on = false; f.tries = (f.tries || 0) + 1;
+    if(f.tries <= 3) { console.warn('Ascolto ' + label + ' interrotto, riprovo:', err && err.code); setTimeout(() => fbWhenSignedIn(f), 5000 * f.tries); }
+    else console.error('Errore ascolto ' + label + ':', err);
+}
 function listenChat() {
     if(!fbReady || SERVER_MODE || listenChat.on) return; listenChat.on = true;
-    cfgRef('chat').onSnapshot(doc => {
+    listenChat.unsub = cfgRef('chat').onSnapshot(doc => {
+        listenChat.tries = 0;
         const d = doc.exists ? (doc.data() || {}) : {};
         const conv = {}, msg = {};
         Object.keys(d.conv || {}).forEach(k => { const c = d.conv[k]; if(c && Array.isArray(c.members) && c.members.length) conv[k] = c; });
@@ -61,7 +84,7 @@ function listenChat() {
         chatSeen = new Set(Object.keys(msg));
         if(before) chatAnnounce(Object.keys(msg).filter(k => !before.has(k)));
         chatAfterChange();
-    }, err => console.error('Errore ascolto chat:', err));
+    }, err => fbListenFailed(listenChat, 'chat', err));
 }
 // un messaggio nuovo per me, mentre l'app è aperta: avviso in basso e vibrazione
 function chatAnnounce(ids) {
@@ -383,8 +406,7 @@ function chatBadges() {
         b.insertAdjacentElement('afterend', n);
     }
     // in ascolto appena Firebase è pronto (una sola lettura del documento, poi solo le novità)
-    const t = setInterval(() => { if(typeof fbReady !== 'undefined' && fbReady && !SERVER_MODE) { clearInterval(t); listenChat(); } }, 1500);
-    setTimeout(() => clearInterval(t), 120000);
+    fbWhenSignedIn(listenChat);
 })();
 // 04/12/2026 (Mat): il tasto Chat · Note apre due riquadri grandi, Chat a sinistra e Note a destra
 function openChatNotePick() {
