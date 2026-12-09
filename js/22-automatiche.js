@@ -65,7 +65,7 @@
     function auIsDone(id) { const d = id && auDone && auDone[id]; return !!(d && (d.how === 'auto' || d.how === 'mano')); }
     function auEligible(r) {
         if(!r || r.obscured || r.refused || r.insertedInShifts) return false;
-        if(r.needsAccept === true && !r.accepted) return false;
+        if(r.needsAccept === true && !r.accepted && r.type !== 'copertura_reperibilita') return false;   // 09/12/2026: la cessione non aspetta l'ok
         if(r.headNurseApproval === 'no' || r.headNurseApproval === 'rifiutata' || r.headNurseApproval === 'attesa') return false;   // infermieri: serve il consenso della caposala
         return true;
     }
