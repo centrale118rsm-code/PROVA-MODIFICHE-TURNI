@@ -4049,6 +4049,16 @@ body:not(.cal-compact) #main-table .rep-bar-seg, body:not(.cal-compact) #cell-pr
 .nq-row.fh { grid-template-columns:92px 1fr 40px 66px; }
 .nq-fh { font-size:.8rem; font-weight:800; text-align:center; padding:3px 6px; border-radius:8px; border:1px solid rgba(219,39,119,.4); background:rgba(219,39,119,.1); color:#be185d; font-variant-numeric:tabular-nums; white-space:nowrap; }
 body.dark-mode .nq-fh { color:#f9a8d4; }
+.nq-row.fh { cursor:pointer; }
+.nq-row.fh.open { background:rgba(219,39,119,.08); }
+.nq-fl { margin:2px 4px 8px; padding:6px 10px; border-left:3px solid #db2777; background:var(--bg); border-radius:0 10px 10px 0; }
+.nq-fl-r { display:grid; grid-template-columns:minmax(110px,auto) 1fr auto; gap:8px; align-items:center; padding:5px 0; border-bottom:1px dashed var(--border); font-size:.8rem; }
+.nq-fl-r:last-of-type { border-bottom:none; }
+.nq-fl-d { font-weight:700; text-transform:capitalize; }
+.nq-fl-d small { display:block; font-size:.7rem; color:#db2777; font-weight:800; text-transform:none; }
+.nq-fl-w { color:var(--text-sec); }
+.nq-fl-r b { font-variant-numeric:tabular-nums; }
+.nq-fl-t, .nq-fl-e { font-size:.75rem; color:var(--text-sec); font-weight:700; padding-top:4px; }
 /* classifica: bottoni delle voci e riquadro della media */
 .nq-chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:6px; }
 .nq-chips button { display:flex; align-items:center; gap:6px; padding:9px 10px; border-radius:12px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-main); font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; text-align:left; }
