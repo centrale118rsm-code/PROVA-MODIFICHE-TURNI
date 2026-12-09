@@ -1244,6 +1244,14 @@
         return `<div class="abm"><div class="abm-head"><b>Mese per mese</b><span>${groups.filter((g, gi) => m.some(a => a[gi])).map(g => `<span><i style="background:${g.col}"></i>${g.label}</span>`).join('')}</span></div><div class="abm-chart">${bars}</div></div>`;
     }
 
+    // 09/12/2026 (Mat): ore di festivo = solo le ore lavorate DENTRO il giorno festivo (00:00-24:00).
+    // Notte del festivo: 19:45-24 (4:15); notte della vigilia: lo smonto 00-07:20 cade sul festivo (7:20).
+    // Diurnisti e ore scritte a mano: le ore della casella. Il numero dei festivi resta com'era.
+    function festDayMinutes(rowIdx, colIdx, info, works) {
+        if(works || info.code === 'SM' || info.code === 'S' || info.code === 'STR') return info.minutes || 0;
+        if(info.justified && !info.pnTail && prevPlainNight(rowIdx, colIdx)) return minutesFromRange(SCHEDULE["SM"]);   // assenza sul festivo dopo una notte: lo smonto conta
+        return 0;
+    }
     // ═══ EQUITÀ DELL'ANNO (versione 2) ═══════════════════════════════════
     // Ogni numero con lo scarto dalla media della squadra; in alto media, chi ne ha di più e
     // chi di meno; reperibilità di domenica o festivo. Sul telefono una scheda per persona.
@@ -1256,7 +1264,7 @@
         const all = buildDaysIndex(), days = eqPeriod === 'oggi' ? all.filter(dd => dd.date <= today) : all;
         const R = repData(), me = prefMe();
         const rows = drivers.filter(d => !d.hidden).map(d => {
-            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
+            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, festH: 0, repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
             days.forEach(dd => {
                 const info = computeDayInfo(dd.rowIdx, d.idx); r.worked += info.minutes || 0; if(info.code) r.active = true;
                 const c = info.justified ? '' : info.code;
@@ -1267,6 +1275,7 @@
                     if(HOLIDAYS[`${dd.monthIdx}-${dd.day}`]) r.fest++;
                     if(c === 'N' || c === 'M+N') r.notti++;
                 }
+                if(HOLIDAYS[`${dd.monthIdx}-${dd.day}`]) r.festH += festDayMinutes(dd.rowIdx, d.idx, info, works);
                 const iso = ymd(dd.date);
                 if(R.tit[iso] === d.originalName) { r.repT++; if(repIsFestive(iso)) r.repF++; }
                 (repBaseDays(R)[iso] || []).forEach((who, s) => { if(who === d.originalName) r.repH += REP_SLOTS[s].minutes; });   // ore inserite dal coordinatore
