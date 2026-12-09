@@ -1368,7 +1368,7 @@
     function reqIsAutoCessione(r) {
         if(!r || r.obscured) return false;
         const pass = t => typeof auPasses === 'function' ? auPasses(r.id, t, r.timestamp) : t === 'copertura_reperibilita';
-        if(r.type === 'copertura_reperibilita') return r.autoApplied !== false && !(r.needsAccept === true && !r.accepted) && pass(r.type);   // la cessione dai portali aspetta l'ok del collega
+        if(r.type === 'copertura_reperibilita') return r.autoApplied !== false && pass(r.type);   // 09/12/2026 (Mat): la cessione dai portali entra subito, senza ok del collega
         if(r.type === 'cambio_turno' && r.shiftMove) return true;   // passaggio mattina ⇄ pomeriggio: sempre automatico
         if(r.type === 'cambio_turno' || r.type === 'cambio_riposo') return pass(r.type);
         return false;
