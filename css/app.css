@@ -4046,6 +4046,9 @@ body:not(.cal-compact) #main-table .rep-bar-seg, body:not(.cal-compact) #cell-pr
 .nq-track.sym > i { background:var(--pos); } .nq-track.sym > i.neg { background:var(--neg); } .nq-track.sym > i:not(.neg):not(.pos) { background:#94a3b8; }
 .nq-track > u { position:absolute; top:-4px; bottom:-4px; border-left:2px dashed var(--text-main); opacity:.7; }
 .nq-v { font-size:1.15rem; font-weight:800; text-align:right; font-variant-numeric:tabular-nums; }
+.nq-row.fh { grid-template-columns:92px 1fr 40px 66px; }
+.nq-fh { font-size:.8rem; font-weight:800; text-align:center; padding:3px 6px; border-radius:8px; border:1px solid rgba(219,39,119,.4); background:rgba(219,39,119,.1); color:#be185d; font-variant-numeric:tabular-nums; white-space:nowrap; }
+body.dark-mode .nq-fh { color:#f9a8d4; }
 /* classifica: bottoni delle voci e riquadro della media */
 .nq-chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:6px; }
 .nq-chips button { display:flex; align-items:center; gap:6px; padding:9px 10px; border-radius:12px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-main); font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; text-align:left; }
@@ -4060,6 +4063,7 @@ body:not(.cal-compact) #main-table .rep-bar-seg, body:not(.cal-compact) #cell-pr
 .nq-hl b { font-size:1rem; }
 @media (max-width:600px) {
   .nq-row { grid-template-columns:78px 1fr 44px; gap:6px; }
+  .nq-row.fh { grid-template-columns:72px 1fr 30px 60px; }
   .nq-hero b { font-size:2rem; }
 }
 
