@@ -16,40 +16,40 @@
     const BB_KIND = { gen: 'Creazione turni', eq: 'Equità e conteggi', avv: 'Promemoria', fun: 'Funzione dell’app' };
     // e = la applica già la creazione automatica (o il controllo); senza e = da collegare
     const BB_CAT = [
-        { id: 'non-toccare', liv: 'oro', k: 'gen', e: 1, t: 'Non toccare mai i turni già esistenti', d: 'La creazione automatica riempie solo le caselle vuote. Una linea rossa nel calendario separa i turni esistenti da quelli generati.' },
-        { id: 'copertura', liv: 'oro', k: 'gen', e: 1, t: 'Copertura minima di ogni turno (mattina, pomeriggio, notte)', d: 'Se manca qualcuno si richiama un diurnista di riposo.' },
-        { id: 'riposo-smonto', liv: 'oro', k: 'gen', e: 1, t: 'Non fare mai saltare il riposo dopo lo smonto notte' },
-        { id: 'max7', liv: 'oro', k: 'gen', e: 1, t: 'Mai più di 7 giorni tra un riposo e l’altro' },
-        { id: 'blocchi5', liv: 'oro', k: 'gen', e: 1, g: 'blocks', t: 'Blocchi da turnista di 5 settimane, poi entra chi non fa turni da più tempo', d: 'Il lunedì dopo la 5ª settimana il turnista torna diurnista.' },
-        { id: 'max-ferie', liv: 'oro', k: 'gen', e: 1, g: 'maxFerie', t: 'Ferie: massimo 2 persone alla volta', d: 'Il motore non mette in ferie un terzo quando ce ne sono già due.' },
-        { id: 'blocchi-ferie', liv: 'oro', k: 'gen', t: 'Non protrarre mai le 5 settimane di turno oltre 5 giorni se chi deve subentrare è in ferie' },
-        { id: 'proposta', liv: 'oro', k: 'fun', t: 'Modifica turni: l’interessato riceve la proposta sull’app e conferma; se non accetta, il responsabile riceve l’avviso e cerca altre soluzioni' },
-        { id: 'mrp', liv: 'argento', k: 'gen', e: 1, g: 'mBeforeRest', t: 'Mattina › riposo › pomeriggio è la regola', d: 'Il riposo del diurnista arriva dopo una mattina e prima di un pomeriggio.' },
-        { id: 'dopo-smonto', liv: 'argento', k: 'gen', e: 1, t: 'Riposi da diurnista dopo il riposo dello smonto notte' },
-        { id: 'festivo', liv: 'argento', k: 'gen', e: 1, t: 'Mai riposo da diurnista sul festivo' },
-        { id: 'max2', liv: 'argento', k: 'gen', e: 1, g: 'altMP', t: 'Non più di due pomeriggi o due mattine di fila, sia di turno sia da diurno' },
-        { id: 'accorpati', liv: 'argento', k: 'gen', e: 1, t: 'Riposi accorpati' },
-        { id: 'domeniche', liv: 'argento', k: 'eq', e: 1, g: 'eqFest', t: 'Domeniche senza lavorare equiparate: conta 1 qualunque sia il motivo (ferie, malattia, riposo, recupero, permessi)' },
-        { id: 'equita365', liv: 'argento', k: 'eq', e: 1, g: 'eqOp', t: 'L’equità si misura sui 365 giorni dell’anno', d: 'La creazione automatica guarda tutto l’anno, non solo il periodo generato.' },
-        { id: 'weekend', liv: 'argento', k: 'gen', e: 1, g: 'weekendRest', t: 'Riposi dei diurnisti nel fine settimana, a turno fra tutti', d: 'Quando la copertura lo permette.' },
-        { id: 'rep-equa', liv: 'argento', k: 'gen', e: 1, g: 'eqRep', t: 'Reperibilità divise in modo equo (domeniche e festivi contati a parte)' },
-        { id: 'rep-distanza', liv: 'argento', k: 'gen', e: 1, g: 'repGap', t: 'Reperibilità non ravvicinate (almeno 4 giorni tra una e l’altra)' },
-        { id: 'isolato', liv: 'argento', k: 'gen', t: 'Favorisci chi fa un solo riposo isolato (mattina/riposo/pomeriggio) rispetto a chi ne fa due o più attaccati o viene dal riposo dello smonto notte' },
-        { id: 'riposo-extra', liv: 'argento', k: 'gen', t: 'Riposo extra quando le ore si avvicinano a +7, togli il riposo quando si avvicinano a −7' },
-        { id: 'festivi-media', liv: 'argento', k: 'eq', t: 'Festivi divisi in media (chi li può fare tutti, chi li attacca alle ferie, chi li ha sul riposo da turnista, chi li fa di notte: 4 ore invece di 7)' },
-        { id: 'festivi-6h', liv: 'argento', k: 'eq', t: 'I festivi non goduti valgono sempre 6 ore' },
-        { id: 'rep-assegnate', liv: 'argento', k: 'eq', t: 'I conteggi delle reperibilità si fanno sulle reperibilità assegnate, non sui cambi fatti dopo' },
-        { id: 'malattia-rep', liv: 'argento', k: 'eq', t: 'Malattia: si recuperano le reperibilità perse (non più di una in più al mese); il turno non si recupera e non ci si riallinea con la copertura' },
-        { id: 'capodanno', liv: 'argento', k: 'gen', t: 'Capodanno una volta per uno, a turno anno per anno, anche spezzando il turno solo per quel periodo' },
-        { id: 'venerdi', liv: 'bronzo', k: 'gen', e: 1, g: 'friRest', t: 'Riposi dei diurnisti divisi anche sul venerdì', d: 'Così la domenica non restano in pochi.' },
-        { id: 'riposo-spostato', liv: 'bronzo', k: 'gen', e: 1, g: 'moveRest', off: 1, t: 'Riposo spostato per non lasciare un buco (lo si recupera la settimana dopo)', d: 'Spenta all’inizio, come nell’app Test.' },
-        { id: 'riposo-extra-turnista', liv: 'bronzo', k: 'gen', t: 'Riposi extra anche al turnista quando non è reperibile, preferibilmente sul pomeriggio dopo il riposo dello smonto notte' },
-        { id: 'creative', liv: 'bronzo', k: 'gen', t: 'Nelle situazioni complicate proponi soluzioni creative, segnalate come opzioni da valutare e confermare' },
-        { id: 'colonne-colore', liv: 'bronzo', k: 'fun', t: 'Evidenzia le colonne con il colore di appartenenza' },
-        { id: 'ferie-in-3', liv: 'bronzo', k: 'fun', t: 'Evidenzia i periodi in cui si può andare in ferie in 3' },
-        { id: 'ps-giugno', liv: 'bronzo', k: 'avv', t: 'A fine giugno ricorda di usare i permessi sindacali a chi non li ha ancora usati' },
-        { id: 'permessi-novembre', liv: 'bronzo', k: 'avv', t: 'A inizio novembre ricorda a tutti che restano 60 giorni per usare tutti i permessi' },
-        { id: 'pdf-mese', liv: 'bronzo', k: 'fun', t: 'PDF semplice dei turni del mese di tutti, mandato ogni mese per mail: copia d’emergenza se l’app non è raggiungibile', d: 'Serve un servizio di posta: da decidere.' }
+        { id: 'non-toccare', s: 'Non toccare i turni esistenti', liv: 'oro', k: 'gen', e: 1, t: 'Non toccare mai i turni già esistenti', d: 'La creazione automatica riempie solo le caselle vuote. Una linea rossa nel calendario separa i turni esistenti da quelli generati.' },
+        { id: 'copertura', s: 'Copertura minima', liv: 'oro', k: 'gen', e: 1, t: 'Copertura minima di ogni turno (mattina, pomeriggio, notte)', d: 'Se manca qualcuno si richiama un diurnista di riposo.' },
+        { id: 'riposo-smonto', s: 'Riposo dopo lo smonto', liv: 'oro', k: 'gen', e: 1, t: 'Non fare mai saltare il riposo dopo lo smonto notte' },
+        { id: 'max7', s: 'Max 7 giorni senza riposo', liv: 'oro', k: 'gen', e: 1, t: 'Mai più di 7 giorni tra un riposo e l’altro' },
+        { id: 'blocchi5', s: 'Blocchi da 5 settimane', liv: 'oro', k: 'gen', e: 1, g: 'blocks', t: 'Blocchi da turnista di 5 settimane, poi entra chi non fa turni da più tempo', d: 'Il lunedì dopo la 5ª settimana il turnista torna diurnista.' },
+        { id: 'max-ferie', s: 'Max 2 in ferie', liv: 'oro', k: 'gen', e: 1, g: 'maxFerie', t: 'Ferie: massimo 2 persone alla volta', d: 'Il motore non mette in ferie un terzo quando ce ne sono già due.' },
+        { id: 'blocchi-ferie', s: '5 settimane e ferie', liv: 'oro', k: 'gen', t: 'Non protrarre mai le 5 settimane di turno oltre 5 giorni se chi deve subentrare è in ferie' },
+        { id: 'proposta', s: 'Proposta con conferma', liv: 'oro', k: 'fun', t: 'Modifica turni: l’interessato riceve la proposta sull’app e conferma; se non accetta, il responsabile riceve l’avviso e cerca altre soluzioni' },
+        { id: 'mrp', s: 'Mattina › riposo › pomeriggio', liv: 'argento', k: 'gen', e: 1, g: 'mBeforeRest', t: 'Mattina › riposo › pomeriggio è la regola', d: 'Il riposo del diurnista arriva dopo una mattina e prima di un pomeriggio.' },
+        { id: 'dopo-smonto', s: 'Riposi dopo lo smonto', liv: 'argento', k: 'gen', e: 1, t: 'Riposi da diurnista dopo il riposo dello smonto notte' },
+        { id: 'festivo', s: 'Niente riposo sul festivo', liv: 'argento', k: 'gen', e: 1, t: 'Mai riposo da diurnista sul festivo' },
+        { id: 'max2', s: 'Max 2 mattine/pomeriggi di fila', liv: 'argento', k: 'gen', e: 1, g: 'altMP', t: 'Non più di due pomeriggi o due mattine di fila, sia di turno sia da diurno' },
+        { id: 'accorpati', s: 'Riposi accorpati', liv: 'argento', k: 'gen', e: 1, t: 'Riposi accorpati' },
+        { id: 'domeniche', s: 'Domeniche libere uguali', liv: 'argento', k: 'eq', e: 1, g: 'eqFest', t: 'Domeniche senza lavorare equiparate: conta 1 qualunque sia il motivo (ferie, malattia, riposo, recupero, permessi)' },
+        { id: 'equita365', s: 'Equità su 365 giorni', liv: 'argento', k: 'eq', e: 1, g: 'eqOp', t: 'L’equità si misura sui 365 giorni dell’anno', d: 'La creazione automatica guarda tutto l’anno, non solo il periodo generato.' },
+        { id: 'weekend', s: 'Riposi nel fine settimana', liv: 'argento', k: 'gen', e: 1, g: 'weekendRest', t: 'Riposi dei diurnisti nel fine settimana, a turno fra tutti', d: 'Quando la copertura lo permette.' },
+        { id: 'rep-equa', s: 'Reperibilità eque', liv: 'argento', k: 'gen', e: 1, g: 'eqRep', t: 'Reperibilità divise in modo equo (domeniche e festivi contati a parte)' },
+        { id: 'rep-distanza', s: 'Reperibilità distanziate', liv: 'argento', k: 'gen', e: 1, g: 'repGap', t: 'Reperibilità non ravvicinate (almeno 4 giorni tra una e l’altra)' },
+        { id: 'isolato', s: 'Riposo isolato favorito', liv: 'argento', k: 'gen', t: 'Favorisci chi fa un solo riposo isolato (mattina/riposo/pomeriggio) rispetto a chi ne fa due o più attaccati o viene dal riposo dello smonto notte' },
+        { id: 'riposo-extra', s: 'Riposo extra ±7 ore', liv: 'argento', k: 'gen', t: 'Riposo extra quando le ore si avvicinano a +7, togli il riposo quando si avvicinano a −7' },
+        { id: 'festivi-media', s: 'Festivi in media', liv: 'argento', k: 'eq', t: 'Festivi divisi in media (chi li può fare tutti, chi li attacca alle ferie, chi li ha sul riposo da turnista, chi li fa di notte: 4 ore invece di 7)' },
+        { id: 'festivi-6h', s: 'Festivi non goduti 6 ore', liv: 'argento', k: 'eq', t: 'I festivi non goduti valgono sempre 6 ore' },
+        { id: 'rep-assegnate', s: 'Conti su rep assegnate', liv: 'argento', k: 'eq', t: 'I conteggi delle reperibilità si fanno sulle reperibilità assegnate, non sui cambi fatti dopo' },
+        { id: 'malattia-rep', s: 'Malattia e reperibilità', liv: 'argento', k: 'eq', t: 'Malattia: si recuperano le reperibilità perse (non più di una in più al mese); il turno non si recupera e non ci si riallinea con la copertura' },
+        { id: 'capodanno', s: 'Capodanno a turno', liv: 'argento', k: 'gen', t: 'Capodanno una volta per uno, a turno anno per anno, anche spezzando il turno solo per quel periodo' },
+        { id: 'venerdi', s: 'Riposi anche di venerdì', liv: 'bronzo', k: 'gen', e: 1, g: 'friRest', t: 'Riposi dei diurnisti divisi anche sul venerdì', d: 'Così la domenica non restano in pochi.' },
+        { id: 'riposo-spostato', s: 'Riposo spostato', liv: 'bronzo', k: 'gen', e: 1, g: 'moveRest', off: 1, t: 'Riposo spostato per non lasciare un buco (lo si recupera la settimana dopo)', d: 'Spenta all’inizio, come nell’app Test.' },
+        { id: 'riposo-extra-turnista', s: 'Riposo extra turnista', liv: 'bronzo', k: 'gen', t: 'Riposi extra anche al turnista quando non è reperibile, preferibilmente sul pomeriggio dopo il riposo dello smonto notte' },
+        { id: 'creative', s: 'Soluzioni creative', liv: 'bronzo', k: 'gen', t: 'Nelle situazioni complicate proponi soluzioni creative, segnalate come opzioni da valutare e confermare' },
+        { id: 'colonne-colore', s: 'Colonne colorate', liv: 'bronzo', k: 'fun', t: 'Evidenzia le colonne con il colore di appartenenza' },
+        { id: 'ferie-in-3', s: 'Periodi ferie in 3', liv: 'bronzo', k: 'fun', t: 'Evidenzia i periodi in cui si può andare in ferie in 3' },
+        { id: 'ps-giugno', s: 'Promemoria PS giugno', liv: 'bronzo', k: 'avv', t: 'A fine giugno ricorda di usare i permessi sindacali a chi non li ha ancora usati' },
+        { id: 'permessi-novembre', s: 'Promemoria permessi novembre', liv: 'bronzo', k: 'avv', t: 'A inizio novembre ricorda a tutti che restano 60 giorni per usare tutti i permessi' },
+        { id: 'pdf-mese', s: 'PDF mensile via mail', liv: 'bronzo', k: 'fun', t: 'PDF semplice dei turni del mese di tutti, mandato ogni mese per mail: copia d’emergenza se l’app non è raggiungibile', d: 'Serve un servizio di posta: da decidere.' }
     ];
     const BB_BY = {}; BB_CAT.forEach(x => BB_BY[x.id] = x);
     let bbDoc = null, bbUnsub = null, adm2Tab = 'crea', adm2Last = null, adm2Busy = false;
@@ -66,6 +66,9 @@
             out.splice(at, 0, item); });
         return out.map((x, i) => ({ x, i })).sort((a, b) => BB_RANK[a.x.liv] - BB_RANK[b.x.liv] || a.i - b.i).map(o => o.x);
     }
+    const bbOpenSet = new Set();
+    function bbShort(x) { if(x.s) return x.s; const t = String(x.t || '').trim(); return t.length > 38 ? t.slice(0, 36).replace(/\s+\S*$/, '') + '…' : t; }
+    function bbOpenT(id) { vibrate(); bbOpenSet.has(id) ? bbOpenSet.delete(id) : bbOpenSet.add(id); adm2Render(); }
     function bbOn(id) { const r = bbList().find(x => x.id === id); return r ? r.on : true; }
     async function bbSave(list, msg) {
         const regole = list.map(x => Object.assign({ id: x.id, liv: x.liv, on: !!x.on }, x.own ? { t: x.t } : {}));
@@ -179,12 +182,13 @@
             const head = x.liv !== lastLiv ? `<div class="bb-grp" style="--lc:${BB_LIV[x.liv].c}"><span class="material-icons-round">${BB_LIV[x.liv].i}</span>${BB_LIV[x.liv].l}<small>${{ oro: 'vincono su tutte', argento: 'vincono sul bronzo', bronzo: 'quando non si scontrano con le altre' }[x.liv]}</small></div>` : '';
             lastLiv = x.liv;
             const st = x.e ? `<span class="bb-st ok">la usa la creazione automatica</span>` : `<span class="bb-st">da collegare</span>`;
-            return head + `<div class="bb-row ${x.on ? '' : 'off'}" style="--lc:${BB_LIV[x.liv].c}"><div class="bb-n">${i + 1}</div>
-                <div class="bb-t"><b>${esc(x.t)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}<div class="bb-tags"><span class="bb-k">${BB_KIND[x.k] || ''}</span>${st}</div>
-                <div class="bb-liv">${Object.keys(BB_LIV).map(l => `<button class="${x.liv === l ? 'on' : ''}" style="--lc:${BB_LIV[l].c}" onclick="bbSetLiv('${x.id}','${l}')">${BB_LIV[l].l}</button>`).join('')}${x.own ? `<button class="bb-del" onclick="bbDel('${x.id}')"><span class="material-icons-round">delete</span></button>` : ''}</div></div>
-                <div class="bb-act"><button onclick="bbMove('${x.id}',-1)" ${i ? '' : 'disabled'}><span class="material-icons-round">arrow_upward</span></button>
-                <label class="cc-switch"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="bbToggle('${x.id}',this.checked)"><span></span></label>
-                <button onclick="bbMove('${x.id}',1)" ${i < L.length - 1 ? '' : 'disabled'}><span class="material-icons-round">arrow_downward</span></button></div></div>`;
+            const op = bbOpenSet.has(x.id);
+            return head + `<div class="bb-row ${x.on ? '' : 'off'} ${op ? 'open' : ''}" style="--lc:${BB_LIV[x.liv].c}"><div class="bb-n">${i + 1}</div>
+                <div class="bb-t"><button class="bb-h" onclick="bbOpenT('${x.id}')"><span>${esc(bbShort(x))}</span><span class="material-icons-round">${op ? 'expand_less' : 'expand_more'}</span></button>${op ? `
+                <div class="bb-full">${esc(x.t)}</div>${x.d ? `<small>${esc(x.d)}</small>` : ''}<div class="bb-tags"><span class="bb-k">${BB_KIND[x.k] || ''}</span>${st}</div>
+                <div class="bb-liv">${Object.keys(BB_LIV).map(l => `<button class="${x.liv === l ? 'on' : ''}" style="--lc:${BB_LIV[l].c}" onclick="bbSetLiv('${x.id}','${l}')">${BB_LIV[l].l}</button>`).join('')}${x.own ? `<button class="bb-del" onclick="bbDel('${x.id}')"><span class="material-icons-round">delete</span></button>` : ''}</div>
+                <div class="bb-mv"><button onclick="bbMove('${x.id}',-1)" ${i ? '' : 'disabled'}><span class="material-icons-round">arrow_upward</span>Su</button><button onclick="bbMove('${x.id}',1)" ${i < L.length - 1 ? '' : 'disabled'}><span class="material-icons-round">arrow_downward</span>Giù</button></div>` : ''}</div>
+                <div class="bb-act"><span class="bb-dot ${x.e ? 'ok' : ''}" title="${x.e ? 'La usa la creazione automatica' : 'Da collegare'}"></span><label class="cc-switch"><input type="checkbox" ${x.on ? 'checked' : ''} onchange="bbToggle('${x.id}',this.checked)"><span></span></label></div></div>`;
         }).join('');
         const nOn = L.filter(x => x.on).length, nE = L.filter(x => x.on && x.e).length;
         return `<p class="adm2-note">Le necessità sono in classifica: <b>l’oro vince sull’argento, l’argento sul bronzo</b>, e nello stesso livello vince quella più in alto. Le frecce spostano (oltre il bordo cambiano livello), l’interruttore accende o spegne. ${nOn} accese, ${nE} già usate dalla creazione automatica. Le stesse si cambiano anche dal Portale Admin.</p>
@@ -517,6 +521,13 @@
         .bb-row.off { opacity:.5; }
         .bb-n { width:22px; height:22px; border-radius:50%; background:var(--lc); color:#fff; font-weight:800; font-size:11px; display:grid; place-items:center; flex:none; margin-top:1px; }
         .bb-ic { color:var(--primary, #1d4ed8); font-size:20px; margin-top:1px; }
+        .bb-h { display:flex; width:100%; align-items:center; gap:4px; border:0; background:transparent; padding:2px 0; font:inherit; font-size:13.5px; font-weight:700; color:var(--text-main, #0f172a); text-align:left; cursor:pointer; }
+        .bb-h > span:first-child { flex:1; min-width:0; } .bb-h .material-icons-round { font-size:18px; color:var(--text-sec, #64748b); }
+        .bb-full { font-size:13px; line-height:1.4; margin-top:4px; }
+        .bb-mv { display:flex; gap:6px; margin-top:8px; } .bb-mv button { display:flex; align-items:center; gap:2px; border:0; background:var(--bg, #f1f5f9); color:var(--text-main, #0f172a); font-size:12px; font-weight:700; padding:4px 10px; border-radius:7px; cursor:pointer; } .bb-mv button:disabled { opacity:.3; cursor:default; } .bb-mv .material-icons-round { font-size:16px; }
+        .bb-dot { width:8px; height:8px; border-radius:50%; background:#cbd5e1; } .bb-dot.ok { background:#22c55e; }
+        .bb-row:not(.open) { align-items:center; padding:6px 8px; } .bb-row:not(.open) .bb-n { margin-top:0; }
+        .bb-act { flex-direction:row !important; }
         .bb-t { flex:1; min-width:0; } .bb-t b { display:block; font-size:13px; line-height:1.3; } .bb-t small { display:block; color:var(--text-sec, #64748b); font-size:11.5px; line-height:1.35; margin-top:2px; }
         .bb-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
         .bb-k, .bb-st { font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:20px; background:var(--bg, #f1f5f9); color:var(--text-sec, #64748b); }
