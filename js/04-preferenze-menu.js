@@ -1209,7 +1209,7 @@
         if(before === 'd' && start === rowIdx && !inBlock(rowIdx + 1) && rowIdx + 1 < finalData.length && absTurnCode(cellAt(rowIdx + 1).v) === 'd') return sub(rowIdx) === 'nl' ? 'F6' : 'D';
         let code = before && before !== 'd' ? before : 'R', flat = false;
         for(let r = start; r <= rowIdx; r++) {
-            const own = absTurnCode(cellAt(r).v);
+            const own = absFerieRLeft(r, colIdx) ? '' : absTurnCode(cellAt(r).v);   // 12/12/2026: R rimasto sotto le ferie (dal 2027) non conta
             flat = false;
             if(sub(r) === 'pn') code = 'N';
             else if(own && own !== 'd') code = own;
@@ -1224,20 +1224,25 @@
     // quelle del ciclo (absCycleCode), come nel file Excel.
     function absFerieSub(r, c) { const s = String(((finalData[r] || [])[c] || {}).subV || '').trim().toLowerCase(); return s === 'f' || s === 'v'; }
     function absCellIsR(r, c) { return /^r(iposo)?$/i.test(String(((finalData[r] || [])[c] || {}).v || '').split('/')[0].trim()); }
+    // 12/12/2026 (Mat, Bianchi): dal 2027 una casella di ferie (C.O. o residue) con sotto ancora scritto R
+    // (lo lasciava l'importazione delle ferie desiderate sul riposo del turno) conta come ferie: nel calendario si
+    // vedeva FERIE RESIDUE ma i conteggi la prendevano per un riposo, e contava solo dopo averla riscritta.
+    // Il riposo dentro le ferie è il 5° giorno di fila oppure una casella di solo riposo (senza ferie).
+    function absFerieRLeft(r, c) { return absFerieSub(r, c) && absFifthYear(r) && absCellIsR(r, c); }
     const ABS_FIFTH_FROM = 2027;   // 07/12/2026 (Mat): la regola del 5° giorno vale dal 2027; il 2026 resta col riposo del ciclo
     function absFifthYear(r) { try { return shiftRowYear(r) >= ABS_FIFTH_FROM; } catch(e) { return true; } }
     function absFifthRest(rowIdx, colIdx) {
-        if(rowIdx < 1 || !finalData[rowIdx] || !absFerieSub(rowIdx, colIdx) || absCellIsR(rowIdx, colIdx) || !absFifthYear(rowIdx)) return false;
+        if(rowIdx < 1 || !finalData[rowIdx] || !absFerieSub(rowIdx, colIdx) || !absFifthYear(rowIdx)) return false;
         let start = rowIdx; while(start - 1 >= 1 && finalData[start - 1] && absFerieSub(start - 1, colIdx)) start--;
         let run = 0;
         for(let r = start; r <= rowIdx; r++) {
-            if(absCellIsR(r, colIdx)) { run = 0; continue; }
+            if(absCellIsR(r, colIdx) && !absFifthYear(r)) { run = 0; continue; }   // 12/12/2026: dal 2027 l'R sotto le ferie non è un riposo
             if(++run === 5) { if(r === rowIdx) return true; run = 0; }
         }
         return false;
     }
     // giorno di assenza che non conta (riposo): ferie → 5° giorno o R scritto; altre assenze → riposo del ciclo
-    function absRestDay(r, c) { return absFerieSub(r, c) && absFifthYear(r) ? (absCellIsR(r, c) || absFifthRest(r, c)) : absCycleCode(r, c) === 'R'; }
+    function absRestDay(r, c) { return absFerieSub(r, c) && absFifthYear(r) ? absFifthRest(r, c) : absCycleCode(r, c) === 'R'; }
     // ore di un giorno di assenza secondo absCycleCode
     function absCycleMinutes(code, rowIdx, colIdx) {
         if(code === 'D') return minutesFromRange(diurniSched('m', repRowDate(rowIdx)));
