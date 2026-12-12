@@ -1229,6 +1229,13 @@
     // vedeva FERIE RESIDUE ma i conteggi la prendevano per un riposo, e contava solo dopo averla riscritta.
     // Il riposo dentro le ferie è il 5° giorno di fila oppure una casella di solo riposo (senza ferie).
     function absFerieRLeft(r, c) { return absFerieSub(r, c) && absFifthYear(r) && absCellIsR(r, c); }
+    // 12/12/2026 (Mat: "basta che non si ripeta"): ogni volta che si salva una casella di ferie (C.O. o residue)
+    // dal 2027 in poi, una R rimasta sotto si toglie, qualunque sia la strada (modifica, ruota, scambi, automatiche).
+    function absNoRUnderFerie(value, year) {
+        if(!value || !(+year >= ABS_FIFTH_FROM)) return value;
+        const s = String(value.subV || '').trim().toLowerCase(), v = String(value.v || '').split('/')[0].trim();
+        return (s === 'f' || s === 'v') && /^r(iposo)?$/i.test(v) ? Object.assign({}, value, { v: '' }) : value;
+    }
     const ABS_FIFTH_FROM = 2027;   // 07/12/2026 (Mat): la regola del 5° giorno vale dal 2027; il 2026 resta col riposo del ciclo
     function absFifthYear(r) { try { return shiftRowYear(r) >= ABS_FIFTH_FROM; } catch(e) { return true; } }
     function absFifthRest(rowIdx, colIdx) {
