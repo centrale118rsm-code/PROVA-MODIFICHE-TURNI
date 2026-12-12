@@ -167,7 +167,7 @@
                 if(!info.every(x => /^[mprR]$/.test(x.code)) || !info.some(x => /^[mp]$/.test(x.code))) continue;
                 const rest = info.filter(x => /^[rR]$/.test(x.code)).length;
                 // dal 5/10/2026 i diurnisti lavorano 6 giorni da 6 ore: un riposo a settimana (prima 2)
-                const need = ymd(wk[0].date) >= DIURNI_FROM[0].from ? 1 : 2;
+                const need = ymd(wk[0].date) >= DIURNI_FROM[0].from && ymd(wk[0].date) < DIURNI6_TO ? 1 : 2;   // dal 1/2/2027 di nuovo 2
                 if(rest !== need) flag(wk[6].rowIdx, d.idx, `settimana da diurnista con ${rest} ${rest === 1 ? 'riposo' : 'riposi'} (ne ${need === 1 ? 'serve 1' : 'servono 2'})`);
             }
         });

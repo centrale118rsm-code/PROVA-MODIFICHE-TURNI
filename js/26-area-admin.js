@@ -29,7 +29,7 @@
         { id: 'festivo', s: 'Niente riposo sul festivo', liv: 'argento', k: 'gen', e: 1, t: 'Mai riposo da diurnista sul festivo' },
         { id: 'max2', s: 'Max 2 mattine/pomeriggi di fila', liv: 'argento', k: 'gen', e: 1, g: 'altMP', t: 'Non più di due pomeriggi o due mattine di fila, sia di turno sia da diurno' },
         { id: 'accorpati', s: 'Riposi accorpati', liv: 'argento', k: 'gen', e: 1, t: 'Riposi accorpati' },
-        { id: 'domeniche', s: 'Domeniche libere uguali', liv: 'argento', k: 'eq', e: 1, g: 'eqFest', t: 'Domeniche senza lavorare equiparate: conta 1 qualunque sia il motivo (ferie, malattia, riposo, recupero, permessi)' },
+        { id: 'domeniche', s: 'Domeniche libere uguali', liv: 'argento', k: 'eq', e: 1, g: 'eqFest', t: 'Domeniche senza lavorare equiparate: conta 1 qualunque sia il motivo (ferie, malattia, riposo, recupero, permessi)', d: 'La domenica di smonto non è libera.' },
         { id: 'equita365', s: 'Equità su 365 giorni', liv: 'argento', k: 'eq', e: 1, g: 'eqOp', t: 'L’equità si misura sui 365 giorni dell’anno', d: 'La creazione automatica guarda tutto l’anno, non solo il periodo generato.' },
         { id: 'weekend', s: 'Riposi nel fine settimana', liv: 'argento', k: 'gen', e: 1, g: 'weekendRest', t: 'Riposi dei diurnisti nel fine settimana, a turno fra tutti', d: 'Quando la copertura lo permette.' },
         { id: 'rep-equa', s: 'Reperibilità eque', liv: 'argento', k: 'gen', e: 1, g: 'eqRep', t: 'Reperibilità divise in modo equo (domeniche e festivi contati a parte)' },
@@ -241,7 +241,7 @@
     function adm2LastDay() { const days = draftDaysAll(); return days.length ? days[days.length - 1].date : null; }
     function adm2Range() {
         const from = adm2Date(adm2Opts.from) || adm2FirstEmpty(); if(!from) return null;
-        let to = adm2Opts.toMode === 'data' ? adm2Date(adm2Opts.to) : new Date(from.getFullYear(), 11, 31);   // fine dell'anno del primo giorno da generare
+        let to = adm2Opts.toMode === 'data' ? adm2Date(adm2Opts.to) : new Date(from.getFullYear() + (from.getMonth() === 11 ? 1 : 0), 11, 31);   // fine dell'anno del primo giorno da generare (se è dicembre, fine dell'anno dopo)
         const last = adm2LastDay(); if(to && last && to > last) to = last;
         if(!to || to < from) return null;
         return { from, to };
@@ -291,7 +291,7 @@
             M.fin[d.idx] = days.map((dd, k) => pm[dd.rowIdx + '|' + d.idx] || M.cur[d.idx][k]);
             M.wr[d.idx] = days.map((dd, k) => { const c = M.cur[d.idx][k]; return plan ? (c !== 'ABS' && (!c || !onlyEmpty)) : false; });
             M.hc[d.idx] = hist.map(dd => draftCode(dd.rowIdx, d.idx));
-            M.base[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from && dd.date.getDay() === 0).reduce((a, dd) => a + (isWork(draftCode(dd.rowIdx, d.idx)) && draftCode(dd.rowIdx, d.idx) !== 'SM' ? 0 : 1), 0);
+            M.base[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from && dd.date.getDay() === 0).reduce((a, dd) => a + (isWork(draftCode(dd.rowIdx, d.idx)) ? 0 : 1), 0);   // Mat 12/12: la domenica di smonto non è libera
         });
         M.hol = days.map(dd => adm2Holiday(dd.date)); M.sun = days.map(dd => dd.date.getDay() === 0);
         // ore (Mat 12/12: circa 36 a settimana, saldo fra −7 e +7): minuti di ogni codice, saldo di partenza da inizio anno
@@ -300,7 +300,9 @@
         act.forEach(d => {
             const wh = (typeof getContractHours === 'function' ? getContractHours(d.idx) : 36) * 60; M.dayDue[d.idx] = wh / 7;
             M.am[d.idx] = days.map((dd, k) => M.cur[d.idx][k] === 'ABS' ? bbDayMin(dd.rowIdx, d.idx) : 0);
-            M.s0[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from).reduce((a, dd) => a + bbDayMin(dd.rowIdx, d.idx) - wh / 7, 0);
+            // saldo di partenza: dall'inizio dell'anno (o dal primo giorno in servizio), al massimo ±14 h
+            const pre = all.filter(dd => dd.date >= y0 && dd.date < rng.from), f0 = pre.findIndex(dd => draftCode(dd.rowIdx, d.idx));
+            M.s0[d.idx] = f0 < 0 ? 0 : Math.max(-840, Math.min(840, pre.slice(f0).reduce((a, dd) => a + bbDayMin(dd.rowIdx, d.idx) - wh / 7, 0)));
         });
         M.week = days.map(dd => { const m = new Date(dd.date); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return adm2Iso(m); });
         return M;
@@ -338,7 +340,7 @@
         v[9] = bbSaldo(M, idx);
         return v;
     }
-    function bbSundays(M, idx) { let n = M.base[idx]; M.fin[idx].forEach((c, k) => { if(M.sun[k] && !(isWork(c) && c !== 'SM')) n++; }); return n; }
+    function bbSundays(M, idx) { let n = M.base[idx]; M.fin[idx].forEach((c, k) => { if(M.sun[k] && !isWork(c)) n++; }); return n; }
     function bbCov(M, k) { let m = 0, p = 0, n = 0; M.act.forEach(d => { const c = M.fin[d.idx][k]; if(isMorn(c)) m++; if(isAft(c)) p++; if(c === 'N' || c === 'M+N') n++; }); return Math.max(0, coverageMin.M - m) + Math.max(0, coverageMin.P - p) + Math.max(0, coverageMin.N - n); }
     function bbEval(M, cache, ex) {
         const tot = new Array(BB_CHECKS.length).fill(0);
@@ -408,7 +410,8 @@
     // ── motore di Test_Turni (GTEngine): legge tutto il calendario, rifà l'anno e da lì si prendono
     //    solo le caselle vuote del periodo scelto ──
     // diurnisti: 6 h al giorno se l'orario dell'app per la mattina è di 6 h (autisti dal 5/10/2026, infermieri dall'1/10/2026)
-    function adm2DefModel() { try { const r = adm2Range(), m = bbRangeMin(diurniSched('m', r ? r.from : new Date())); return m && m <= 370 ? '6h' : '7h12'; } catch(e) { return '6h'; } }
+    function adm2ModelAt(dt) { try { const m = bbRangeMin(diurniSched('m', dt)); return m && m <= 370 ? '6h' : '7h12'; } catch(e) { return '6h'; } }
+    function adm2DefModel() { const r = adm2Range(); return adm2ModelAt(r ? r.from : new Date()); }
     function adm2GenOpts() {
         const g = (bbDoc && bbDoc.gen) || {}, rules = {};
         BB_CAT.forEach(c => { if(c.g) rules[c.g] = bbOn(c.id); });
@@ -433,23 +436,30 @@
             });
             hist[iso] = h;
         });
-        const ops = act.map(d => ({ id: d.originalName, name: d.name })), opts = adm2GenOpts(), plans = [];
+        const ops = act.map(d => ({ id: d.originalName, name: d.name })), opts = adm2GenOpts(), plans = [], planOf = {};
+        // l'orario dei diurnisti può cambiare durante l'anno (autisti: 6 h fino al 31/1/2027, poi 7 h 12): un pezzo per ogni orario
+        const fixedModel = !!((bbDoc && bbDoc.gen) || {}).model;
         for(let y = rg.from.getFullYear(); y <= rg.to.getFullYear(); y++) {
-            const P = GTEngine.generate({ year: y, ops, hist, histRep: {}, holidays: holidaysFor(y), opts, extraAbs: [] });
-            plans.push(P);
-            Object.keys(P.cells).forEach(iso => { if(hist[iso] && Object.keys(hist[iso]).length >= ops.length) return; hist[iso] = hist[iso] || {};
-                Object.keys(P.cells[iso]).forEach(id => { const c = P.cells[iso][id]; if(c && !c.off && (c.v || c.sub) && !hist[iso][id]) hist[iso][id] = { v: c.v, sub: c.sub, gen: true }; }); });
+            const segs = []; for(let d = new Date(y, 0, 1, 12); d.getFullYear() === y; d.setDate(d.getDate() + 1)) {
+                const mo = fixedModel ? opts.model : adm2ModelAt(d), iso = adm2Iso(d);
+                if(!segs.length || segs[segs.length - 1].mo !== mo) segs.push({ mo, a: iso, b: iso }); else segs[segs.length - 1].b = iso; }
+            segs.forEach(sg => {
+                const P = GTEngine.generate({ year: y, ops, hist, histRep: {}, holidays: holidaysFor(y), opts: Object.assign({}, opts, { model: sg.mo }), extraAbs: [] });
+                plans.push(P);
+                Object.keys(P.cells).forEach(iso => { if(iso < sg.a || iso > sg.b) return; planOf[iso] = P; if(hist[iso] && Object.keys(hist[iso]).length >= ops.length) return; hist[iso] = hist[iso] || {};
+                    Object.keys(P.cells[iso]).forEach(id => { const c = P.cells[iso][id]; if(c && !c.off && (c.v || c.sub) && !hist[iso][id]) hist[iso][id] = { v: c.v, sub: c.sub, gen: true }; }); });
+            });
         }
         // le caselle da scrivere: solo quelle che il motore ha messo lui, nel periodo scelto
         const changes = [], byId = {}; act.forEach(d => byId[d.originalName] = d);
         all.forEach(dd => { const iso = adm2Iso(dd.date); if(iso < fromIso || iso > toIso) return;
-            const P = plans.find(p => p.cells[iso]); if(!P) return;
+            const P = planOf[iso]; if(!P) return;
             act.forEach(d => { const c = P.cells[iso][d.originalName]; if(!c || c.off || c.sub || !c.v || c.fixed) return;
                 const cur = draftCode(dd.rowIdx, d.idx); if(cur === 'ABS' || (keep && cur)) return;
                 changes.push({ row: dd.rowIdx, col: d.idx, v: c.v }); }); });
         const swaps = [], issues = [];
-        plans.forEach(P => { (P.swaps || []).forEach(x => { if(x.iso >= fromIso && x.iso <= toIso && byId[x.out] && byId[x.in]) swaps.push({ outIdx: byId[x.out].idx, inIdx: byId[x.in].idx, date: adm2Date(x.iso) }); });
-            (P.issues || []).forEach(x => { if(x.iso >= fromIso && x.iso <= toIso && x.kind !== 'rep') issues.push(adm2Date(x.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ': ' + x.text); }); });
+        plans.forEach(P => { (P.swaps || []).forEach(x => { if(planOf[x.iso] === P && x.iso >= fromIso && x.iso <= toIso && byId[x.out] && byId[x.in]) swaps.push({ outIdx: byId[x.out].idx, inIdx: byId[x.in].idx, date: adm2Date(x.iso) }); });
+            (P.issues || []).forEach(x => { if(planOf[x.iso] === P && x.iso >= fromIso && x.iso <= toIso && x.kind !== 'rep') issues.push(adm2Date(x.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ': ' + x.text); }); });
         return { changes, swaps, noPattern: issues.slice(0, 12).concat(issues.length > 12 ? ['e altri ' + (issues.length - 12)] : []) };
     }
     async function adm2Generate(which) {
