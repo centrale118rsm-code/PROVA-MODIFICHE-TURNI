@@ -293,6 +293,7 @@
             M.hc[d.idx] = hist.map(dd => draftCode(dd.rowIdx, d.idx));
             M.base[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from && dd.date.getDay() === 0).reduce((a, dd) => a + (isWork(draftCode(dd.rowIdx, d.idx)) ? 0 : 1), 0);   // Mat 12/12: la domenica di smonto non è libera
         });
+        M.nNeed = adm2Nights(); M.nf = new Set();
         M.hol = days.map(dd => adm2Holiday(dd.date)); M.sun = days.map(dd => dd.date.getDay() === 0);
         // ore (Mat 12/12: circa 36 a settimana, saldo fra −7 e +7): minuti di ogni codice, saldo di partenza da inizio anno
         M.dm = days.map(dd => ({ m: bbRangeMin(diurniSched('m', dd.date)), p: bbRangeMin(diurniSched('p', dd.date)) }));
@@ -341,7 +342,7 @@
         return v;
     }
     function bbSundays(M, idx) { let n = M.base[idx]; M.fin[idx].forEach((c, k) => { if(M.sun[k] && !isWork(c)) n++; }); return n; }
-    function bbCov(M, k) { let m = 0, p = 0, n = 0; M.act.forEach(d => { const c = M.fin[d.idx][k]; if(isMorn(c)) m++; if(isAft(c)) p++; if(c === 'N' || c === 'M+N') n++; }); return Math.max(0, coverageMin.M - m) + Math.max(0, coverageMin.P - p) + Math.max(0, coverageMin.N - n); }
+    function bbCov(M, k) { let m = 0, p = 0, n = 0; M.act.forEach(d => { const c = M.fin[d.idx][k]; if(isMorn(c)) m++; if(isAft(c)) p++; if(c === 'N' || c === 'M+N') n++; }); return Math.max(0, coverageMin.M - m) + Math.max(0, coverageMin.P - p) + Math.max(0, (M.nNeed || coverageMin.N) - n); }
     function bbEval(M, cache, ex) {
         const tot = new Array(BB_CHECKS.length).fill(0);
         M.act.forEach(d => { const v = cache ? cache.p[d.idx] : bbPerson(M, d.idx, ex); v.forEach((x, i) => tot[i] += x); });
@@ -421,6 +422,37 @@
         rules.sunEq = bbOn('domeniche');
         return GTEngine.mergeOpts({ model: g.model || adm2DefModel(), turni: g.turni || 'pmnsr', nights: Math.max(1, Math.min(2, coverageMin.N || 1)), covM: coverageMin.M, covP: coverageMin.P, maxFerie: 2, maxRun: bbOn('max7') ? 7 : 6, lookAhead: true, rules });
     }
+    // notti a persona al giorno: il minimo dell'app o il numero più frequente nei 36 giorni prima dei turni nuovi (infermieri: 3)
+    function adm2Nights() {
+        const fe = adm2FirstEmpty(), act = adm2Active(), f = {};
+        draftDaysAll().filter(dd => !fe || (dd.date < fe && (fe - dd.date) < 36 * 864e5)).forEach(dd => { let n = 0; act.forEach(d => { const c = draftCode(dd.rowIdx, d.idx); if(c === 'N' || c === 'M+N') n++; }); f[n] = (f[n] || 0) + 1; });
+        let mo = 0, best = -1; Object.keys(f).forEach(n => { if(f[n] > best || (f[n] === best && +n > mo)) { best = f[n]; mo = +n; } });
+        return Math.min(5, Math.max(coverageMin.N || 1, mo));
+    }
+    // notti ancora scoperte dopo il motore: un diurnista dal riposo o dal pomeriggio fa la notte; solo se proprio
+    // non c'è nessuno, chi è di mattina fa mattina + notte (Mat 12/12). Poi smonto e riposo.
+    function bbNightFix(M, need) {
+        let n = 0; const L = M.days.length, isN = c => c === 'N' || c === 'M+N';
+        for(let k = 0; k < L; k++) {
+            let have = M.act.filter(d => isN(M.fin[d.idx][k])).length, guard = 0;
+            while(have < need && guard++ < 5) {
+                let best = null;
+                M.act.forEach(d => { const F = M.fin[d.idx], W = M.wr[d.idx], c = F[k];
+                    if(!W[k] || !/^[mpr]$/.test(c)) return;
+                    const pv = k > 0 ? F[k - 1] : (M.hc[d.idx][M.hc[d.idx].length - 1] || ''); if(isN(pv) || pv === 'SM' || pv === 'S') return;
+                    if(k + 1 < L && (!W[k + 1] || !/^[mpr]$/.test(F[k + 1]))) return;
+                    if(c === 'p') { const pN = M.act.filter(x => /^(p|P)$/.test(M.fin[x.idx][k])).length; if(pN <= coverageMin.P) return; }
+                    const nights = F.filter(isN).length, cost = (c === 'r' ? 0 : c === 'p' ? 100 : 1000) + nights;
+                    if(!best || cost < best.cost) best = { d, cost, c }; });
+                if(!best) break;
+                const F = M.fin[best.d.idx], ix = best.d.idx; F[k] = best.c === 'm' ? 'M+N' : 'N'; M.nf.add(ix + '|' + k);
+                if(k + 1 < L) { F[k + 1] = 'SM'; M.nf.add(ix + '|' + (k + 1)); }
+                if(k + 2 < L && M.wr[ix][k + 2] && /^[mp]$/.test(F[k + 2])) F[k + 2] = 'r';
+                have++; n++;
+            }
+        }
+        return n;
+    }
     async function adm2SetGen(k, v) { vibrate(); bbDoc = Object.assign({}, bbDoc || {}); bbDoc.gen = Object.assign({}, bbDoc.gen || {}, { [k]: v }); adm2Render();
         try { await bbRef().set({ gen: { [k]: v }, updatedAt: new Date().toISOString(), by: whoAmI() }, { merge: true }); } catch(e) { ccToast('Non salvato: ' + (e.code || e.message), true); } }
     function adm2EnginePlan(rg) {
@@ -472,11 +504,11 @@
         await new Promise(r => setTimeout(r, 30));
         try {
             const t0 = performance.now(), plan = adm2EnginePlan(rg);
-            const M = bbModel(rg, plan), fixes = which === 'turn' ? 0 : bbImprove(M);
+            const M = bbModel(rg, plan), nfix = which === 'turn' ? 0 : bbNightFix(M, adm2Nights()), fixes = which === 'turn' ? 0 : bbImprove(M) + nfix;
             const changes = [];
             M.act.forEach(d => M.days.forEach((dd, k) => {
                 if(!M.wr[d.idx][k]) return; let c = M.fin[d.idx][k]; if(!c || c === M.cur[d.idx][k]) return;
-                const up = !/^[mpr]$/.test(c); if((which === 'turn' && !up) || (which === 'diur' && up)) return;
+                const up = !/^[mpr]$/.test(c) && !M.nf.has(d.idx + '|' + k); if((which === 'turn' && !up) || (which === 'diur' && up)) return;
                 if(c === 'SM') c = 'S';
                 changes.push({ row: dd.rowIdx, col: d.idx, v: c });
             }));
