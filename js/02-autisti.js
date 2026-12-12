@@ -263,6 +263,16 @@
         // (anche chiudendo l'app) e partono appena torna la connessione
         try { db.enablePersistence({ synchronizeTabs:true }).then(() => { fbPersistence = true; }).catch(e => console.warn('Memoria offline non disponibile:', e && e.code)); } catch(e) {}
         fbAuth = firebase.auth();
+        // 07/12/2026: le regole Firebase autisti chiedono l'accesso (anonimo) anche per leggere.
+        // L'accesso parte subito e gli ascolti aspettano che sia fatto (vedi liveInstall in 01-avvio.js).
+        fbAuthReady = new Promise(res => {
+            const done = u => { if(!fbAuthOk) { fbAuthOk = true; res(u || null); } };
+            setTimeout(() => done(null), 10000);   // senza rete non si resta fermi per sempre
+            const off = fbAuth.onAuthStateChanged(u => {
+                if(u) { try { off(); } catch(e) {} done(u); }
+                else fbAuth.signInAnonymously().catch(e => { console.error("Auth anonima fallita:", e); done(null); });
+            });
+        });
         fbReady = true;
     } catch(e) { console.error("Errore inizializzazione Firebase:", e); }
 
@@ -983,7 +993,8 @@
 
     async function initFirebaseTracking() {
         if(!fbReady) return;
-        try { await fbAuth.signInAnonymously(); } catch(e) { console.error("Auth anonima fallita:", e); }
+        await fbAuthReady;
+        if(!fbAuth.currentUser) { try { await fbAuth.signInAnonymously(); } catch(e) { console.error("Auth anonima fallita:", e); } }
         // motore (?server=1): niente sessione né identità, ma impostazioni, reperibilità e note sì,
         // sennò non sa che i turni stanno su Firebase e calendari/avvisi partono dal vecchio Excel
         if(SERVER_MODE) { listenConfigChanges(); listenReperibilita(); listenOpNotes(); asListenProduction(); return; }   // autisti: anche cessioni e cambi turno del portale

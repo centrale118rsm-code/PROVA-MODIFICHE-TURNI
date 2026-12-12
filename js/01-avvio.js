@@ -109,11 +109,18 @@
             const orig = C.prototype.onSnapshot;
             C.prototype.onSnapshot = function(...args) {
                 const ref = this, e = { unsub: null };
-                e.start = () => { if(!e.unsub) e.unsub = orig.apply(ref, args); };
+                // Firebase autisti (app principale): l'ascolto parte solo dopo l'accesso anonimo, sennò le regole lo rifiutano
+                const mine = () => { try { return !fbAuthOk && ref.firestore && ref.firestore.app && ref.firestore.app.name === '[DEFAULT]'; } catch(_) { return false; } };
+                e.start = () => {
+                    if(e.unsub || e.wait) return;
+                    if(!mine()) { e.unsub = orig.apply(ref, args); return; }
+                    e.wait = true;
+                    fbAuthReady.then(() => { e.wait = false; if(!e.unsub && !e.off && !LIVE.paused) e.unsub = orig.apply(ref, args); });
+                };
                 e.stop = () => { if(e.unsub) { try { e.unsub(); } catch(_) {} e.unsub = null; } };
                 LIVE.subs.add(e);
                 if(!LIVE.paused) e.start();
-                return () => { LIVE.subs.delete(e); e.stop(); };
+                return () => { e.off = true; LIVE.subs.delete(e); e.stop(); };
             };
             C.prototype._liveWrapped = true;
         });
@@ -189,6 +196,7 @@
     }
 
     let fbApp, db, fbAuth, fbReady = false, fbPersistence = false;
+    let fbAuthReady = Promise.resolve(null), fbAuthOk = false;   // accesso anonimo al Firebase autisti (07/12/2026)
     // PROVA usa documenti propri dentro admin_config ("prova_settings", "prova_turni_…"),
     // così le prove non toccano l'app di produzione, che legge "settings". Per andare in
     // produzione basta DATA_NS = ''. Il documento "reperibilita" resta condiviso di proposito:
