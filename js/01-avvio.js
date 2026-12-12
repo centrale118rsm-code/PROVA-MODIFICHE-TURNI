@@ -61,8 +61,9 @@
     const DEFAULT_SCHEDULE_DIURNI = Object.assign({}, SCHEDULE_DIURNI);
     // Orari dei diurnisti che cambiano da una data in poi (prima valgono quelli sopra o delle impostazioni).
     // Autisti: dal 5 ottobre 2026 i diurnisti fanno turni da 6 ore, 6 giorni a settimana (i turnisti restano uguali).
-    const DIURNI_FROM = [ { from: '2026-10-05', m: '07:00 - 13:00', p: '13:00 - 19:00' } ];
-    const DIURNI6_FROM = '2026-10-05';
+    // 12/12/2026 (Mat): dal 1° febbraio 2027 i diurnisti autisti tornano a 7 h 12, 5 giorni a settimana (2 riposi).
+    const DIURNI_FROM = [ { from: '2026-10-05', m: '07:00 - 13:00', p: '13:00 - 19:00' }, { from: '2027-02-01', m: '06:30 - 13:42', p: '13:15 - 20:27' } ];
+    const DIURNI6_FROM = '2026-10-05', DIURNI6_TO = '2027-02-01';
     let fmtCellCtx = null;   // casella che si sta disegnando { info, r, c } (per il riposo del ciclo dentro le ferie residue)
     let fmtDateCtx = null;   // giorno della riga che si sta disegnando (per gli orari dei diurnisti)
     function diurniSched(code, when) {

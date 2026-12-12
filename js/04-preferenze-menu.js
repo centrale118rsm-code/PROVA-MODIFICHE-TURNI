@@ -1113,7 +1113,7 @@
         return key in diurnoCache.map ? diurnoCache.map[key] : (diurnoCache.map[key] = isDiurnoDayCalc(rowIdx, colIdx));
     }
     function isDiurnoDayCalc(rowIdx, colIdx) {
-        const iso = repRowDate(rowIdx); if(!iso || iso < DIURNI6_FROM) return false;
+        const iso = repRowDate(rowIdx); if(!iso || iso < DIURNI6_FROM || iso >= DIURNI6_TO) return false;   // dal 1/2/2027 di nuovo 7 h 12 lun–ven
         const kind = r => {
             const c = finalData[r] && finalData[r][colIdx]; if(!c) return null;
             const v = (c.v || '').toString().split('/')[0].trim();
