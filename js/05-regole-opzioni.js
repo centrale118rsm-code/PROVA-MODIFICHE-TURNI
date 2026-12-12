@@ -244,8 +244,29 @@
     // Sul telefono è più affidabile della colonna "sticky" (che si sovrapponeva ai numeri).
     function xgHtml(cls, headL, headR, items, minW) {
         const t = side => `<table class="${cls} xg-${side}"${side === 'right' ? ` style="min-width:${minW}px"` : ''}><thead><tr>${side === 'left' ? headL : headR}</tr></thead><tbody>${items.map(it => `<tr ${it.attrs || ''}>${it[side]}</tr>`).join('')}</tbody></table>`;
+        xgWatchSoon();
         return `<div class="xg-split">${t('left')}<div class="xg-scroll">${t('right')}</div></div>`;
     }
+
+    // 12/12/2026 (Mat): tabelle divise (nomi a sinistra, numeri a destra): ogni riga ha la
+    // stessa altezza nelle due metà, così le righe restano allineate e non si sfalsano.
+    function xgSync(sp) {
+        const L = sp.querySelector('table.xg-left'), R = sp.querySelector('table.xg-right'); if(!L || !R) return;
+        const lr = L.rows, rr = R.rows, n = Math.min(lr.length, rr.length);
+        for(let i = 0; i < n; i++) { lr[i].style.height = ''; rr[i].style.height = ''; }
+        const h = []; for(let i = 0; i < n; i++) h.push(Math.max(lr[i].getBoundingClientRect().height, rr[i].getBoundingClientRect().height));
+        for(let i = 0; i < n; i++) if(h[i]) { lr[i].style.height = h[i] + 'px'; rr[i].style.height = h[i] + 'px'; }
+    }
+    let xgRO = null, xgWatched = [], xgPending = false;
+    function xgWatchSoon() {
+        if(xgPending) return; xgPending = true;
+        requestAnimationFrame(() => { xgPending = false;
+            if(!xgRO && typeof ResizeObserver === 'function') xgRO = new ResizeObserver(en => en.forEach(e => xgSync(e.target)));
+            xgWatched = xgWatched.filter(sp => { if(sp.isConnected) return true; if(xgRO) xgRO.unobserve(sp); return false; });
+            document.querySelectorAll('.xg-split').forEach(sp => { if(!xgWatched.includes(sp)) { xgWatched.push(sp); if(xgRO) xgRO.observe(sp); } xgSync(sp); });
+        });
+    }
+    window.addEventListener('resize', xgWatchSoon);
 
     // ═══ OPZIONI DELL'APP (per operatore) ════════════════════════════════
     function prefMe() {
