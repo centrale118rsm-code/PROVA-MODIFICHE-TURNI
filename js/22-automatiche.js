@@ -270,7 +270,7 @@
                     const old = docs[p.doc][p.cell] || null;
                     if(old && auHasAbs(old)) { if(p.sub && String(old.subV).trim().toLowerCase() === p.sub) continue; return { ok: false, reason: `${auIl(p.iso, true)} c’è già un’assenza.` }; }
                     let next;
-                    if(p.sub) next = { v: (old && old.v !== undefined ? old.v : p.cur.v) || '', subV: p.sub };
+                    if(p.sub) next = absNoRUnderFerie({ v: (old && old.v !== undefined ? old.v : p.cur.v) || '', subV: p.sub }, +String(p.iso || '').slice(0, 4));   // 12/12/2026: niente R sotto le ferie
                     else { const q = P.plan[p.pair], oq = docs[q.doc][q.cell]; next = { v: (oq && oq.v !== undefined ? oq.v : q.cur.v) || '', subV: '' }; }
                     (byDoc[p.doc] = byDoc[p.doc] || {})[p.cell] = cellWriteValue(next);
                     cells.push({ doc: p.doc, cell: p.cell, prev: auClean(old), next });

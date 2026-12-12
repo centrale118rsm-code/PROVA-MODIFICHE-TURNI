@@ -8,6 +8,7 @@
         let prev = manualOverrides[key] !== undefined ? Object.assign({}, manualOverrides[key]) : null;
         // C.O. dell'anno dopo messo a gennaio-marzo (dalle ferie desiderate): finché resta C.O. si tiene l'anno
         if(value && prev && prev.coY && value.coY === undefined && String(value.subV || '').trim().toLowerCase() === 'f') value = Object.assign({}, value, { coY: prev.coY });
+        if(value && typeof absNoRUnderFerie === 'function') { const ym = /@(\d{4})$/.exec(key); value = absNoRUnderFerie(value, ym ? +ym[1] : SHIFT_YEAR); }   // 12/12/2026: niente R sotto le ferie
         if(value === null || value === undefined) delete manualOverrides[key]; else manualOverrides[key] = value;
         return prev;
     }
