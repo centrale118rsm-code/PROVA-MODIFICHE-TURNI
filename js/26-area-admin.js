@@ -408,7 +408,8 @@
     // ── motore di Test_Turni (GTEngine): legge tutto il calendario, rifà l'anno e da lì si prendono
     //    solo le caselle vuote del periodo scelto ──
     // diurnisti: 6 h al giorno se l'orario dell'app per la mattina è di 6 h (autisti dal 5/10/2026, infermieri dall'1/10/2026)
-    function adm2DefModel() { try { const r = adm2Range(), m = bbRangeMin(diurniSched('m', r ? r.from : new Date())); return m && m <= 370 ? '6h' : '7h12'; } catch(e) { return '6h'; } }
+    function adm2ModelAt(dt) { try { const m = bbRangeMin(diurniSched('m', dt)); return m && m <= 370 ? '6h' : '7h12'; } catch(e) { return '6h'; } }
+    function adm2DefModel() { const r = adm2Range(); return adm2ModelAt(r ? r.from : new Date()); }
     function adm2GenOpts() {
         const g = (bbDoc && bbDoc.gen) || {}, rules = {};
         BB_CAT.forEach(c => { if(c.g) rules[c.g] = bbOn(c.id); });
@@ -433,23 +434,30 @@
             });
             hist[iso] = h;
         });
-        const ops = act.map(d => ({ id: d.originalName, name: d.name })), opts = adm2GenOpts(), plans = [];
+        const ops = act.map(d => ({ id: d.originalName, name: d.name })), opts = adm2GenOpts(), plans = [], planOf = {};
+        // l'orario dei diurnisti può cambiare durante l'anno (autisti: 6 h fino al 31/1/2027, poi 7 h 12): un pezzo per ogni orario
+        const fixedModel = !!((bbDoc && bbDoc.gen) || {}).model;
         for(let y = rg.from.getFullYear(); y <= rg.to.getFullYear(); y++) {
-            const P = GTEngine.generate({ year: y, ops, hist, histRep: {}, holidays: holidaysFor(y), opts, extraAbs: [] });
-            plans.push(P);
-            Object.keys(P.cells).forEach(iso => { if(hist[iso] && Object.keys(hist[iso]).length >= ops.length) return; hist[iso] = hist[iso] || {};
-                Object.keys(P.cells[iso]).forEach(id => { const c = P.cells[iso][id]; if(c && !c.off && (c.v || c.sub) && !hist[iso][id]) hist[iso][id] = { v: c.v, sub: c.sub, gen: true }; }); });
+            const segs = []; for(let d = new Date(y, 0, 1, 12); d.getFullYear() === y; d.setDate(d.getDate() + 1)) {
+                const mo = fixedModel ? opts.model : adm2ModelAt(d), iso = adm2Iso(d);
+                if(!segs.length || segs[segs.length - 1].mo !== mo) segs.push({ mo, a: iso, b: iso }); else segs[segs.length - 1].b = iso; }
+            segs.forEach(sg => {
+                const P = GTEngine.generate({ year: y, ops, hist, histRep: {}, holidays: holidaysFor(y), opts: Object.assign({}, opts, { model: sg.mo }), extraAbs: [] });
+                plans.push(P);
+                Object.keys(P.cells).forEach(iso => { if(iso < sg.a || iso > sg.b) return; planOf[iso] = P; if(hist[iso] && Object.keys(hist[iso]).length >= ops.length) return; hist[iso] = hist[iso] || {};
+                    Object.keys(P.cells[iso]).forEach(id => { const c = P.cells[iso][id]; if(c && !c.off && (c.v || c.sub) && !hist[iso][id]) hist[iso][id] = { v: c.v, sub: c.sub, gen: true }; }); });
+            });
         }
         // le caselle da scrivere: solo quelle che il motore ha messo lui, nel periodo scelto
         const changes = [], byId = {}; act.forEach(d => byId[d.originalName] = d);
         all.forEach(dd => { const iso = adm2Iso(dd.date); if(iso < fromIso || iso > toIso) return;
-            const P = plans.find(p => p.cells[iso]); if(!P) return;
+            const P = planOf[iso]; if(!P) return;
             act.forEach(d => { const c = P.cells[iso][d.originalName]; if(!c || c.off || c.sub || !c.v || c.fixed) return;
                 const cur = draftCode(dd.rowIdx, d.idx); if(cur === 'ABS' || (keep && cur)) return;
                 changes.push({ row: dd.rowIdx, col: d.idx, v: c.v }); }); });
         const swaps = [], issues = [];
-        plans.forEach(P => { (P.swaps || []).forEach(x => { if(x.iso >= fromIso && x.iso <= toIso && byId[x.out] && byId[x.in]) swaps.push({ outIdx: byId[x.out].idx, inIdx: byId[x.in].idx, date: adm2Date(x.iso) }); });
-            (P.issues || []).forEach(x => { if(x.iso >= fromIso && x.iso <= toIso && x.kind !== 'rep') issues.push(adm2Date(x.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ': ' + x.text); }); });
+        plans.forEach(P => { (P.swaps || []).forEach(x => { if(planOf[x.iso] === P && x.iso >= fromIso && x.iso <= toIso && byId[x.out] && byId[x.in]) swaps.push({ outIdx: byId[x.out].idx, inIdx: byId[x.in].idx, date: adm2Date(x.iso) }); });
+            (P.issues || []).forEach(x => { if(planOf[x.iso] === P && x.iso >= fromIso && x.iso <= toIso && x.kind !== 'rep') issues.push(adm2Date(x.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ': ' + x.text); }); });
         return { changes, swaps, noPattern: issues.slice(0, 12).concat(issues.length > 12 ? ['e altri ' + (issues.length - 12)] : []) };
     }
     async function adm2Generate(which) {
