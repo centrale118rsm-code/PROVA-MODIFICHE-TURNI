@@ -35,7 +35,7 @@
         { id: 'rep-equa', s: 'Reperibilità eque', liv: 'argento', k: 'gen', e: 1, g: 'eqRep', t: 'Reperibilità divise in modo equo (domeniche e festivi contati a parte)' },
         { id: 'rep-distanza', s: 'Reperibilità distanziate', liv: 'argento', k: 'gen', e: 1, g: 'repGap', t: 'Reperibilità non ravvicinate (almeno 4 giorni tra una e l’altra)' },
         { id: 'isolato', s: 'Riposo isolato favorito', liv: 'argento', k: 'gen', t: 'Favorisci chi fa un solo riposo isolato (mattina/riposo/pomeriggio) rispetto a chi ne fa due o più attaccati o viene dal riposo dello smonto notte' },
-        { id: 'riposo-extra', s: 'Riposo extra ±7 ore', liv: 'argento', k: 'gen', t: 'Riposo extra quando le ore si avvicinano a +7, togli il riposo quando si avvicinano a −7' },
+        { id: 'riposo-extra', s: 'Riposo extra ±7 ore', liv: 'argento', k: 'gen', e: 1, d: 'Le ore di ognuno restano fra −7 e +7 rispetto alle 36 settimanali: riposo in più a chi è avanti, un riposo in meno a chi è indietro (solo diurnisti).', t: 'Riposo extra quando le ore si avvicinano a +7, togli il riposo quando si avvicinano a −7' },
         { id: 'festivi-media', s: 'Festivi in media', liv: 'argento', k: 'eq', t: 'Festivi divisi in media (chi li può fare tutti, chi li attacca alle ferie, chi li ha sul riposo da turnista, chi li fa di notte: 4 ore invece di 7)' },
         { id: 'festivi-6h', s: 'Festivi non goduti 6 ore', liv: 'argento', k: 'eq', t: 'I festivi non goduti valgono sempre 6 ore' },
         { id: 'rep-assegnate', s: 'Conti su rep assegnate', liv: 'argento', k: 'eq', t: 'I conteggi delle reperibilità si fanno sulle reperibilità assegnate, non sui cambi fatti dopo' },
@@ -255,7 +255,7 @@
             <div class="adm2-box"><div class="adm2-f"><label>Dal giorno</label><input type="date" class="cc-input" value="${adm2Opts.from || (fe ? adm2Iso(fe) : '')}" onchange="adm2Opts.from=this.value;adm2RenderSoon()"><small>primo giorno libero: ${fmt(fe)}</small></div>
                 <div class="adm2-f"><label>Fino a</label><div class="cc-seg"><button class="${adm2Opts.toMode === 'fine' ? 'active' : ''}" onclick="adm2Opts.toMode='fine';adm2Render()">Fine anno</button><button class="${adm2Opts.toMode === 'data' ? 'active' : ''}" onclick="adm2Opts.toMode='data';adm2Render()">Una data</button></div>
                 ${adm2Opts.toMode === 'data' ? `<input type="date" class="cc-input" value="${adm2Opts.to}" ${last ? `max="${adm2Iso(last)}"` : ''} onchange="adm2Opts.to=this.value;adm2RenderSoon()">` : ''}<small>il calendario arriva fino a ${fmt(last)}</small></div>
-                <div class="adm2-f"><label>Diurnisti</label><div class="cc-seg">${[['7h12', '7 h 12 · 2 riposi'], ['6h', '6 h · 1 riposo']].map(([k, l]) => `<button class="${((bbDoc && bbDoc.gen && bbDoc.gen.model) || '7h12') === k ? 'active' : ''}" onclick="adm2SetGen('model','${k}')">${l}</button>`).join('')}</div></div>
+                <div class="adm2-f"><label>Diurnisti</label><div class="cc-seg">${[['7h12', '7 h 12 · 2 riposi'], ['6h', '6 h · 1 riposo']].map(([k, l]) => `<button class="${((bbDoc && bbDoc.gen && bbDoc.gen.model) || adm2DefModel()) === k ? 'active' : ''}" onclick="adm2SetGen('model','${k}')">${l}</button>`).join('')}</div></div>
                 <div class="adm2-f"><label>Ciclo dei turnisti</label><div class="cc-seg">${[['pmnsr', 'P›M›N›S›R'], ['mpnsr', 'M›P›N›S›R'], ['12h', '12 h']].map(([k, l]) => `<button class="${((bbDoc && bbDoc.gen && bbDoc.gen.turni) || 'pmnsr') === k ? 'active' : ''}" onclick="adm2SetGen('turni','${k}')">${l}</button>`).join('')}</div><small>lo stesso motore dell’app Test: equità su tutto l’anno, rotazione ogni 5 settimane, riposi a turno</small></div>
                 <p class="adm2-sum">${rg ? `Periodo: <b>${fmt(rg.from)}</b> › <b>${fmt(rg.to)}</b> (${Math.round((rg.to - rg.from) / 864e5) + 1} giorni)` : '<b>Niente da generare</b> nel periodo scelto.'}</p>
                 <div class="adm2-btns"><button class="cc-btn primary" ${rg && !adm2Busy ? '' : 'disabled'} onclick="adm2Generate('turn')"><span class="msym">autorenew</span>1 · Genera turnisti</button>
@@ -273,7 +273,7 @@
     async function adm2LineClear() { adm2LinePending = ''; try { await bbRef().set({ gen: { linea: '', lineaAt: new Date().toISOString(), lineaBy: whoAmI() } }, { merge: true }); } catch(e) { ccToast('Non salvato: ' + (e.code || e.message), true); } }
 
     // ── Bibbia applicata: controllo e ritocchi (solo caselle dei diurnisti appena generate) ──
-    const BB_CHECKS = ['copertura', 'riposo-smonto', 'max7', 'mrp', 'dopo-smonto', 'festivo', 'max2', 'accorpati', 'domeniche'];
+    const BB_CHECKS = ['copertura', 'riposo-smonto', 'max7', 'mrp', 'dopo-smonto', 'festivo', 'max2', 'accorpati', 'domeniche', 'riposo-extra'];
     const isWork = c => ['M', 'P', 'N', 'SM', 'M+N', 'm', 'p'].includes(c) || (!!c && !!customCodes[c] && customCodes[c].kind === 'work');
     const isMorn = c => c === 'M' || c === 'm' || c === 'M+N', isAft = c => c === 'P' || c === 'p';
     const isRestC = c => c === 'R' || c === 'r';
@@ -294,8 +294,27 @@
             M.base[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from && dd.date.getDay() === 0).reduce((a, dd) => a + (isWork(draftCode(dd.rowIdx, d.idx)) && draftCode(dd.rowIdx, d.idx) !== 'SM' ? 0 : 1), 0);
         });
         M.hol = days.map(dd => adm2Holiday(dd.date)); M.sun = days.map(dd => dd.date.getDay() === 0);
+        // ore (Mat 12/12: circa 36 a settimana, saldo fra −7 e +7): minuti di ogni codice, saldo di partenza da inizio anno
+        M.dm = days.map(dd => ({ m: bbRangeMin(diurniSched('m', dd.date)), p: bbRangeMin(diurniSched('p', dd.date)) }));
+        M.am = {}; M.s0 = {}; M.dayDue = {};
+        act.forEach(d => {
+            const wh = (typeof getContractHours === 'function' ? getContractHours(d.idx) : 36) * 60; M.dayDue[d.idx] = wh / 7;
+            M.am[d.idx] = days.map((dd, k) => M.cur[d.idx][k] === 'ABS' ? bbDayMin(dd.rowIdx, d.idx) : 0);
+            M.s0[d.idx] = all.filter(dd => dd.date >= y0 && dd.date < rng.from).reduce((a, dd) => a + bbDayMin(dd.rowIdx, d.idx) - wh / 7, 0);
+        });
         M.week = days.map(dd => { const m = new Date(dd.date); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); return adm2Iso(m); });
         return M;
+    }
+    function bbRangeMin(t) { try { return t && t !== 'RIPOSO' ? minutesFromRange(t) : 0; } catch(e) { return 0; } }
+    function bbDayMin(r, idx) { try { return computeDayInfo(r, idx).minutes || 0; } catch(e) { return 0; } }
+    const BB_UMIN = {}; function bbUpMin(c) { if(!(c in BB_UMIN)) BB_UMIN[c] = c === 'M+N' ? bbRangeMin(SCHEDULE.M) + bbRangeMin(SCHEDULE.N) : bbRangeMin(SCHEDULE[c === 'S' ? 'SM' : c]); return BB_UMIN[c]; }
+    function bbCodeMin(M, idx, k, c) { if(c === 'ABS') return M.am[idx][k]; if(c === 'm' || c === 'p') return M.dm[k][c]; if(!c || isRestC(c)) return 0; if(customCodes[c]) { try { return customMinutes(customCodes[c]); } catch(e) { return 0; } } return bbUpMin(c); }
+    // saldo ore della persona giorno per giorno; alla fine di ogni settimana conta quanto esce da ±7 h (a quarti d'ora)
+    function bbSaldo(M, idx, out) {
+        let run = M.s0[idx], pen = 0; const F = M.fin[idx], due = M.dayDue[idx];
+        for(let k = 0; k < F.length; k++) { run += bbCodeMin(M, idx, k, F[k]) - due;
+            if(M.sun[k] || k === F.length - 1) { const o = Math.abs(run) - 420; if(o > 0) pen += Math.ceil(o / 15); if(out) out.push(run); } }
+        return pen;
     }
     // violazioni di una persona per ogni controllo (indici di BB_CHECKS); ex = primo esempio
     function bbPerson(M, idx, ex) {
@@ -316,6 +335,7 @@
         }
         const wk = {}; F.forEach((c, k) => { const w = M.week[k]; wk[w] = wk[w] || { b: 0, prev: false }; const isr = c === 'r'; if(isr && !wk[w].prev) wk[w].b++; wk[w].prev = isr; });
         Object.values(wk).forEach(x => { if(x.b > 1) v[7] += x.b - 1; });
+        v[9] = bbSaldo(M, idx);
         return v;
     }
     function bbSundays(M, idx) { let n = M.base[idx]; M.fin[idx].forEach((c, k) => { if(M.sun[k] && !(isWork(c) && c !== 'SM')) n++; }); return n; }
@@ -331,27 +351,28 @@
     // ordine dei controlli secondo la classifica (solo quelli accesi)
     function bbOrder() { return bbList().filter(x => x.on && BB_CHECKS.includes(x.id === 'equita365' ? '' : x.id)).map(x => BB_CHECKS.indexOf(x.id)); }
     function bbBetter(a, b, ord) { for(const i of ord) { if(a[i] < b[i]) return true; if(a[i] > b[i]) return false; } return false; }
+    const BB_TIME = 6000;
     function bbImprove(M) {
         const ord = bbOrder(); if(!ord.length) return 0;
         const cache = { p: {}, cov: M.days.map((dd, k) => bbCov(M, k)) }; M.act.forEach(d => cache.p[d.idx] = bbPerson(M, d.idx));
         let best = bbEval(M, cache), fixes = 0; const t0 = Date.now();
         const dz = M.act.filter(d => M.wr[d.idx].some((w, k) => w && /^[mpr]$/.test(M.fin[d.idx][k])));
         const ok = (idx, k) => M.wr[idx][k] && /^[mpr]$/.test(M.fin[idx][k]);
-        const tryMove = cells => {   // cells: [[idx,k,newCode],...]
+        const tryMove = (cells, need) => {   // cells: [[idx,k,newCode],...]; need = controllo che deve migliorare per forza
             const old = cells.map(([i, k]) => M.fin[i][k]); cells.forEach(([i, k, c]) => M.fin[i][k] = c);
             const ps = [...new Set(cells.map(x => x[0]))], ks = [...new Set(cells.map(x => x[1]))];
             const oldP = ps.map(i => cache.p[i]), oldC = ks.map(k => cache.cov[k]);
             ps.forEach(i => cache.p[i] = bbPerson(M, i)); ks.forEach(k => cache.cov[k] = bbCov(M, k));
             const v = bbEval(M, cache);
-            if(bbBetter(v, best, ord)) { best = v; fixes++; return true; }
+            if(need === undefined ? bbBetter(v, best, ord) : (v[need] < best[need] && !bbBetter(best, v, ord))) { best = v; fixes++; return true; }
             cells.forEach(([i, k], j) => M.fin[i][k] = old[j]); ps.forEach((i, j) => cache.p[i] = oldP[j]); ks.forEach((k, j) => cache.cov[k] = oldC[j]);
             return false;
         };
         const byWeek = {}; M.days.forEach((dd, k) => (byWeek[M.week[k]] = byWeek[M.week[k]] || []).push(k));
-        for(let pass = 0; pass < 30 && Date.now() - t0 < 2500; pass++) {
+        for(let pass = 0; pass < 40 && Date.now() - t0 < BB_TIME; pass++) {
             let moved = false;
             Object.values(byWeek).forEach(ks => {
-                if(Date.now() - t0 > 2500) return;
+                if(Date.now() - t0 > BB_TIME) return;
                 dz.forEach(a => {   // un diurnista sposta un suo riposo o turno nella stessa settimana
                     for(let x = 0; x < ks.length; x++) for(let y = x + 1; y < ks.length; y++) { const k1 = ks[x], k2 = ks[y];
                         if(ok(a.idx, k1) && ok(a.idx, k2) && M.fin[a.idx][k1] !== M.fin[a.idx][k2] && tryMove([[a.idx, k1, M.fin[a.idx][k2]], [a.idx, k2, M.fin[a.idx][k1]]])) moved = true; }
@@ -363,6 +384,12 @@
                             && tryMove([[a, k1, M.fin[b][k1]], [b, k1, 'r'], [a, k2, 'r'], [b, k2, M.fin[a][k2]]])) moved = true; }
                 }
             });
+            // ore: a chi esce da ±7 si toglie o si aggiunge un riposo (Mat: riposo extra a +7, via un riposo a −7)
+            if(ord.includes(9)) dz.forEach(a => { if(Date.now() - t0 > BB_TIME || !cache.p[a.idx][9]) return;
+                const runs = []; bbSaldo(M, a.idx, runs); const hi = runs.some(x => x > 420), lo = runs.some(x => x < -420);
+                M.days.forEach((dd, k) => { if(!ok(a.idx, k)) return; const c = M.fin[a.idx][k];
+                    if(lo && c === 'r') { if(tryMove([[a.idx, k, 'p']], 9) || tryMove([[a.idx, k, 'm']], 9)) moved = true; }
+                    else if(hi && c !== 'r' && !M.sun[k]) { if(tryMove([[a.idx, k, 'r']], 9)) moved = true; } }); });
             if(!moved) break;
         }
         return fixes;
@@ -372,16 +399,24 @@
         if(!ex[0]) M.days.some((dd, k) => { if(bbCov(M, k)) { ex[0] = dd.date.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); return true; } return false; });
         const su = M.act.map(d => ({ n: (getDriverByIdx(d.idx) || {}).name, s: bbSundays(M, d.idx) })).sort((a, b) => a.s - b.s);
         if(su.length) ex[8] = `da ${su[0].s} (${su[0].n}) a ${su[su.length - 1].s} (${su[su.length - 1].n}) domeniche libere nell’anno`;
+        let outW = 0; const fin = M.act.map(d => { const r = []; bbSaldo(M, d.idx, r); outW += r.filter(x => Math.abs(x) > 420).length; return { n: (getDriverByIdx(d.idx) || {}).name, s: r.length ? r[r.length - 1] / 60 : 0 }; }).sort((a, b) => a.s - b.s);
+        const hh = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' h';
+        if(fin.length) ex[9] = `saldo a fine periodo da ${hh(fin[0].s)} (${fin[0].n}) a ${hh(fin[fin.length - 1].s)} (${fin[fin.length - 1].n})`;
         return L.filter(x => x.on && BB_CHECKS.includes(x.id)).map(x => { const i = BB_CHECKS.indexOf(x.id);
-            return { id: x.id, t: x.t, liv: x.liv, n: x.id === 'domeniche' ? (su.length && su[su.length - 1].s - su[0].s > 1 ? su[su.length - 1].s - su[0].s : 0) : tot[i], ex: ex[i] || '' }; });
+            return { id: x.id, t: x.t, liv: x.liv, n: x.id === 'domeniche' ? (su.length && su[su.length - 1].s - su[0].s > 1 ? su[su.length - 1].s - su[0].s : 0) : x.id === 'riposo-extra' ? outW : tot[i], ex: ex[i] || '' }; });
     }
     // ── motore di Test_Turni (GTEngine): legge tutto il calendario, rifà l'anno e da lì si prendono
     //    solo le caselle vuote del periodo scelto ──
+    // diurnisti: 6 h al giorno se l'orario dell'app per la mattina è di 6 h (autisti dal 5/10/2026, infermieri dall'1/10/2026)
+    function adm2DefModel() { try { const r = adm2Range(), m = bbRangeMin(diurniSched('m', r ? r.from : new Date())); return m && m <= 370 ? '6h' : '7h12'; } catch(e) { return '6h'; } }
     function adm2GenOpts() {
         const g = (bbDoc && bbDoc.gen) || {}, rules = {};
         BB_CAT.forEach(c => { if(c.g) rules[c.g] = bbOn(c.id); });
         rules.eqFest = bbOn('domeniche') || bbOn('festivi-media');
-        return GTEngine.mergeOpts({ model: g.model || '7h12', turni: g.turni || 'pmnsr', nights: Math.max(1, Math.min(2, coverageMin.N || 1)), covM: coverageMin.M, covP: coverageMin.P, maxFerie: 2, rules });
+        rules.balance = bbOn('riposo-extra');
+        rules.noFestRest = bbOn('festivo');
+        rules.sunEq = bbOn('domeniche');
+        return GTEngine.mergeOpts({ model: g.model || adm2DefModel(), turni: g.turni || 'pmnsr', nights: Math.max(1, Math.min(2, coverageMin.N || 1)), covM: coverageMin.M, covP: coverageMin.P, maxFerie: 2, maxRun: bbOn('max7') ? 7 : 6, lookAhead: true, rules });
     }
     async function adm2SetGen(k, v) { vibrate(); bbDoc = Object.assign({}, bbDoc || {}); bbDoc.gen = Object.assign({}, bbDoc.gen || {}, { [k]: v }); adm2Render();
         try { await bbRef().set({ gen: { [k]: v }, updatedAt: new Date().toISOString(), by: whoAmI() }, { merge: true }); } catch(e) { ccToast('Non salvato: ' + (e.code || e.message), true); } }
