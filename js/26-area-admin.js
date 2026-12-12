@@ -349,26 +349,29 @@
         tot[0] = cache ? cache.cov.reduce((a, x) => a + x, 0) : M.days.reduce((a, dd, k) => a + bbCov(M, k), 0);
         const su = M.act.map(d => bbSundays(M, d.idx)), mean = su.reduce((a, x) => a + x, 0) / (su.length || 1);
         tot[8] = Math.round(su.reduce((a, x) => a + (x - mean) * (x - mean), 0) * 10);
+        tot.push(cache && cache.bal ? cache.bal.reduce((a, x) => a + x, 0) : M.days.reduce((a, dd, k) => a + bbBal(M, k), 0));   // ultimo: mattine e pomeriggi pari (Mat 12/12)
         return tot;
     }
     // ordine dei controlli secondo la classifica (solo quelli accesi)
     function bbOrder() { return bbList().filter(x => x.on && BB_CHECKS.includes(x.id === 'equita365' ? '' : x.id)).map(x => BB_CHECKS.indexOf(x.id)); }
-    function bbBetter(a, b, ord) { for(const i of ord) { if(a[i] < b[i]) return true; if(a[i] > b[i]) return false; } return false; }
+    function bbBetter(a, b, ord) { for(const i of ord) { if(a[i] < b[i]) return true; if(a[i] > b[i]) return false; } const L = BB_CHECKS.length; return a[L] !== undefined && b[L] !== undefined && a[L] < b[L]; }
+    // squilibrio fra mattine e pomeriggi di un giorno (conta solo a parità di tutto il resto)
+    function bbBal(M, k) { let m = 0, p = 0; M.act.forEach(d => { const c = M.fin[d.idx][k]; if(isMorn(c)) m++; if(isAft(c)) p++; }); return (m - p) * (m - p); }
     const BB_TIME = 6000;
     function bbImprove(M) {
         const ord = bbOrder(); if(!ord.length) return 0;
-        const cache = { p: {}, cov: M.days.map((dd, k) => bbCov(M, k)) }; M.act.forEach(d => cache.p[d.idx] = bbPerson(M, d.idx));
+        const cache = { p: {}, cov: M.days.map((dd, k) => bbCov(M, k)), bal: M.days.map((dd, k) => bbBal(M, k)) }; M.act.forEach(d => cache.p[d.idx] = bbPerson(M, d.idx));
         let best = bbEval(M, cache), fixes = 0; const t0 = Date.now();
         const dz = M.act.filter(d => M.wr[d.idx].some((w, k) => w && /^[mpr]$/.test(M.fin[d.idx][k])));
         const ok = (idx, k) => M.wr[idx][k] && /^[mpr]$/.test(M.fin[idx][k]);
         const tryMove = (cells, need) => {   // cells: [[idx,k,newCode],...]; need = controllo che deve migliorare per forza
             const old = cells.map(([i, k]) => M.fin[i][k]); cells.forEach(([i, k, c]) => M.fin[i][k] = c);
             const ps = [...new Set(cells.map(x => x[0]))], ks = [...new Set(cells.map(x => x[1]))];
-            const oldP = ps.map(i => cache.p[i]), oldC = ks.map(k => cache.cov[k]);
-            ps.forEach(i => cache.p[i] = bbPerson(M, i)); ks.forEach(k => cache.cov[k] = bbCov(M, k));
+            const oldP = ps.map(i => cache.p[i]), oldC = ks.map(k => cache.cov[k]), oldB = ks.map(k => cache.bal[k]);
+            ps.forEach(i => cache.p[i] = bbPerson(M, i)); ks.forEach(k => { cache.cov[k] = bbCov(M, k); cache.bal[k] = bbBal(M, k); });
             const v = bbEval(M, cache);
             if(need === undefined ? bbBetter(v, best, ord) : (v[need] < best[need] && !bbBetter(best, v, ord))) { best = v; fixes++; return true; }
-            cells.forEach(([i, k], j) => M.fin[i][k] = old[j]); ps.forEach((i, j) => cache.p[i] = oldP[j]); ks.forEach((k, j) => cache.cov[k] = oldC[j]);
+            cells.forEach(([i, k], j) => M.fin[i][k] = old[j]); ps.forEach((i, j) => cache.p[i] = oldP[j]); ks.forEach((k, j) => { cache.cov[k] = oldC[j]; cache.bal[k] = oldB[j]; });
             return false;
         };
         const byWeek = {}; M.days.forEach((dd, k) => (byWeek[M.week[k]] = byWeek[M.week[k]] || []).push(k));
@@ -376,6 +379,8 @@
             let moved = false;
             Object.values(byWeek).forEach(ks => {
                 if(Date.now() - t0 > BB_TIME) return;
+                dz.forEach(a => ks.forEach(k => { const c = M.fin[a.idx][k];   // un diurnista passa da mattina a pomeriggio o al contrario
+                    if(ok(a.idx, k) && c !== 'r' && tryMove([[a.idx, k, c === 'm' ? 'p' : 'm']])) moved = true; }));
                 dz.forEach(a => {   // un diurnista sposta un suo riposo o turno nella stessa settimana
                     for(let x = 0; x < ks.length; x++) for(let y = x + 1; y < ks.length; y++) { const k1 = ks[x], k2 = ks[y];
                         if(ok(a.idx, k1) && ok(a.idx, k2) && M.fin[a.idx][k1] !== M.fin[a.idx][k2] && tryMove([[a.idx, k1, M.fin[a.idx][k2]], [a.idx, k2, M.fin[a.idx][k1]]])) moved = true; }
