@@ -93,9 +93,18 @@
         y = y || desYear; if(!d || y - 1 !== SHIFT_YEAR || typeof absCountFor !== 'function' || !finalData.length) return null;
         try {
             const a = absCountFor(d, buildDaysIndex()), days = desDaysOf(d), ok = desOkOf(d);
-            const back = Object.keys(days).filter(k => days[k] === 'S' && ok[k]).length;
+            // 12/12/2026 (Mat): si rimettono nel conto anche le residue desiderate che il coordinatore ha messo nei turni
+            // a mano (senza importarle, quindi non barrate): sono già fra le usate. Prima il massimo veniva troppo basso
+            // (es. 11/4 in rosso) per chi aveva residue chieste e già nei turni.
+            let rIn = new Set(); try { rIn = desResInShifts(d, y); } catch(e) {}
+            const rr = desResolve(days, y), back = Object.keys(rr).filter(k => rr[k].t === 'S' && !desIsHol(k, y) && (ok[k] || rIn.has(k))).length;
             return Math.max(0, a.max.co - a.allow.co + back);
         } catch(e) { return null; }
+    }
+    // 12/12/2026: residue ancora da usare (spettanza C.O. meno le ferie già usate nei turni), null se non si sa
+    function desResidueLeft(d, y) {
+        y = y || desYear; if(!d || y - 1 !== SHIFT_YEAR || typeof absCountFor !== 'function' || !finalData.length) return null;
+        try { const a = absCountFor(d, buildDaysIndex()); return Math.max(0, a.max.co - a.allow.co); } catch(e) { return null; }
     }
     // 07/12/2026 (Mat, Bedetti): giorni dell'anno delle desiderate che nei turni sono già ferie
     // residue dell'anno aperto (sub v, o C.O. gen-mar senza coY), contati come nel conteggio assenze.
@@ -145,9 +154,9 @@
         y = y || desYear; if(!d || !finalData.length) return false;
         const r = repRowOfDate(y + '-' + key); if(!r || shiftRowYear(r) !== y) return false;
         const c = (finalData[r] || [])[d.idx] || {}, sub = String(c.subV || '').trim().toLowerCase();
-        if(sub === 'v') return String(c.v || '').trim().toUpperCase() === 'R' ? 'R' : true;
+        if(sub === 'v') return String(c.v || '').trim().toUpperCase() === 'R' && y < ABS_FIFTH_FROM ? 'R' : true;
         if(!(sub === 'f' && y === SHIFT_YEAR + 1 && +key.slice(0, 2) <= CO_CARRY_MONTHS && !(+c.coY > SHIFT_YEAR))) return false;
-        return String(c.v || '').trim().toUpperCase() === 'R' ? 'R' : true;
+        return String(c.v || '').trim().toUpperCase() === 'R' && y < ABS_FIFTH_FROM ? 'R' : true;
     }
     // riposo nei turni (R/r senza assenza) di quella persona in quel giorno
     // true se nei turni, entro 3 giorni, ci sono ferie/residue/festivo non goduto già inseriti (periodo già messo)
@@ -172,7 +181,7 @@
         const out = desResolve(desDaysOf(d), y), yd = desYearDays(y);
         // 07/12/2026 (Mat, Bedetti): le ferie residue messe nei turni (dal coordinatore) si vedono nelle
         // desiderate anche se lì erano chieste come ferie: vince quello che c'è nei turni
-        const rv = yd.map(({ key }) => (!out[key] || out[key].t === 'F' || out[key].t === 'S') ? desResidueOn(d, key, y) : false);
+        const rv = yd.map(({ key }) => (!out[key] || out[key].t === 'F' || out[key].t === 'S' || (out[key].t === 'R' && out[key].auto)) ? desResidueOn(d, key, y) : false);   // 12/12/2026: anche sul 5° giorno delle desiderate vince il turno
         const asked = {}; yd.forEach(({ key }, i) => { if(rv[i] && out[key] && out[key].t === 'F') asked[key] = 'F'; });
         const rest = i => i < yd.length && !out[yd[i].key] && !rv[i] && desShiftRest(d, yd[i].key, y);
         let run = 0;
@@ -206,6 +215,8 @@
         yd.forEach(({ key }, i) => { if(isFest(i) && linked(i)) out[key] = { t: 'NG', nl: fsub(i) === 'nl', asked: out[key] ? out[key].t : '' }; });
         // 07/12/2026 16:31 (Mat): la barretta la vedono tutti (prima solo l'Admin)
         yd.forEach(({ key }) => { const o = out[key]; if(o && desInShifts(d, key, y)) out[key] = Object.assign({}, o, { ins: true }); });
+        // 12/12/2026 (Mat, Bianchi e Sarti): le ferie su un festivo non scalano le ferie (desCount): si scrive nella casella
+        yd.forEach(({ key }) => { const o = out[key]; if(o && (o.t === 'F' || o.t === 'S') && desIsHol(key, y)) out[key] = Object.assign({}, o, { hol: true }); });
         return out;
     }
     const DES_ABS_SUB = ['f', 'v', 'p', 'pn', 'r', 'c', 'm', 'gr', 'e', 'l', 's', 'a', 'k', 'pl', 'ps'];
@@ -231,8 +242,8 @@
         if(info.t === 'V') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1}, già nei turni${info.asked ? ' (chieste come ferie ' + desYear + ')' : ''}">${box('FERIE<br>RESIDUE')}</div>`;
         if(info.t === 'VR') return `<div class="cell t-R" title="${info.rest ? 'Riposo nei turni (era chiesto come ferie): non scala le ferie' : info.fifth ? '5° giorno di ferie di fila: riposo, non scala le ferie' : 'Riposo dentro le ferie residue del ' + (desYear - 1) + ', già nei turni'}">${box(`RIPOSO<span class="des-auto">${info.fifth ? '5° giorno' : 'ferie residue'}</span>`)}</div>`;
         if(info.t === 'NG') return `<div class="cell" style="background:var(--bg-ng);color:var(--t-ng)" title="${info.nl ? 'Festivo non lavorato' : 'Festivo non goduto'}, già nei turni: non è un giorno di ferie${info.asked === 'F' ? ' (era chiesto come ferie)' : ''}">${box('FESTIVO')}</div>`;
-        if(info.t === 'F') return `<div class="cell spec-cong">${box('FERIE')}</div>`;
-        if(info.t === 'S') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1} (contano sulle ferie rimaste del ${desYear - 1})">${box(`FERIE RES.<span class="des-auto">${desYear - 1}</span>`)}</div>`;
+        if(info.t === 'F') return info.hol ? `<div class="cell spec-cong" title="Ferie su un giorno festivo: valgono come festivo, non scalano le ferie">${box('FERIE<span class="des-auto">festivo: non conta</span>')}</div>` : `<div class="cell spec-cong">${box('FERIE')}</div>`;
+        if(info.t === 'S') return `<div class="cell spec-ferie" title="Ferie residue del ${desYear - 1} (contano sulle ferie rimaste del ${desYear - 1})">${box(`FERIE RES.<span class="des-auto">${info.hol ? 'festivo: non conta' : desYear - 1}</span>`)}</div>`;
         if(info.t === 'R' && info.manual) return `<div class="cell t-R" title="Riposo messo a mano dal coordinatore">${box('RIPOSO<span class="des-auto">a mano</span>')}</div>`;
         if(info.t === 'R') return `<div class="cell t-R" title="Quinto giorno di ferie di fila: è un riposo, non scala le ferie">${box(`RIPOSO<span class="des-auto">${info.n}° giorno ferie</span>`)}</div>`;
         return `<div class="cell spec-perm">${box('PERMESSO')}</div>`;
@@ -448,7 +459,7 @@
                     const idx = +td.dataset.col, r = R.get(idx)[key], nt = N.get(idx)[key], okd = r && O.get(idx)[key];
                     if(r) ass++;
                     const cls = 'c' + (td.classList.contains('me') ? ' me' : '') + (r ? ' ' + r.t : '') + (nt ? ' nt' : '') + (okd ? ' ok' : '') + (r && r.ins ? ' ins' : '') + (r && T3[key] && T3[key].has(idx) ? ' x3' : '');
-                    if(td.className !== cls) { td.className = cls; td.innerHTML = (r && (r.t === 'V' || r.t === 'S') ? '<span class="des-fr"><b class="fl">FERIE<br>RES.</b><b class="fs">RES</b></span>' : r && r.t === 'NG' ? '<span class="des-fr"><b class="fl">FESTIVO</b><b class="fs">FEST</b></span>' : r ? (r.t === 'VR' ? 'R' : r.t) : '') + (nt ? '<span class="des-nt">nota<i></i></span>' : ''); td.title = nt || (r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : r && r.t === 'NG' ? (r.nl ? 'Festivo non lavorato' : 'Festivo non goduto') + ' (già nei turni)' : ''); }
+                    if(td.className !== cls) { td.className = cls; td.innerHTML = (r && (r.t === 'V' || r.t === 'S') ? '<span class="des-fr"><b class="fl">FERIE<br>RES.</b><b class="fs">RES</b></span>' : r && r.t === 'NG' ? '<span class="des-fr"><b class="fl">FESTIVO</b><b class="fs">FEST</b></span>' : r ? (r.t === 'VR' ? 'R' : r.t + (r.hol ? '<sup>fest</sup>' : '')) : '') + (nt ? '<span class="des-nt">nota<i></i></span>' : ''); td.title = nt || (r && r.hol ? 'Ferie su un festivo: non scalano le ferie' : r && r.t === 'V' ? 'Ferie residue (già nei turni)' : r && r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r && r.t === 'VR' ? 'Riposo (ferie residue)' : r && r.t === 'NG' ? (r.nl ? 'Festivo non lavorato' : 'Festivo non goduto') + ' (già nei turni)' : ''); }
                 } else if(td.classList.contains('a')) {
                     const cls = 'a' + (ass >= 4 ? ' a3' : ass >= 3 ? ' a2' : ass ? ' a1' : '');
                     if(td.className !== cls) td.className = cls;
@@ -465,29 +476,42 @@
         const who = cols.find(d => d.idx === desYgWho); if(!who) { box.innerHTML = ''; return; }
         const mine = desCanEdit(who), oks = who ? desOkOf(who) : {};
         const res = who ? desResolveShow(who, y) : {}, notes = who ? desNotesOf(who) : {}, T3 = desThirdMap(y);
-        const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0, s:0 };
+        const c = who ? desCount(desDaysOf(who), y) : { f:0, p:0, auto:0, s:0, hol:0 }, S = who ? desSumFor(who) : null;   // 12/12/2026: stessi numeri dei riquadri in alto
         const MN = Object.keys(MONTH_MAP), WD = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
         let html = `<div class="yg-who">Calendario di <select onchange="desYgWho = +this.value; desRenderYearGrid()">${cols.map(d => `<option value="${d.idx}"${d === who ? ' selected' : ''}>${esc(d.name)}${d === me ? ' (tu)' : ''}</option>`).join('')}</select>${mine ? (desAdmin && who !== me ? '<span class="des-adm-tag">ADMIN</span>' : desIsPS() ? '<span class="des-ps-tag">' + desPSTag() + '</span>' : '') : '<span>solo da vedere</span>'}</div>`;
-        html += `<div class="yg-legend"><span><i style="background:var(--bg-ferie)"></i>Ferie residue ${y - 1}: ${c.s}</span><span><i style="background:var(--bg-cong)"></i>Ferie ${y}: ${c.f}</span><span><i style="background:var(--bg-perm)"></i>Permessi ${c.p}</span><span><i style="background:var(--c-R)"></i>Riposo al 5° giorno ${c.auto}</span>${mine ? '<span>Tocca un giorno: usa lo strumento della ruota</span>' : ''}</div>`;
+        html += `<div class="yg-legend"><span><i style="background:var(--bg-ferie)"></i>Ferie residue ${y - 1}: ${S ? S.sAll : c.s}</span><span><i style="background:var(--bg-cong)"></i>Ferie ${y}: ${S ? S.fEff : c.f}</span><span><i style="background:var(--bg-perm)"></i>Permessi ${c.p}</span><span><i style="background:var(--c-R)"></i>Riposo al 5° giorno ${c.auto}</span>${c.hol ? `<span title="Ferie su un giorno festivo: valgono come festivo, non scalano le ferie"><i style="background:#dc2626"></i>Su festivi (non contano) ${c.hol}</span>` : ''}${mine ? '<span>Tocca un giorno: usa lo strumento della ruota</span>' : ''}</div>`;
         for(let m = 0; m < 12; m++) {
             const first = new Date(y, m, 1), n = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
             let cells = WD.map((w, i) => `<div class="yg-wd${i > 4 ? ' r' : ''}">${w}</div>`).join('');
             for(let i = 0; i < lead; i++) cells += '<div></div>';
-            let mf = 0, mp = 0, ms = 0;
+            let mf = 0, mp = 0, ms = 0, mh = 0;
             for(let d = 1; d <= n; d++) {
                 const dt = new Date(y, m, d), key = String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'), r = res[key];
                 const hol = H[m + '-' + d], wd = dt.getDay();
                 const isToday = y === today.getFullYear() && m === today.getMonth() && d === today.getDate();
-                if(r) { if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S') ms++; }   // le residue (V) non contano qui
+                if(r) { if(r.hol) mh++; else if(r.t === 'F') mf++; else if(r.t === 'P') mp++; else if(r.t === 'S' || r.t === 'V') ms++; }   // 12/12/2026: anche le residue già nei turni (V); le ferie sui festivi a parte
                 const cls = ['yg-d', r ? r.t : '', r && oks[key] ? 'ok' : '', r && r.ins ? 'ins' : '', r && T3[key] && T3[key].has(who.idx) ? 'x3' : '', (wd === 0 || wd === 6 || hol) && !r ? 'red' : '', hol ? 'hol' : '', isToday ? 'today' : '', mine ? '' : 'ro'].filter(Boolean).join(' ');
-                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? 'Ferie' : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : r.t === 'NG' ? (r.nl ? 'Festivo non lavorato' : 'Festivo non goduto') + ' (già nei turni)' : r.manual ? 'Riposo (messo a mano)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
+                const tip = (hol ? hol + ' · ' : '') + (r ? (r.t === 'F' ? (r.hol ? 'Ferie su festivo: non scalano le ferie' : 'Ferie') : r.t === 'S' ? 'Ferie residue del ' + (y - 1) : r.t === 'P' ? 'Permesso' : r.t === 'V' ? 'Ferie residue del ' + (y - 1) + ' (già nei turni)' : r.t === 'VR' ? 'Riposo (ferie residue)' : r.t === 'NG' ? (r.nl ? 'Festivo non lavorato' : 'Festivo non goduto') + ' (già nei turni)' : r.manual ? 'Riposo (messo a mano)' : 'Riposo (' + r.n + '° giorno di ferie)') : '');
                 const nt = notes[key];
-                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? 'FER' : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : r.t === 'NG' ? 'FEST' : 'RIP'}</small>` : ''}${nt ? '<span class="des-nt">nota<i></i></span>' : ''}</button>`;
+                cells += `<button class="${cls}"${tip || nt ? ` title="${esc([tip, nt].filter(Boolean).join(' · '))}"` : ''}${mine ? ` data-key="${key}"` : ''} onclick="desCellTap('${key}',${who.idx})">${d}${r ? `<small>${r.t === 'F' ? (r.hol ? 'FER·F' : 'FER') : r.t === 'P' ? 'PERM' : r.t === 'V' || r.t === 'S' ? 'RES' : r.t === 'NG' ? 'FEST' : 'RIP'}</small>` : ''}${nt ? '<span class="des-nt">nota<i></i></span>' : ''}</button>`;
             }
-            const sub = [ms ? ms + ' res.' : '', mf ? mf + ' ferie' : '', mp ? mp + ' perm.' : ''].filter(Boolean).join(' · ');
+            const sub = [ms ? ms + ' res.' : '', mf ? mf + ' ferie' : '', mh ? mh + ' su fest.' : '', mp ? mp + ' perm.' : ''].filter(Boolean).join(' · ');
             html += `<div class="yg-m${y === today.getFullYear() && m === today.getMonth() ? ' cur' : ''}"><h4>${MN[m]}<small>${sub}</small></h4><div class="yg-g">${cells}</div></div>`;
         }
         box.innerHTML = html;
+    }
+    // 12/12/2026: conti del riepilogo di una persona (riquadri in alto e legenda di Anno intero)
+    function desSumFor(me) {
+        const c = desCount(desDaysOf(me), desYear), al = desAllow(me), rmax = desResidueMax(me);
+        // residue: quelle desiderate + quelle già nei turni; le desiderate F che nei turni sono residue contano come residue
+        let rIn = new Set(); try { rIn = desResInShifts(me, desYear); } catch(e) {}
+        const rRes = desResolve(desDaysOf(me), desYear), dupS = Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k)).length, fIn = Object.keys(rRes).filter(k => rRes[k].t === 'F' && !desIsHol(k, desYear) && (rIn.has(k) || desNgOn(me, k, desYear) || desRestInShifts(me, k, desYear))).length;
+        // 12/12/2026 (Mat, Bianchi e Sarti): i numeri sono quelli delle caselle che si vedono (vince quello che c'è nei
+        // turni; le ferie sui festivi e i riposi non contano), così il conto torna sempre con il calendario
+        const show = desResolveShow(me, desYear); let sVis = 0, fVis = 0;
+        Object.values(show).forEach(o => { if(!o || o.hol) return; if(o.t === 'V' || o.t === 'S') sVis++; else if(o.t === 'F') fVis++; });
+        const sAll = sVis, fEff = fVis, rLeft = desResidueLeft(me), rAll = rLeft != null ? rLeft + rIn.size : null;   // 12/12/2026: residue rimaste + quelle già nei turni
+        return { c, al, rmax, rIn, fIn, sAll, fEff, rAll };
     }
     function desRenderSum() {
         if(typeof sfBadge === 'function') sfBadge();   // numero dei periodi con più di 2 in ferie sul tasto Storico
@@ -502,13 +526,7 @@
             return;
         }
         if(!me) { el.innerHTML = `<span>Per scrivere le tue ferie desiderate scegli chi sei.</span><span class="des-who"><button onclick="requestChangeIdentityDirect()">Scegli chi sei</button></span>`; return; }
-        const c = desCount(desDaysOf(me), desYear), al = desAllow(me), rmax = desResidueMax(me);
-        // residue: quelle desiderate + quelle già nei turni; le desiderate F che nei turni sono residue contano come residue
-        let rIn = new Set(); try { rIn = desResInShifts(me, desYear); } catch(e) {}
-        const rRes = desResolve(desDaysOf(me), desYear), dupS = Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k)).length, fIn = Object.keys(rRes).filter(k => rRes[k].t === 'F' && !desIsHol(k, desYear) && (rIn.has(k) || desNgOn(me, k, desYear) || desRestInShifts(me, k, desYear))).length;
-        const sRest = Object.keys(rRes).filter(k => rRes[k].t === 'S' && !desIsHol(k, desYear) && !rIn.has(k) && (desNgOn(me, k, desYear) || desRestInShifts(me, k, desYear))).length;
-        const dupS2 = dupS - Object.keys(rRes).filter(k => rRes[k].t === 'S' && rIn.has(k) && desIsHol(k, desYear)).length;
-        const sAll = c.s - dupS2 - sRest + rIn.size, fEff = c.f - fIn, rAll = rmax != null ? rmax - (rIn.size ? dupS : 0) + rIn.size : null;
+        const { c, al, rIn, fIn, sAll, fEff, rAll } = desSumFor(me);
         const save = { ok:['cloud_done', 'Salvato'], saving:['sync', 'Salvo…'], err:['cloud_off', 'Non salvato'], offline:['cloud_off', 'Solo su questo telefono'] }[desSaveState] || ['cloud_done', 'Salvato'];
         el.innerHTML = (desIsPS() ? `<span class="des-mebox"><span class="des-pill des-me"><b class="des-ps-tag">${desPSTag()}</b> <span class="an">a nome di</span> <b class="nm">${esc(me.name)}</b></span><span class="des-who"><button onclick="desPSPick()">cambia</button> · <button onclick="desLogOpen()">Storico</button></span></span>` : '')
             + `<span class="des-pill${rAll != null && sAll > rAll ? ' over' : ''}" title="Ferie residue del ${desYear - 1} programmate nel ${desYear}${rIn.size ? ': ' + rIn.size + ' già nei turni' : ''}"><span class="pl"><i style="background:var(--bg-ferie)"></i>Residue ${desYear - 1}</span> <span class="pv"><b>${sAll}</b>${rAll != null ? '/' + rAll : ''}</span>${rIn.size ? ` <small class="pn"><span class="pp">(</span>${rIn.size} nei turni<span class="pp">)</span></small>` : ` <small class="pn pn0">già nei turni</small>`}</span>`
@@ -1354,7 +1372,7 @@
             plan.forEach(p => {
                 const cur = docs[p.m][p.cell] || {};
                 if(String(cur.subV || '').trim()) { kept.push(p); return; }   // c'è già un'assenza
-                (byMonth[p.m] = byMonth[p.m] || {})[p.cell] = Object.assign({ v: cur.v || '', subV: p.sub }, p.coY ? { coY: p.coY } : {});
+                (byMonth[p.m] = byMonth[p.m] || {})[p.cell] = Object.assign({ v: (p.sub === 'f' || p.sub === 'v') && /^r(iposo)?$/i.test(String(cur.v || '').trim()) ? '' : cur.v || '', subV: p.sub }, p.coY ? { coY: p.coY } : {});
                 done.push(p);
             });
             // il 5° giorno di ferie di fila entra come riposo: R per i turnisti, r per i diurnisti
