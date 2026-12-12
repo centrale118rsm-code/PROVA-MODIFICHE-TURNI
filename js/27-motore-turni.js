@@ -181,9 +181,15 @@
         });
         phase = Object.keys(cands).reduce(function (a, k) { return cands[k].tot > cands[a].tot + 1e-9 ? k : a; }, opts.turni);
         phase = cands[phase].ph;
-        var owner = [null, null, null, null, null];
+        // più giri da 5 insieme (Area admin, 12/12: gli infermieri hanno 2–3 turnisti per posizione, 2 o più notti):
+        // quanti giri lo dicono i turni già scritti, oppure opts.cycles; la posizione nel ciclo è sempre pos % 5
+        var K = opts.cycles || 0;
+        if (!K) for (var kq = 1; kq <= 35; kq++) { var nq = 0, dq = addDays(X, -kq); ids.forEach(function (id) { if (vOf(dq, id) === 'N') nq++; }); K = Math.max(K, nq); }
+        K = K || 1;
+        K = Math.max(1, Math.min(K, Math.floor(ids.length / 5) || 1));
+        var owner = []; for (var oi = 0; oi < 5 * K; oi++) owner.push(null);
         Object.keys(phase).sort(function (a, b) { return phase[b].score - phase[a].score; }).forEach(function (id) {
-            if (owner[phase[id].pos] === null) owner[phase[id].pos] = id;
+            for (var g = 0; g < K; g++) { var slot = phase[id].pos + 5 * g; if (owner[slot] === null) { owner[slot] = id; break; } }
         });
         // inizio del blocco in turno (per i 5 settimane) e ultimo giorno in turno (per la coda dei diurnisti)
         var turnStart = {}, lastTurn = {}, turnDays = {}, diurnoDays = {};
@@ -496,7 +502,7 @@
                 ids.forEach(function (id) {
                     var v = vOf(iso, id), a = isAbs(iso, id);
                     if ((g === 0 || g === 6) && (REST[v] || a)) st[id].wkRest++;
-                    if (g === 0 && (REST[v] || v === 'S' || a)) st[id].sunFree++;
+                    if (g === 0 && (REST[v] || a)) st[id].sunFree++;   // lo smonto di domenica non è domenica libera (Mat)
                     if (fest(iso) && WORK[v] && !a) st[id].festWork++;
                 });
             });
