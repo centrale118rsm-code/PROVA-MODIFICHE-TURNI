@@ -1140,6 +1140,7 @@
         .eq-sum-c { background:var(--bg-card); border:1px solid var(--border); border-radius:14px; padding:9px 11px; cursor:pointer; display:flex; flex-direction:column; gap:2px; box-shadow:0 8px 22px -18px rgba(15,23,42,.5); }
         .eq-sum-c.on { border-color:var(--primary); box-shadow:inset 0 0 0 1px var(--primary); }
         .eq-sum-c small { font-size:0.62rem; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--text-sec); }
+        .eq-sum-c small, .eq-sum-c b, .eq-sum-c .eq-x { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }   /* 12/12/2026: riquadri in alto con le righe allineate */
         .eq-sum-c b { font-size:1.15rem; font-weight:800; color:var(--text-main); }
         .eq-sum-c b span { font-size:0.66rem; color:var(--text-sec); font-weight:700; }
         .eq-x { font-size:0.66rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
