@@ -292,7 +292,7 @@
 
         // ── 4. diurnisti, settimana per settimana ──
         var st = {};
-        ids.forEach(function (id) { st[id] = { wkRest: 0, festWork: 0, m: 0, p: 0, extraN: 0, lastExtraN: '0000-01-01', debt: 0 }; });
+        ids.forEach(function (id) { st[id] = { wkRest: 0, festWork: 0, m: 0, p: 0, extraN: 0, lastExtraN: '0000-01-01', debt: 0, sunFree: 0 }; });
         function countShift(iso, test) { var n = 0; ids.forEach(function (id) { if (!isAbs(iso, id) && test(vOf(iso, id))) n++; }); return n; }
         function credit(iso, id) {
             var c = cell(iso, id); if (!c) return 0;
@@ -352,13 +352,17 @@
                 var nx = addDays(ws, 7), entering = !!(G[nx] && role[nx] && role[nx][id] === 't');
                 // riposo spostato la settimana prima (ore in più): questa settimana si recupera con un riposo in più
                 var recover = pure && R.moveRest && st[id].debt <= -model.dayMin / 2;
-                people.push({ id: id, free: free, restN: pure ? model.rests + (recover ? 1 : 0) : free.length - needWork, pure: pure, recover: recover, entering: entering, streak: streak, options: [], target: pure ? WEEK_MIN + (recover ? st[id].debt : 0) : target, nd: nd });
+                // Area admin (Mat 12/12, «riposo extra ±7»): chi è rimasto indietro di un giorno (di solito la settimana
+                // prima dell'ingresso in turno, che ha un riposo in più) lo recupera con un riposo in meno; chi è avanti ne ha uno in più
+                var owe = pure && !recover && R.balance && st[id].debt >= model.dayMin * 0.75 && model.rests > 0;
+                var ahead = pure && !recover && R.balance && st[id].debt <= -model.dayMin * 0.75;
+                people.push({ id: id, free: free, restN: pure ? model.rests + (recover || ahead ? 1 : 0) - (owe ? 1 : 0) : free.length - needWork, pure: pure, recover: recover || owe || ahead, entering: entering, streak: streak, options: [], target: pure ? WEEK_MIN + (recover || owe || ahead ? st[id].debt : 0) : target, nd: nd });
             });
             var needDay = wk.map(function (iso) {
                 if (!G[iso]) return { m: 0, p: 0 };
                 return { m: Math.max(0, opts.covM - countShift(iso, isM)), p: Math.max(0, opts.covP - countShift(iso, isP)) };
             });
-            var wkMean = mean(function (id) { return st[id].wkRest; }), festMean = mean(function (id) { return st[id].festWork; });
+            var wkMean = mean(function (id) { return st[id].wkRest; }), festMean = mean(function (id) { return st[id].festWork; }), sunMean = mean(function (id) { return st[id].sunFree; });
             people.forEach(function (pp) {
                 // un riposo in più o in meno si può (le ore si recuperano la settimana dopo), ma costa
                 // settimana intera: un riposo in più solo se serve a non fare più di 6 giorni di fila (es. l'ingresso in turno)
@@ -376,7 +380,9 @@
                 set.forEach(function (j) {
                     var iso = wk[j], g = dow(iso);
                     if (R.weekendRest && (g === 0 || g === 6 || (R.friRest && g === 5))) s += 6 * (R.eqOp ? Math.max(0.2, 1 + 0.5 * (wkMean - st[id].wkRest)) : 1);
-                    if (R.eqFest && fest(iso)) s += 3 * Math.max(0.2, 1 + 0.5 * (st[id].festWork - festMean));
+                    if (R.sunEq && g === 0) s += 12 * Math.max(-2, Math.min(2, sunMean - st[id].sunFree));   // domeniche libere uguali (Area admin)
+                    if (R.noFestRest && g !== 0 && hol[dateOf(iso).getMonth() + '-' + dateOf(iso).getDate()]) s -= 60;   // Area admin (Mat): mai il riposo del diurnista sul festivo
+                    else if (R.eqFest && fest(iso)) s += 3 * Math.max(0.2, 1 + 0.5 * (st[id].festWork - festMean));
                     var pv = vOf(addDays(iso, -1), id); if (pv === 'S') s += 10;
                 });
                 if (set.length >= 2) { for (var a = 1; a < set.length; a++) if (set[a] === set[a - 1] + 1) s += 4; }
@@ -388,7 +394,19 @@
                 }
                 // e i giorni già scritti della settimana dopo (es. l'ingresso in turno: P › M › N › S)
                 if (run > 0) for (var q = 7; q < 14; q++) { var fi = addDays(ws, q), fv = vOf(fi, id); if (WORK[fv] && !isAbs(fi, id)) { run++; worst = Math.max(worst, run); } else break; }
-                if (worst > 6) s -= 3000 * (worst - 6);   // regola fissa: prima dei buchi di copertura
+                var mx = opts.maxRun || 6; if (worst > mx) s -= 3000 * (worst - mx);
+                // Area admin (12/12): guarda avanti fino all'ingresso nel prossimo blocco da turnista. Con un riposo a settimana
+                // e al massimo mx giorni di fila, il riposo dell'ultima settimana deve cadere abbastanza tardi (P › M › N › S
+                // dopo): se da qui non ci si arriva, quella settimana avrà un riposo in più e 6 ore in meno. Meglio spostarlo ora.
+                if (opts.lookAhead && model.rests === 1 && !pp.entering) {
+                    var lr = -1 - pp.streak;
+                    for (var j2 = 0; j2 < 7; j2++) { var iso2 = wk[j2]; if (set.indexOf(j2) >= 0 || (pp.free.indexOf(j2) < 0 && (!WORK[vOf(iso2, id)] || isAbs(iso2, id)))) lr = j2; }
+                    var B = -1; for (var q2 = 7; q2 <= 56; q2++) { var fi2 = addDays(ws, q2); if (!G[fi2]) break; if (role[fi2] && role[fi2][id] === 't') { B = q2; break; } if (isAbs(fi2, id)) break; }
+                    if (B > 7) { var rr = lr, okA = true;
+                        for (var w2 = 7; w2 < B; w2 += 7) { rr = Math.min(w2 + 6, rr + mx + 1); if (rr < w2) { okA = false; break; } }
+                        if (okA && B - rr - 1 + 4 > mx) okA = false;
+                        if (!okA) s -= 400; }
+                }   // regola fissa: prima dei buchi di copertura (Area admin: 7 con la necessità «Max 7 giorni senza riposo»)
                 return s;
             }
             function coverageScore() {
@@ -478,6 +496,7 @@
                 ids.forEach(function (id) {
                     var v = vOf(iso, id), a = isAbs(iso, id);
                     if ((g === 0 || g === 6) && (REST[v] || a)) st[id].wkRest++;
+                    if (g === 0 && (REST[v] || v === 'S' || a)) st[id].sunFree++;
                     if (fest(iso) && WORK[v] && !a) st[id].festWork++;
                 });
             });
