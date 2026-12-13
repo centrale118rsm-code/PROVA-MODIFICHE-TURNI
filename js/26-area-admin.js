@@ -220,7 +220,7 @@
         if(!admAcctDevs || Date.now() - admAcctDevAt > 60000) admAcctLoadDevs();
         const t = ACCT_TEAM, c = acctDevCfg(), devs = admAcctDevs || {}, lim = Date.now() - ACCT_DEV_DAYS * 864e5;
         const appName = k => ACCT_TEAMS[k] ? 'app ' + ACCT_TEAMS[k].many : 'app';
-        const devsOf = n => (devs[t + '|' + n] || []).filter(d => !acctOutOf(t, n)[d.id]);
+        const devsOf = n => (devs[t + '|' + n] || []).filter(d => d.site === ACCT_SITE && !acctOutOf(t, n)[d.id]);
         const counts = n => { const m = {}; devsOf(n).forEach(d => { if(!d.at || d.at.getTime() >= lim) m[d.app] = (m[d.app] || 0) + 1; }); return m; };
         const names = acctTeamNames(t).filter(n => !ACCT_PW_NAMES.includes(n));
         const act = names.filter(n => !acctLeft(t, n)), left = acctSortNames(Object.keys(acctMap(t)).filter(n => acctLeft(t, n)));
