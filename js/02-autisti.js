@@ -555,8 +555,8 @@
         if(!fromCache) {
             acctLoaded = true;
             const a = acctRead(), k = acctKind(a);
-            if(k === 'fam') { const r = acctRec(a.team, a.famOf); if(r.blocked || !r.fam || r.fam.at !== a.famAt) { acctLogout('fam'); return; } }
-            else if((k === 'own' || k === 'other') && a.team !== 'all') { if(acctRec(a.team, a.name).blocked) { acctLogout('blocked'); return; } }
+            if(k === 'fam') { const r = acctRec(a.team, a.famOf); if(r.blocked || r.left || !r.fam || r.fam.at !== a.famAt) { acctLogout('fam'); return; } }
+            else if((k === 'own' || k === 'other') && a.team !== 'all') { if(acctRec(a.team, a.name).blocked) { acctLogout('blocked'); return; } if(acctLeft(a.team, a.name)) { acctLogout('left'); return; } const me = acctUid(); if(me && acctOutOf(a.team, a.name)[me]) { acctLogout('device'); return; } }
             acctRosterSync(); acctLinkPrep(); acctTryHandoff(); acctRegisterDevice(); famEnsureMine();
         }
         if(acctNeed) acctRenderList();
@@ -598,7 +598,7 @@
         const q = ((document.getElementById('acct-search') || {}).value || '').trim().toLowerCase();
         const hit = n => !q || (n + ' ' + acctFirst(t, n)).toLowerCase().includes(q);
         const btn = n => `<button class="acct-name" onclick="acctPick(this.dataset.n)" data-n="${esc(n)}">${acctMono(n)}<span class="acct-nm"><b>${esc(n)}</b>${acctFirst(t, n) ? `<span>${esc(acctFirst(t, n))}</span>` : ACCT_PW_NAMES.includes(n) ? '<span>Password coordinatore</span>' : ACCT_SHARED.includes(n) ? '<span>Infermieri e autisti</span>' : ''}</span><span class="material-icons-round acct-go">chevron_right</span></button>`;
-        const main = names.filter(hit), extra = (own && !acctFamMode) ? ACCT_SHARED.concat(ACCT_PW_NAMES).filter(hit) : [];
+        const main = names.filter(n => !acctLeft(t, n) && hit(n)), extra = (own && !acctFamMode) ? ACCT_SHARED.concat(ACCT_PW_NAMES).filter(hit) : [];
         box.innerHTML = main.map(btn).join('')
             + (extra.length ? '<div class="acct-grp">Altri accessi</div>' + extra.map(btn).join('') : '')
             + (!main.length && !extra.length ? '<div class="acct-wait">Nessun nome trovato</div>' : '');
@@ -646,7 +646,7 @@
         else { t.textContent = 'Inserisci la tua password.'; info.innerHTML = (r && r.h) ? '<b>Password dimenticata?</b> Chiedi al coordinatore di riportarla a quella provvisoria.' : '<b>Primo accesso?</b> Usa la password provvisoria che ti ha dato il coordinatore: subito dopo scegli la tua.'; }
         acctStep = mode;
     }
-    function acctBack() { vibrate(); acctSel = null; acctShowStep('list'); }
+    function acctBack() { vibrate(); acctSel = null; acctDevPend = null; acctShowStep('list'); }
     function acctBad(msg) {
         // revisione 2/12: a chi sbaglia la password si dice cosa fare se l'ha dimenticata
         const err = document.getElementById('acct-err');
@@ -672,7 +672,7 @@
                 delete rec.resetAt;
                 await acctSaveRec(t, n, rec);
                 if(!acctReg[t]) acctReg[t] = {}; acctReg[t][n] = rec;
-                acctFinish({ team: t, name: n });
+                await acctEnter({ team: t, name: n });
             } catch(e) { ok.disabled = false; okl.textContent = 'Salva ed entra'; acctBad('Non riesco a salvare: controlla la connessione e riprova'); }
             acctBusy = false;
             return;
@@ -681,14 +681,15 @@
         if(!acctLoaded) { acctBad('Serve la connessione internet per entrare. Riprova tra poco.'); return; }
         const r = acctRec(t, n);
         if(acctStep === 'fam') {
-            if(r.blocked || !r.fam || !(r.fam.h || r.fam.c)) { acctBad(`${n} non ha ancora il codice per i familiari: chiedigli di aprire l’app`); return; }
+            if(r.blocked || r.left || !r.fam || !(r.fam.h || r.fam.c)) { acctBad(`${n} non ha ancora il codice per i familiari: chiedigli di aprire l’app`); return; }
             const pc = String(pw || '').replace(/\s+/g, '');
             if(!(r.fam.c ? pc === String(r.fam.c) : await famHash(t, n, pc) === r.fam.h)) { acctBad('Codice sbagliato'); return; }
             acctFinish({ team: t, name: 'Ospite', view: 'fam', famOf: n, famAt: r.fam.at });
             return;
         }
         if(r.blocked) { acctBad('Account bloccato: chiedi al coordinatore'); return; }
-        if(r.h) { if(await acctHash(t, n, pw) === r.h) acctFinish({ team: t, name: n }); else acctBad('Password sbagliata'); return; }
+        if(r.left) { acctBad('Il tuo accesso è stato tolto: chiedi al coordinatore'); return; }
+        if(r.h) { if(await acctHash(t, n, pw) === r.h) await acctEnter({ team: t, name: n }); else acctBad('Password sbagliata'); return; }
         if(pw === ACCT_FIRST_PW) { vibrate(); acctSetPwMode('new'); setTimeout(() => document.getElementById('acct-pw').focus(), 60); return; }
         acctBad('Password sbagliata');
     }
@@ -696,6 +697,7 @@
     function acctFinish(rec) {
         rec = Object.assign({ at: new Date().toISOString() }, rec);
         try { localStorage.setItem(ACCT_KEY, JSON.stringify(rec)); } catch(e) {}
+        acctOutClear(rec);
         if((rec.team === ACCT_TEAM || rec.team === 'all') && !rec.view) { acctDone(acctIdOf(rec)); return; }
         try { localStorage.setItem(ACCT_IDENTITY_KEY, 'Ospite'); } catch(e) {}
         vibrate(); document.getElementById('acct-ok').disabled = true;
@@ -720,7 +722,7 @@
     // "Esci": il telefono torna alla schermata d'accesso (vale per le due app: la memoria è la stessa)
     function acctLogout(why) {
         try { localStorage.removeItem(ACCT_KEY); localStorage.removeItem(ACCT_IDENTITY_KEY); } catch(e) {}
-        const msg = { blocked: 'Il tuo account è stato bloccato dal coordinatore.', fam: 'Il codice familiare non è più valido: chiedine uno nuovo.' }[why];
+        const msg = { blocked: 'Il tuo account è stato bloccato dal coordinatore.', left: 'Il tuo accesso è stato tolto dal coordinatore.', device: 'Questo dispositivo è stato scollegato dal tuo account: per usarlo rifai l’accesso con la tua password.', fam: 'Il codice familiare non è più valido: chiedine uno nuovo.' }[why];
         try { if(msg) sessionStorage.setItem('acct_msg', msg); } catch(e) {}
         userIdentity = null;
         try { if(!ACCT_RO) { writeIdentityToSession(); persistIdentityToUidBackup(); } } catch(e) {}
@@ -752,8 +754,8 @@
         try {
             const o = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));
             const r = acctRec(o.t, o.n);
-            if(!ACCT_TEAMS[o.t] || !r.h || r.blocked || await acctSha(r.h + '|link118') !== o.k) return;
-            acctFinish({ team: o.t, name: o.n });
+            if(!ACCT_TEAMS[o.t] || !r.h || r.blocked || r.left || await acctSha(r.h + '|link118') !== o.k) return;
+            await acctEnter({ team: o.t, name: o.n });
         } catch(e) {}
     }
     // telefoni collegati (per l'area admin): un documento per telefono nel Firebase infermieri
@@ -762,6 +764,95 @@
         const a = acctRead(); if(!a || acctKind(a) === 'need') return;
         acctDevSent = true;
         acctIdsCol().doc(acctUid()).set({ acctV: 1, acctTeam: a.team, acctName: a.view === 'fam' ? '' : a.name, acctView: a.view || '', famOf: a.famOf || '', acctApp: ACCT_TEAM, acctDevice: getDeviceLabel(), acctSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => { acctDevSent = false; });
+    }
+
+    // ── 13/12/2026 (Mat): chi non lavora più esce dall'accesso · massimo 2 dispositivi per account ──
+    //   rec.left = { at, by }   "non lavora più": sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi
+    //                           (anche i familiari) e non entra più. I turni passati restano. Si riattiva da Area admin › Accessi.
+    //   rec.out  = { uid: at }  dispositivi scollegati (dall'admin o dalla persona stessa): escono alla prossima apertura.
+    //   accountsProva.devLimit = { on, max, self }: limite per account e per app (di base acceso, 2, chi lo supera
+    //                           può scollegare da solo uno dei suoi). Non vale per gli accessi condivisi (CENTRALE 118,
+    //                           GUARDIOLA, PRONTO SOCCORSO), COORDINATORE, TESTER, BARBIERI e i familiari.
+    //   I dispositivi non usati da più di ACCT_DEV_DAYS giorni non contano. Il controllo si fa solo quando si entra
+    //   (una domanda a Firebase con pochi documenti): nessuna lettura in più all'apertura dell'app.
+    //   NB: come il resto degli account è un controllo della pagina, non delle regole Firebase.
+    const ACCT_DEV_DAYS = 60;
+    let acctDevPend = null;
+    function acctLeft(t, n) { return !!acctRec(t, n).left; }
+    function acctOutOf(t, n) { const o = acctRec(t, n).out; return o && typeof o === 'object' ? o : {}; }
+    function acctDevCfg() { const c = acctReg && acctReg.devLimit && typeof acctReg.devLimit === 'object' ? acctReg.devLimit : {}; return { on: c.on !== false, max: Math.max(1, Math.min(9, parseInt(c.max, 10) || 2)), self: c.self !== false }; }
+    function acctDevExempt(a) { return !a || !!a.view || a.team === 'all' || ACCT_PW_NAMES.includes(a.name) || (a.team === 'aut' && a.name === 'BARBIERI'); }
+    function acctDevAt(x) { const s = x && x.acctSeen; try { return s && s.toDate ? s.toDate() : s ? new Date(s) : null; } catch(e) { return null; } }
+    function acctDevIco(dev) { return /iOS|Android/.test(dev || '') ? 'smartphone' : 'computer'; }
+    function acctDevWhen(d) { try { return new Date(d).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch(e) { return ''; } }
+    // gli altri dispositivi collegati a un account in QUESTA app (senza quello che si sta usando)
+    async function acctDevsOf(t, n) {
+        const snap = await acctIdsCol().where('acctName', '==', n).where('acctTeam', '==', t).get();
+        const me = acctUid(), out = acctOutOf(t, n), lim = Date.now() - ACCT_DEV_DAYS * 864e5, L = [];
+        snap.forEach(d => { const x = d.data() || {}; if(d.id === me || x.acctV !== 1 || x.acctView === 'fam' || (x.acctApp || ACCT_TEAM) !== ACCT_TEAM || out[d.id]) return;
+            const at = acctDevAt(x); if(at && at.getTime() < lim) return; L.push({ id: d.id, dev: x.acctDevice || 'Dispositivo', at }); });
+        return L.sort((a, b) => (b.at || 0) - (a.at || 0));
+    }
+    // entrata con la password personale: prima si guarda il limite dei dispositivi
+    async function acctEnter(rec) {
+        const c = acctDevCfg();
+        if(!c.on || acctDevExempt(rec)) { acctFinish(rec); return; }
+        let L; try { if(!acctRegOk()) throw new Error('offline'); L = await acctDevsOf(rec.team, rec.name); } catch(e) { acctFinish(rec); return; }   // senza rete non si blocca nessuno
+        if(L.length < c.max) { acctFinish(rec); return; }
+        if(document.getElementById('acct-step-pw').hidden || acctSel !== rec.name) { acctListTeam = rec.team; acctFamMode = false; acctPick(rec.name); }
+        acctDevPend = rec; acctDevShow(L, c);
+    }
+    function acctDevShow(L, c) {
+        acctStep = 'pw'; document.getElementById('acct-pw2-wrap').hidden = true;
+        const ok = document.getElementById('acct-ok'); ok.disabled = false; document.getElementById('acct-ok-l').textContent = 'Entra';
+        acctBad(`Sei già collegato su ${L.length === 1 ? 'un altro dispositivo' : L.length + ' dispositivi'}: il massimo è ${c.max}.`);
+        const info = document.getElementById('acct-info'); info.hidden = false;
+        info.innerHTML = (c.self ? 'Per entrare da qui <b>scollegane uno</b>: su quello dovrai rifare l’accesso. Se non riconosci un dispositivo, avvisa il coordinatore.'
+                                 : 'Per entrare da qui chiedi al <b>coordinatore</b> di scollegarne uno (Area admin › Accessi), poi tocca Entra.')
+            + `<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${L.map(d => `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(148,163,184,.14)"><span class="material-icons-round" style="font-size:20px">${acctDevIco(d.dev)}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column"><b>${esc(d.dev)}</b><small>${d.at ? 'ultimo uso ' + esc(acctDevWhen(d.at)) : 'uso non registrato'}</small></span>${c.self ? `<button type="button" onclick="acctDevSwap('${esc(d.id)}')" style="border:none;border-radius:9px;padding:7px 11px;background:#dc2626;color:#fff;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer">Scollega</button>` : ''}</div>`).join('')}</div>`;
+    }
+    async function acctDevSwap(id) {
+        const rec = acctDevPend; if(!rec || !id) return; vibrate();
+        try { await acctDevKick(rec.team, rec.name, id); }
+        catch(e) { acctBad('Non riesco a scollegarlo: controlla la connessione e riprova'); return; }
+        acctDevPend = null; acctFinish(rec);
+    }
+    // scollega un dispositivo (dall'admin o dalla persona): esce alla prossima apertura
+    async function acctDevKick(t, n, id) {
+        const at = new Date().toISOString();
+        await acctRegRef().update(new firebase.firestore.FieldPath(ACCT_FIELD, t, n, 'out', id), at);
+        if(!acctReg[t]) acctReg[t] = {}; const r = Object.assign({}, acctRec(t, n)); r.out = Object.assign({}, acctOutOf(t, n), { [id]: at }); acctReg[t][n] = r;
+    }
+    // chi rientra da un dispositivo scollegato toglie il segno (dopo aver rimesso la password)
+    function acctOutClear(a) {
+        try { const me = acctUid(); if(!me || !a || a.view || a.team === 'all' || !acctOutOf(a.team, a.name)[me]) return;
+            delete acctReg[a.team][a.name].out[me];
+            acctRegRef().update(new firebase.firestore.FieldPath(ACCT_FIELD, a.team, a.name, 'out', me), firebase.firestore.FieldValue.delete()).catch(() => {}); } catch(e) {}
+    }
+    // "non lavora più" (Area admin › Accessi, o quando il coordinatore nasconde un operatore)
+    async function acctSetLeft(t, n, on) {
+        if(!acctRegOk()) throw new Error('offline');
+        const v = on ? { at: new Date().toISOString(), by: (typeof userIdentity !== 'undefined' && userIdentity) || '' } : null;
+        await acctRegRef().update(new firebase.firestore.FieldPath(ACCT_FIELD, t, n, 'left'), v || firebase.firestore.FieldValue.delete());
+        if(!acctReg[t]) acctReg[t] = {}; const r = Object.assign({}, acctRec(t, n)); if(v) r.left = v; else delete r.left; acctReg[t][n] = r;
+    }
+    async function acctDevSetCfg(patch) {
+        if(!acctRegOk()) throw new Error('offline');
+        const c = Object.assign(acctDevCfg(), patch);
+        await acctRegRef().update(new firebase.firestore.FieldPath(ACCT_FIELD, 'devLimit'), c);
+        acctReg.devLimit = c;
+    }
+    // il coordinatore nasconde un operatore: se non lavora più lo si toglie anche dall'accesso
+    async function acctAskLeft(n, back) {
+        if(!ACCT_ENABLED || SERVER_MODE || !n || ACCT_PW_NAMES.includes(n) || typeof ccConfirm !== 'function') return;
+        if(!acctLoaded) await acctServerLoad();
+        if(!acctLoaded || acctLeft(ACCT_TEAM, n) === !back) return;
+        const ok = back
+            ? await ccConfirm('Riattivare anche l’accesso?', `${n} non poteva più entrare nell’app (non lavora più). Lo riattivi? Ricompare in «Chi sta entrando?» e rientra con la sua password.`, 'Riattiva l’accesso')
+            : await ccConfirm(`${n} non lavora più?`, `Se ${n} non lavora più qui, toglilo anche dall’accesso: sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi (anche i familiari) e non può più entrare. I turni passati restano. Puoi riattivarlo quando vuoi da Area admin › Accessi.`, 'Togli dall’accesso', 'danger');
+        if(!ok) return;
+        try { await acctSetLeft(ACCT_TEAM, n, !back); if(typeof ccToast === 'function') ccToast(back ? `${n} può di nuovo entrare` : `${n} tolto dall’accesso`); }
+        catch(e) { if(typeof ccToast === 'function') ccToast('Non riesco a salvare: controlla la connessione'); }
     }
     // ── "Accesso per un familiare" (menu dell'operatore) ──
     // 01/12/2026 (Mat): il codice è fisso, uno per operatore, sempre visibile; lo cambia solo l'admin su richiesta.
@@ -796,7 +887,7 @@
     async function famEnsure(names) {
         if(famEnsureBusy || !acctLoaded || !acctRegOk()) return 0;
         const used = famAllCodes(), todo = [];
-        names.forEach(n => { if(!n || ACCT_PW_NAMES.includes(n) || ACCT_EXTRA_NAMES.includes(n) || famCodeOf(ACCT_TEAM, n) || acctRec(ACCT_TEAM, n).blocked) return; const c = famNewCode(used); used.push(c); todo.push([ACCT_TEAM, n, c, false]); });
+        names.forEach(n => { if(!n || ACCT_PW_NAMES.includes(n) || ACCT_EXTRA_NAMES.includes(n) || famCodeOf(ACCT_TEAM, n) || acctRec(ACCT_TEAM, n).blocked || acctRec(ACCT_TEAM, n).left) return; const c = famNewCode(used); used.push(c); todo.push([ACCT_TEAM, n, c, false]); });
         if(!todo.length) return 0;
         famEnsureBusy = true;
         try { await famSaveMany(todo); return todo.length; } finally { famEnsureBusy = false; }
@@ -836,11 +927,12 @@
         try {
             const snap = await acctIdsCol().where('acctV', '==', 1).get();
             const out = {};
-            snap.forEach(d => { const x = d.data() || {}; const key = x.acctView === 'fam' ? 'fam|' + x.acctTeam + '|' + x.famOf : x.acctTeam + '|' + x.acctName; (out[key] = out[key] || []).push({ dev: x.acctDevice || 'Dispositivo', app: x.acctApp, at: x.acctSeen && x.acctSeen.toDate ? x.acctSeen.toDate() : null }); });
+            snap.forEach(d => { const x = d.data() || {}; const key = x.acctView === 'fam' ? 'fam|' + x.acctTeam + '|' + x.famOf : x.acctTeam + '|' + x.acctName; (out[key] = out[key] || []).push({ id: d.id, dev: x.acctDevice || 'Dispositivo', app: x.acctApp, at: x.acctSeen && x.acctSeen.toDate ? x.acctSeen.toDate() : null }); });
             Object.values(out).forEach(l => l.sort((a, b) => (b.at || 0) - (a.at || 0)));
             admAcctDevs = out; admAcctDevAt = Date.now();
         } catch(e) { admAcctDevs = admAcctDevs || {}; }
         admRenderAccounts();
+        try { if(typeof adm2Tab !== 'undefined' && adm2Tab === 'accessi') adm2RenderSoon(); } catch(e) {}
     }
     function admRenderAccounts() {
         const box = document.getElementById('adm-accounts'); if(!box) return;
@@ -913,7 +1005,7 @@
         const devList = (l, ico) => l.map(d => `<li><span class="material-icons-round" style="font-size:13px;vertical-align:-2px">${ico}</span> ${esc(d.dev)}${d.app && d.app !== t ? ' · app ' + esc(ACCT_TEAMS[d.app] ? ACCT_TEAMS[d.app].many : d.app) : ''}${d.at ? ' · ' + esc(fmt(d.at)) : ''}</li>`).join('');
         const rows = names.map(n => {
             const r = acctRec(t, n), a = esc(n), dl = devs[t + '|' + n] || [], fl = devs['fam|' + t + '|' + n] || [], open = admAcctOpen[t + '|' + n];
-            const st = r.blocked ? '<span class="adm-pill err">Bloccato</span>' : r.h ? `<span class="adm-pill ok">Password scelta</span> <span class="adm-muted">${esc(fmt(r.at))}</span>` : '<span class="adm-pill muted">Provvisoria</span>';
+            const st = r.left ? '<span class="adm-pill err">Non lavora più</span>' : r.blocked ? '<span class="adm-pill err">Bloccato</span>' : r.h ? `<span class="adm-pill ok">Password scelta</span> <span class="adm-muted">${esc(fmt(r.at))}</span>` : '<span class="adm-pill muted">Provvisoria</span>';
             const chips = `<span class="adm-dev" data-k="${a}" onclick="admAcctToggle(this.dataset.k)" title="Telefoni collegati"><span class="material-icons-round">smartphone</span>${dl.length}</span>${r.fam ? `<span class="adm-dev" data-k="${a}" onclick="admAcctToggle(this.dataset.k)" title="Accesso familiare attivo"><span class="material-icons-round">family_restroom</span>${fl.length}</span>` : ''}`;
             const list = open ? `<ul class="adm-dev-list">${dl.length ? devList(dl, 'smartphone') : '<li>Nessun telefono collegato</li>'}${r.fam ? `<li><b>Familiari</b> (codice del ${esc(fmt(r.fam.at))})</li>` + (fl.length ? devList(fl, 'family_restroom') : '<li>Nessun telefono di familiari</li>') : ''}</ul>` : '';
             return `<tr><td><b>${a}</b>${chips}${list}</td><td><input value="${esc(r.first || '')}" placeholder="Nome" data-n="${a}" onchange="admAcctFirst(this.dataset.n, this.value)"></td><td>${st}</td>
