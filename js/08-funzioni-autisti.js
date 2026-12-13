@@ -1261,6 +1261,72 @@
         if(info.justified && !info.pnTail && prevPlainNight(rowIdx, colIdx)) return minutesFromRange(SCHEDULE["SM"]);   // assenza sul festivo dopo una notte: lo smonto conta
         return 0;
     }
+    // 13/12/2026 (Mat, dal collega che faceva i turni su Excel): il numero dei festivi da solo crea malumori.
+    // Per ogni festivo NON lavorato si dice il perché: 'scelta' = ferie, permessi o recuperi sul festivo, o
+    // festivo non lavorato/non goduto attaccato a un periodo di assenza chiesto; 'riposo' = riposo del ciclo
+    // (o del diurnista) capitato sul festivo; 'casa' = festivo non goduto o non lavorato da solo (lasciato a
+    // casa dal servizio); 'altro' = malattia, lutto, gravidanza, distacco, aspettativa. I festivi non devono
+    // essere uguali per tutti: chi sceglie di stare a casa ne fa meno.
+    const FEST_SCELTA = ['f', 'v', 'p', 'pn', 'r', 'pl', 'ps', 'c', 's', 'a'];
+    const FEST_WHY = {
+        scelta: { l: 'a casa per scelta', s: 'per scelta', d: 'ferie, permessi o recuperi', ic: 'beach_access', col: '#0891b2' },
+        riposo: { l: 'riposo sul festivo', s: 'riposo', d: 'il riposo del suo turno capitava sul festivo', ic: 'hotel', col: '#64748b' },
+        casa: { l: 'lasciato a casa', s: 'lasciato a casa', d: 'festivo non goduto: lasciato a casa dal servizio', ic: 'home', col: '#d97706' },
+        altro: { l: 'malattia o altro', s: 'malattia o altro', d: 'malattia, lutto, gravidanza, distacco, aspettativa', ic: 'healing', col: '#9333ea' }
+    };
+    function festCell(r, c) {
+        const x = (finalData[r] || [])[c] || {};
+        return { sub: String(x.subV || '').trim().toLowerCase(), own: String(x.v || '').split('/')[0].trim() };
+    }
+    function festWhyNot(rowIdx, colIdx) {
+        const { sub, own } = festCell(rowIdx, colIdx), isR = /^(r|riposo)$/i.test(own);
+        if(sub === 'ng' || sub === 'nl') return festLinked(rowIdx, colIdx) ? 'scelta' : 'casa';
+        if(sub && SPECIAL_SUBCODES[sub] !== undefined) {
+            if(isR && (sub === 'f' || sub === 'v') && !absFerieRLeft(rowIdx, colIdx)) return 'riposo';   // riposo scritto dentro le ferie (fino al 2026)
+            if(FEST_SCELTA.includes(sub)) return 'scelta';
+            return sub === 'z' ? '' : 'altro';
+        }
+        if(isR) return 'riposo';
+        return '';
+    }
+    // festivo non lavorato attaccato a un'assenza chiesta: andando avanti e indietro (fino a 4 giorni) si
+    // saltano riposi, smonti e altri festivi; il primo giorno che si trova deve essere ferie/permesso/recupero
+    function festLinked(rowIdx, colIdx) {
+        return [-1, 1].some(dir => {
+            for(let r = rowIdx + dir, n = 0; n < 4 && r >= 1 && r < finalData.length; r += dir, n++) {
+                const { sub, own } = festCell(r, colIdx);
+                if(FEST_SCELTA.includes(sub)) return true;
+                if(sub === 'ng' || sub === 'nl' || sub === 'x' || (!sub && /^(r|riposo|s|sm)$/i.test(own))) continue;
+                return false;
+            }
+            return false;
+        });
+    }
+    // 13/12/2026 (Mat): come per i festivi, anche notti e weekend dicono il perché di quelli non fatti.
+    // Weekend: ogni sabato o domenica non lavorato ha il suo motivo (lo smonto conta come riposo).
+    function dayWhyNot(rowIdx, colIdx) {
+        const w = festWhyNot(rowIdx, colIdx); if(w) return w;
+        return /^(s|sm)$/i.test(festCell(rowIdx, colIdx).own) ? 'riposo' : '';
+    }
+    // ruolo del giorno: guardando indietro il primo turno scritto (maiuscolo = turnista, minuscolo = diurnista)
+    function dayRoleAt(rowIdx, colIdx) {
+        for(let r = rowIdx, n = 0; r >= 1 && n < 45; r--, n++) {
+            const { sub, own } = festCell(r, colIdx); if(sub && SPECIAL_SUBCODES[sub] !== undefined && sub !== 'z') continue;
+            const u = own.toUpperCase().replace(/\s+/g, '');
+            if(!own || own === '-' || /^x$/i.test(own)) continue;
+            if(/^[a-z]/.test(own)) return 'd';
+            if(['M', 'P', 'N', 'S', 'SM', 'R', 'M+N', 'MN', 'RIPOSO'].includes(u)) return 't';
+        }
+        return '';
+    }
+    // Notti: un'assenza da turnista che cade sulla notte del ciclo è una notte saltata, con il suo motivo
+    function nightWhyNot(rowIdx, colIdx) {
+        const { sub } = festCell(rowIdx, colIdx);
+        if(!sub || SPECIAL_SUBCODES[sub] === undefined || sub === 'z' || sub === 'pn') return '';
+        if(absCycleCode(rowIdx, colIdx) !== 'N' || dayRoleAt(rowIdx - 1, colIdx) !== 't') return '';
+        if(sub === 'ng' || sub === 'nl') return festLinked(rowIdx, colIdx) ? 'scelta' : 'casa';
+        return FEST_SCELTA.includes(sub) ? 'scelta' : 'altro';
+    }
     // ═══ EQUITÀ DELL'ANNO (versione 2) ═══════════════════════════════════
     // Ogni numero con lo scarto dalla media della squadra; in alto media, chi ne ha di più e
     // chi di meno; reperibilità di domenica o festivo. Sul telefono una scheda per persona.
@@ -1273,7 +1339,7 @@
         const all = buildDaysIndex(), days = eqPeriod === 'oggi' ? all.filter(dd => dd.date <= today) : all;
         const R = repData(), me = prefMe();
         const rows = drivers.filter(d => !d.hidden).map(d => {
-            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, festH: 0, festList: [], repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
+            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, festH: 0, festList: [], festNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, weNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, nottiNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, turnDays: 0, repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
             days.forEach(dd => {
                 const info = computeDayInfo(dd.rowIdx, d.idx); r.worked += info.minutes || 0; if(info.code) r.active = true;
                 const c = info.justified ? '' : info.code;
@@ -1283,7 +1349,12 @@
                     if(g === 0) r.dom++; if(g === 6) r.sab++;
                     if(c === 'N' || c === 'M+N') r.notti++;
                 }
-                if(HOLIDAYS[`${dd.monthIdx}-${dd.day}`]) { const fm = festDayMinutes(dd.rowIdx, d.idx, info, works); r.festH += fm; if(fm > 0) { r.fest++; r.festList.push({ date: dd.date, name: HOLIDAYS[`${dd.monthIdx}-${dd.day}`], what: festDayLabel(info, works), min: fm }); } }   // 09/12/2026 (Mat): festivo = ha lavorato dentro il giorno festivo (anche lo smonto)
+                // 13/12/2026 (Mat): weekend e notti non fatti, con il motivo; giorni da turnista
+                if(!works && (dd.date.getDay() === 0 || dd.date.getDay() === 6)) { const w = dayWhyNot(dd.rowIdx, d.idx); if(w) r.weNo[w]++; }
+                { const nw = nightWhyNot(dd.rowIdx, d.idx); if(nw) r.nottiNo[nw]++; }
+                if(['M', 'P', 'N', 'M+N', 'S', 'SM', 'R'].includes(String(info.code || '')) && !info.justified) r.turnDays++;
+                if(HOLIDAYS[`${dd.monthIdx}-${dd.day}`]) { const fm = festDayMinutes(dd.rowIdx, d.idx, info, works); r.festH += fm; if(fm > 0) { r.fest++; r.festList.push({ date: dd.date, name: HOLIDAYS[`${dd.monthIdx}-${dd.day}`], what: festDayLabel(info, works), min: fm }); }
+                    else { const why = festWhyNot(dd.rowIdx, d.idx); if(why) { r.festNo[why]++; r.festList.push({ date: dd.date, name: HOLIDAYS[`${dd.monthIdx}-${dd.day}`], why, what: info.justified && info.label ? String(info.label) : '', min: 0 }); } } }   // 13/12/2026 (Mat): perché non l'ha lavorato   // 09/12/2026 (Mat): festivo = ha lavorato dentro il giorno festivo (anche lo smonto)
                 const iso = ymd(dd.date);
                 if(R.tit[iso] === d.originalName) { r.repT++; if(repIsFestive(iso)) r.repF++; }
                 (repBaseDays(R)[iso] || []).forEach((who, s) => { if(who === d.originalName) r.repH += REP_SLOTS[s].minutes; });   // ore inserite dal coordinatore
