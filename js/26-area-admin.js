@@ -168,10 +168,10 @@
                 <button type="submit" class="cc-btn primary"><span class="msym">login</span>Entra</button></form>`;
             return;
         }
-        const tabs = [['crea', 'auto_fix_high', 'Creazione'], ['bibbia', 'menu_book', 'Bibbia'], ['auto', 'bolt', 'Richieste'], ['altro', 'more_horiz', 'Altro']];
+        const tabs = [['crea', 'auto_fix_high', 'Creazione'], ['bibbia', 'menu_book', 'Bibbia'], ['auto', 'bolt', 'Richieste'], ['accessi', 'manage_accounts', 'Accessi'], ['altro', 'more_horiz', 'Altro']];
         const nav = `<div class="adm2-tabs">${tabs.map(([k, i, l]) => `<button class="${adm2Tab === k ? 'on' : ''}" onclick="adm2Tab='${k}';adm2Render()"><span class="material-icons-round">${i}</span>${l}</button>`).join('')}</div>`;
         const sc = b.querySelector('.adm2-in'), top = sc ? sc.scrollTop : 0;
-        b.innerHTML = nav + `<div class="adm2-in">${({ crea: adm2HtmlCrea, bibbia: adm2HtmlBibbia, auto: adm2HtmlAuto, altro: adm2HtmlAltro })[adm2Tab]()}</div>`;
+        b.innerHTML = nav + `<div class="adm2-in">${({ crea: adm2HtmlCrea, bibbia: adm2HtmlBibbia, auto: adm2HtmlAuto, accessi: adm2HtmlAccessi, altro: adm2HtmlAltro })[adm2Tab]()}</div>`;
         const ns = b.querySelector('.adm2-in'); if(ns) ns.scrollTop = top;
     }
 
@@ -210,6 +210,55 @@
     }
     async function adm2AuToggle(t, on) { await auToggle(t, on); adm2RenderSoon(); }
     if(typeof auAfterChange === 'function') { const _auAC = auAfterChange; auAfterChange = function() { _auAC.apply(this, arguments); if(adm2Tab === 'auto') adm2RenderSoon(); }; }
+
+    // ── Accessi (13/12/2026, Mat): chi non lavora più e limite dei dispositivi per account ──
+    let adm2AccOpen = new Set();
+    function adm2AccToggle(n) { vibrate(); adm2AccOpen.has(n) ? adm2AccOpen.delete(n) : adm2AccOpen.add(n); adm2Render(); }
+    function adm2HtmlAccessi() {
+        if(typeof acctDevCfg !== 'function' || !ACCT_ENABLED) return `<p class="adm2-note">Gli account personali non sono attivi in questa app.</p>`;
+        if(!acctLoaded) { acctServerLoad().then(adm2RenderSoon); return `<div class="cc-empty"><span class="msym">hourglass_top</span>Carico gli account…</div>`; }
+        if(!admAcctDevs || Date.now() - admAcctDevAt > 60000) admAcctLoadDevs();
+        const t = ACCT_TEAM, c = acctDevCfg(), devs = admAcctDevs || {}, lim = Date.now() - ACCT_DEV_DAYS * 864e5;
+        const appName = k => ACCT_TEAMS[k] ? 'app ' + ACCT_TEAMS[k].many : 'app';
+        const devsOf = n => (devs[t + '|' + n] || []).filter(d => !acctOutOf(t, n)[d.id]);
+        const counts = n => { const m = {}; devsOf(n).forEach(d => { if(!d.at || d.at.getTime() >= lim) m[d.app] = (m[d.app] || 0) + 1; }); return m; };
+        const names = acctTeamNames(t).filter(n => !ACCT_PW_NAMES.includes(n));
+        const act = names.filter(n => !acctLeft(t, n)), left = acctSortNames(Object.keys(acctMap(t)).filter(n => acctLeft(t, n)));
+        const exempt = n => acctDevExempt({ team: t, name: n });
+        const row = n => {
+            const L = devsOf(n), cn = counts(n), over = !exempt(n) && Object.values(cn).some(v => v > c.max), op = adm2AccOpen.has(n);
+            const devHtml = op ? `<div class="bb-full">${L.length ? L.map(d => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0"><span class="material-icons-round" style="font-size:18px">${acctDevIco(d.dev)}</span><span style="flex:1;min-width:0">${esc(d.dev)} · ${esc(appName(d.app))}<br><small>${d.at ? 'ultimo uso ' + esc(acctDevWhen(d.at)) + (d.at.getTime() < lim ? ' · non conta (fermo da più di ' + ACCT_DEV_DAYS + ' giorni)' : '') : 'uso non registrato'}</small></span><button class="cc-btn sm" data-n="${esc(n)}" data-id="${esc(d.id)}" onclick="adm2AccKick(this.dataset.n,this.dataset.id)"><span class="msym">link_off</span>Togli</button></div>`).join('') : '<small>Nessun dispositivo collegato.</small>'}
+                <div class="adm2-row"><button class="cc-btn sm danger" data-n="${esc(n)}" onclick="adm2AccLeft(this.dataset.n,true)"><span class="msym">person_off</span>Non lavora più: togli dall’accesso</button></div></div>` : '';
+            return `<div class="bb-row ${op ? 'open' : ''}"><span class="material-icons-round bb-ic">person</span><div class="bb-t"><button class="bb-h" data-n="${esc(n)}" onclick="adm2AccToggle(this.dataset.n)"><span>${esc(n)}${acctFirst(t, n) ? ' <small>' + esc(acctFirst(t, n)) + '</small>' : ''}</span><span class="material-icons-round">${op ? 'expand_less' : 'expand_more'}</span></button>${devHtml}</div>
+                <div class="bb-act"><span class="bb-st ${over ? '' : 'ok'}" title="Dispositivi collegati" style="${over ? 'background:#fee2e2;color:#b91c1c' : ''}"><span class="material-icons-round" style="font-size:14px;vertical-align:-2px">devices</span> ${Object.values(cn).reduce((x, y) => x + y, 0)}${exempt(n) ? ' · senza limite' : over ? ' · oltre il limite' : ''}</span></div></div>`;
+        };
+        const leftRow = n => { const r = acctRec(t, n).left || {}; return `<div class="bb-row off"><span class="material-icons-round bb-ic">person_off</span><div class="bb-t"><b>${esc(n)}</b><small>Tolto dall’accesso${r.at ? ' il ' + esc(acctDevWhen(r.at)) : ''}${r.by ? ' da ' + esc(r.by) : ''} · i turni passati restano</small></div><div class="bb-act"><button class="cc-btn sm primary" data-n="${esc(n)}" onclick="adm2AccLeft(this.dataset.n,false)"><span class="msym">person_add</span>Riattiva</button></div></div>`; };
+        return `<p class="adm2-note">Chi <b>non lavora più</b> va tolto dall’accesso: sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi (anche i familiari) e non può più entrare. I suoi turni passati restano. Lo stesso lo chiede l’app quando nascondi un operatore in Area coordinatore › Operatori.</p>
+            <div class="bb-grp" style="--lc:var(--primary)"><span class="material-icons-round">devices</span>Limite dispositivi per account</div>
+            <div class="bb-row ${c.on ? '' : 'off'}"><span class="material-icons-round bb-ic">phonelink_lock</span><div class="bb-t"><b>Al massimo ${c.max} dispositiv${c.max === 1 ? 'o' : 'i'} per persona</b><small>Per esempio cellulare e computer, in ognuna delle due app. Non vale per Centrale 118, Guardiola, Pronto Soccorso, coordinatore, TESTER e familiari. Un dispositivo fermo da più di ${ACCT_DEV_DAYS} giorni non conta.</small>
+                <div class="bb-liv">${[1, 2, 3, 4].map(m => `<button class="${c.max === m ? 'on' : ''}" style="--lc:var(--primary)" onclick="adm2AccCfg({max:${m}})">${m}</button>`).join('')}</div></div>
+                <div class="bb-act"><label class="cc-switch"><input type="checkbox" ${c.on ? 'checked' : ''} onchange="adm2AccCfg({on:this.checked})"><span></span></label></div></div>
+            <div class="bb-row ${c.on ? '' : 'off'}"><span class="material-icons-round bb-ic">swap_horiz</span><div class="bb-t"><b>Chi supera il limite scollega da solo uno dei suoi</b><small>${c.self ? 'Acceso: quando entra da un dispositivo nuovo vede i suoi e ne scollega uno (quello esce). Così se cambia telefono non deve chiamarti.' : 'Spento: chi supera il limite non entra finché non togli tu un suo dispositivo qui sotto.'}</small></div>
+                <div class="bb-act"><label class="cc-switch"><input type="checkbox" ${c.self ? 'checked' : ''} onchange="adm2AccCfg({self:this.checked})"><span></span></label></div></div>
+            <div class="bb-grp" style="--lc:#16a34a"><span class="material-icons-round">badge</span>Possono entrare (${act.length})<small>tocca un nome per i dispositivi</small></div>
+            ${act.map(row).join('') || '<p class="adm2-note">Nessun nome.</p>'}
+            ${left.length ? `<div class="bb-grp" style="--lc:#dc2626"><span class="material-icons-round">person_off</span>Non lavorano più (${left.length})</div>${left.map(leftRow).join('')}` : ''}
+            <div class="adm2-row"><button class="cc-btn" onclick="admAcctLoadDevs(true)"><span class="msym">refresh</span>Rileggi i dispositivi</button></div>
+            <p class="adm2-note">Da sapere: è un controllo dell’app, come le password personali. Ferma chi presta la propria password, non chi sa smontare una pagina web.</p>`;
+    }
+    async function adm2AccCfg(p) { vibrate(); try { await acctDevSetCfg(p); } catch(e) { ccToast('Non riesco a salvare: controlla la connessione'); } adm2Render(); }
+    async function adm2AccKick(n, id) {
+        if(!await ccConfirm('Togli il dispositivo', `Il dispositivo esce dall’account di ${n} alla prossima apertura. Per rientrare da lì servirà la sua password.`, 'Togli', 'danger')) return;
+        try { await acctDevKick(ACCT_TEAM, n, id); ccToast('Dispositivo tolto'); } catch(e) { ccToast('Non riesco a salvare: controlla la connessione'); }
+        adm2Render();
+    }
+    async function adm2AccLeft(n, on) {
+        const ok = on ? await ccConfirm(`${n} non lavora più?`, `Sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi (anche i familiari) e non può più entrare. I turni passati restano. Puoi riattivarlo da qui quando vuoi.`, 'Togli dall’accesso', 'danger')
+                      : await ccConfirm(`Riattivare ${n}?`, `Ricompare in «Chi sta entrando?» e rientra con la sua password.`, 'Riattiva');
+        if(!ok) return;
+        try { await acctSetLeft(ACCT_TEAM, n, on); adm2AccOpen.delete(n); ccToast(on ? `${n} tolto dall’accesso` : `${n} può di nuovo entrare`); } catch(e) { ccToast('Non riesco a salvare: controlla la connessione'); }
+        adm2Render();
+    }
 
     function adm2HtmlAltro() {
         return `<div class="bb-row"><span class="material-icons-round bb-ic">admin_panel_settings</span><div class="bb-t"><b>Pannello admin</b><small>Il pannello di sempre: accessi, errori, consumi, persone, copie, aspetto e testi.</small></div><div class="bb-act"><button class="cc-btn sm primary" onclick="adm2Close();openAdminPanel()">Apri</button></div></div>

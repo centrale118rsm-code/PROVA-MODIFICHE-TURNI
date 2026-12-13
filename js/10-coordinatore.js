@@ -1951,6 +1951,7 @@
         const d = drivers.find(x => x.originalName === orig);
         saveOperatorConfig(visible ? `${d ? d.name : orig} di nuovo visibile` : `${d ? d.name : orig} nascosto dal calendario`);
         refreshAfterOperatorChange(); if(ccSection === 'operatori') renderCcOperators();
+        if(typeof acctAskLeft === 'function') setTimeout(() => acctAskLeft(d ? d.name : orig, visible), 250);   // 13/12/2026 (Mat): non lavora più → via dall'accesso
     }
     function ccOpSetUntil(i, value) {
         const orig = ccOpRows[i]; if(!orig || !operatorConfig.hidden[orig]) return;
