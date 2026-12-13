@@ -9,7 +9,7 @@
         { k: 'repT', l: 'Reperibilità', s: 'Rep', sub: 'turni da titolare', ic: 'phone_in_talk', col: '#16a34a' },
         { k: 'repF', l: 'Rep. festive', s: 'Rep F', sub: 'domeniche e festivi', ic: 'event', col: '#ea580c' },
         { k: 'repC', l: 'Rep. coperte', s: 'Cop', sub: 'ore fatte per i colleghi', ic: 'handshake', col: '#9333ea', fmt: m => Math.round(m / 60), doers: true },
-        { k: 'saldo', l: 'Ore +/− da gennaio', s: 'Ore +/−', sub: 'credito o debito di ore', ic: 'schedule', col: '#475569', signed: true, fmt: m => fmtHM(m, true) || '0:00' }   // 13/12/2026 (Mat): "Saldo ore" non si capiva
+        // 13/12/2026 (Mat): tolta la voce del saldo ore (credito/debito da gennaio): confondeva
     ];
     let nqMetric = 'notti';
     const nqTxt = (c, v) => c.fmt ? c.fmt(v) : (Math.round(v * 10) / 10).toString().replace('.', ',');
