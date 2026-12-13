@@ -721,6 +721,34 @@
         days.forEach(dd => { if(computeDayInfo(dd.rowIdx, idx).code) { if(!first) first = dd.date; last = dd.date; } });
         return first ? { first, last } : { first: new Date(8640000000000000), last: new Date(-8640000000000000) };
     }
+    // 13/12/2026 (Mat): calcolo delle ore di una persona per il Foglio del Conteggio orario, uguale all'Excel
+    // (saldo del lunedì = saldo prima + ore e assenze della settimana − ore dovute). Lo usa anche "Il mio saldo ore".
+    function hsPersonCalc(d, all) {
+        const ch = getContractHours(d.idx), sp = hsSpan(all, d.idx), perDay = ch * 60 / CONTRACT_WORKDAYS;
+        // saldo di partenza e ore di fine anno prima dal file principale (come l'Excel), se importati
+        let cum = typeof hoursStartOffset === 'function' ? hoursStartOffset(d.idx) : 0, weekTot = typeof hoursStartPrev === 'function' ? hoursStartPrev(d.idx) : 0; const byRow = {}, weekEnd = {}, balAfter = {}, month = {};
+        // settimana per settimana: dal lunedì (o dal 1° gennaio) alla domenica, totale, saldo prima e dopo
+        const carry = typeof hoursStartCarry === 'function' ? hoursStartCarry(d.idx) : cum, weeks = [];
+        let wk = null;
+        all.forEach((dd, i) => {
+            const info = computeDayInfo(dd.rowIdx, d.idx), inS = dd.date >= sp.first && dd.date <= sp.last;
+            const work = info.justified ? 0 : (info.minutes || 0), abs = info.justified ? (info.minutes || 0) : 0;
+            byRow[dd.rowIdx] = { info, work, abs, inS };
+            if(!wk) wk = { from: dd.date, prevDays: weeks.length ? 0 : weekTot, start: weeks.length ? cum : carry, inS: false };
+            weekTot += work + abs;
+            const M = month[dd.mk] || (month[dd.mk] = { tot: 0, tgt: 0, inS: false });
+            // ore dovute del giorno: autisti diurnisti 6 h lun–sab (contractDayMinutesAt), altrimenti la regola del contratto
+            const tg = typeof contractDayMinutesAt === 'function' ? contractDayMinutesAt(dd.rowIdx, d.idx) : (isContractDay(dd.date) ? perDay : 0);
+            M.tot += work + abs; if(inS) { M.inS = true; M.tgt += tg; wk.inS = true; }
+            if(inS) cum += work + abs - tg;
+            if(dd.date.getDay() === 0 || i === all.length - 1) {
+                weekEnd[dd.rowIdx] = weekTot; balAfter[ymd(dd.date)] = cum;
+                weeks.push(Object.assign(wk, { to: dd.date, tot: weekTot, bal: cum }));
+                weekTot = 0; wk = null;
+            }
+        });
+        return { d, byRow, weekEnd, balAfter, month, weeks, carry, inYear: sp.first.getFullYear() < 3000 };
+    }
     function renderHoursSheet(keepTop) {
         const el = document.getElementById('hg-grid'); if(!el) return;
         const all = hsDaysIndex(), today = ymd(new Date()), HOL2 = holidaysFor(SHIFT_YEAR + 1);
@@ -729,24 +757,7 @@
         const people = hsPick ? everyone.filter(d => (d.originalName || d.name) === hsPick) : everyone;
         const pick = document.getElementById('hs-pick'); if(pick) pick.innerHTML = hsPickHtml(everyone);
         // per persona, su tutto l'anno: minuti lavorati / di assenza, totale settimana, saldo progressivo, ore del mese
-        const data = people.map(d => {
-            const ch = getContractHours(d.idx), sp = hsSpan(all, d.idx), perDay = ch * 60 / CONTRACT_WORKDAYS;
-            // saldo di partenza e ore di fine anno prima dal file principale (come l'Excel), se importati
-            let cum = typeof hoursStartOffset === 'function' ? hoursStartOffset(d.idx) : 0, weekTot = typeof hoursStartPrev === 'function' ? hoursStartPrev(d.idx) : 0; const byRow = {}, weekEnd = {}, balAfter = {}, month = {};
-            all.forEach((dd, i) => {
-                const info = computeDayInfo(dd.rowIdx, d.idx), inS = dd.date >= sp.first && dd.date <= sp.last;
-                const work = info.justified ? 0 : (info.minutes || 0), abs = info.justified ? (info.minutes || 0) : 0;
-                byRow[dd.rowIdx] = { info, work, abs, inS };
-                weekTot += work + abs;
-                const M = month[dd.mk] || (month[dd.mk] = { tot: 0, tgt: 0, inS: false });
-                // ore dovute del giorno: autisti diurnisti 6 h lun–sab (contractDayMinutesAt), altrimenti la regola del contratto
-                const tg = typeof contractDayMinutesAt === 'function' ? contractDayMinutesAt(dd.rowIdx, d.idx) : (isContractDay(dd.date) ? perDay : 0);
-                M.tot += work + abs; if(inS) { M.inS = true; M.tgt += tg; }
-                if(inS) cum += work + abs - tg;
-                if(dd.date.getDay() === 0 || i === all.length - 1) { weekEnd[dd.rowIdx] = weekTot; balAfter[ymd(dd.date)] = cum; weekTot = 0; }
-            });
-            return { d, byRow, weekEnd, balAfter, month, inYear: sp.first.getFullYear() < 3000 };
-        });
+        const data = people.map(d => hsPersonCalc(d, all));
         const one = data.length === 1, wd = ['Dom', 'Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
         const colorOf = d => HS_HEAD_COLORS[everyone.indexOf(d) % HS_HEAD_COLORS.length];
         const tY = +today.slice(0, 4), curM = tY === SHIFT_YEAR ? new Date().getMonth() : (tY === SHIFT_YEAR + 1 && all.some(dd => dd.y === tY) ? 12 + new Date().getMonth() : 0);
@@ -1231,7 +1242,7 @@
         body.innerHTML = `
             <div class="me2-head">${meAsDriver() ? `<button class="me-as-change" onclick="meAsReset()"><span class="material-icons-round">swap_horiz</span>Cambia operatore</button>` : ''}<b>${esc(d.name)}</b><small>${today.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' })}</small></div>
                         <div id="me-tabs-wrap" class="me-cal-first">${meTabsHtml(d)}</div>
-            ${absCard}`;
+            ${meAsDriver() ? '' : meSaldoHtml(d)}${absCard}`;
         meChatScrollEnd();
     }
     // ── 06/12/2026 (Mat): accesso FAMILIARE ─────────────────────────────────────
@@ -1256,6 +1267,42 @@
             <div class="me4-list"><div class="me4-row"><div class="me4-top"><span>Ad oggi</span><b style="color:${col}">${st}</b></div><small>rispetto alle ore del contratto maturate da inizio anno</small></div>
             <div class="me4-row"><div class="me4-top"><span>${esc(mName)}</span><b>${formatHM(min(md))}</b></div><small>ore in calendario su ${formatHM(cMonth)} del contratto · fatte finora ${formatHM(min(done))}</small></div></div>
             <button class="me-more" onclick="closeMyPage();setTimeout(() => { openHoursModal(); openHoursDetail(${d.idx}); }, 250)"><span class="material-icons-round">query_stats</span>Dettaglio del conteggio orario</button></div>`;
+    }
+    // ── 13/12/2026 (Mat, richiesta di un collega): "Il mio saldo ore" ──────────────
+    // Ognuno vede in La mia pagina solo il proprio saldo: se è in più o in meno rispetto alle ore del
+    // contratto e di quanto, settimana per settimana. Stesso calcolo del Foglio del Conteggio orario
+    // (hsPersonCalc): il saldo è quello del lunedì, come nell'Excel. Non si vede con un accesso
+    // condiviso (Guardiola, Centrale, PS) né dai familiari; il coordinatore li vede tutti nel Foglio.
+    let meSaldoAll = false;
+    function meSaldoToggle() { vibrate(); meSaldoAll = !meSaldoAll; renderMyPage(); }
+    function meSaldoHtml(d) {
+        if(!d || typeof hsPersonCalc !== 'function') return '';
+        let p; try { p = hsPersonCalc(d, hsDaysIndex()); } catch(e) { console.warn('Saldo ore:', e); return ''; }
+        const ws = p.weeks.filter(w => w.inS); if(!p.inYear || !ws.length) return '';
+        const today = new Date(); today.setHours(0, 0, 0, 0);
+        const sg = m => (m > 0 ? '+' : '') + hsHM(m), cl = m => Math.abs(m) < 1 ? '' : (m < 0 ? 'neg' : 'pos');
+        const dm = dt => dt.getDate() + ' ' + MONTH_NAMES_IT[dt.getMonth()].slice(0, 3);
+        const range = w => { const f = new Date(w.from); if(w.prevDays) f.setDate(f.getDate() - ((f.getDay() + 6) % 7)); return dm(f) + ' – ' + dm(w.to); };
+        // saldo ad oggi = quello del lunedì dopo l'ultima settimana finita (come nel Foglio)
+        const past = ws.filter(w => w.to < today), cur = ws.find(w => w.from <= today && w.to >= today);
+        const bal = past.length ? past[past.length - 1].bal : p.carry;
+        const word = m => Math.abs(m) < 1 ? 'in pari' : (m > 0 ? 'in più di ' + hsHM(m) : 'in meno di ' + hsHM(-m));
+        const ch = getContractHours(d.idx);
+        const wkRow = w => {
+            const df = w.bal - w.start, now = w === cur, fut = w.from > today;
+            return `<div class="msal-wk ${now ? 'now' : ''} ${fut ? 'fut' : ''}"><span>${range(w)}${now ? '<i>questa settimana</i>' : fut ? '<i>in calendario</i>' : ''}</span>
+                <b>${hsHM(w.tot)}</b><em class="${cl(df)}">${Math.abs(df) < 1 ? 'in pari' : sg(df)}</em><strong class="${cl(w.bal)}">${Math.abs(w.bal) < 1 ? '0:00' : sg(w.bal)}</strong></div>`;
+        };
+        // di base: le prossime 2 settimane in calendario, questa e le 5 prima; "Tutte" mostra l'anno intero
+        const iCur = cur ? ws.indexOf(cur) : past.length - 1;
+        const shown = meSaldoAll ? ws.slice() : ws.slice(Math.max(0, iCur - 5), iCur + 3);
+        return `<div class="me-card me2-card msal-card"><h4><span class="material-icons-round">balance</span>Il mio saldo ore</h4>
+            <div class="msal-big ${cl(bal)}"><b>${Math.abs(bal) < 1 ? '0:00' : sg(bal)}</b><span>${word(bal)}</span></div>
+            <small class="msal-sub">Saldo dal 1° gennaio${past.length ? ', fino a domenica ' + dm(past[past.length - 1].to) : ''}: ore lavorate più assenze, meno le ${ch} ore a settimana del contratto${p.carry && Math.abs(p.carry) >= 1 ? ` (riporto dal ${SHIFT_YEAR - 1}: ${sg(p.carry)})` : ''}. Lo vedi solo tu.</small>
+            ${cur ? `<div class="msal-now"><span>Questa settimana, con i turni in calendario: <b>${hsHM(cur.tot)}</b> <em class="${cl(cur.bal - cur.start)}">${Math.abs(cur.bal - cur.start) < 1 ? 'in pari' : sg(cur.bal - cur.start)}</em></span><small>Lunedì il saldo sarà <b class="${cl(cur.bal)}">${Math.abs(cur.bal) < 1 ? '0:00' : sg(cur.bal)}</b>, se i turni non cambiano.</small></div>` : ''}
+            <div class="msal-list"><div class="msal-wk msal-h"><span>Settimana</span><b>Ore</b><em>Sett.</em><strong>Saldo</strong></div>${shown.reverse().map(wkRow).join('')}</div>
+            ${ws.length > 8 ? `<button class="me-more" onclick="meSaldoToggle()"><span class="material-icons-round">${meSaldoAll ? 'unfold_less' : 'unfold_more'}</span>${meSaldoAll ? 'Solo le ultime settimane' : 'Tutte le settimane del ' + SHIFT_YEAR}</button>` : ''}
+        </div>`;
     }
     // ── Schede in fondo alla mia pagina (28/11/2026, richiesta di Mat) ──────────
     // Chat (come WhatsApp: elenco delle conversazioni, poi la conversazione), Turni,
