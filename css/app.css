@@ -2242,6 +2242,9 @@
         .note-flag { position:absolute; bottom:2px; right:2px; z-index:4; width:18px; height:18px; border-radius:6px; background:#0d9488; color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 2px var(--bg-card); pointer-events:none; }
         .note-flag .material-icons-round { font-size:12px; }
         .note-flag.done { background:#94a3b8; }
+        /* 13/12/2026 (Mat): sulla data il segno della nota va in alto a destra, così non copre il contatore P */
+        .td-date .note-flag { top:3px; bottom:auto; right:3px; }
+        body.coord-edit-mode .td-date.chk-warn .note-flag { right:21px; }
         /* 07/12: @ nel messaggio della nota → lista operatori */
         .note-at { display:none; margin-top:6px; border:1px solid var(--cc-line); border-radius:10px; background:var(--cc-surface); max-height:240px; overflow:auto; box-shadow:0 8px 22px rgba(0,0,0,.16); }
         .note-at.show { display:block; }
