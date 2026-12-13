@@ -4060,6 +4060,24 @@ body.dark-mode .nq-fh { color:#f9a8d4; }
 .nq-fl-w { color:var(--text-sec); }
 .nq-fl-r b { font-variant-numeric:tabular-nums; }
 .nq-fl-t, .nq-fl-e { font-size:.75rem; color:var(--text-sec); font-weight:700; padding-top:4px; }
+/* 13/12/2026 (Mat): festivi non lavorati divisi per motivo */
+.nq-why { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; padding:0 0 2px 2px; font-size:.7rem; }
+.nq-why > span, .nq-why-t { display:inline-flex; align-items:center; gap:3px; }
+.nq-why-leg > span { display:block; }
+.nq-why-leg > span .material-icons-round { vertical-align:-2px; margin-right:3px; }
+.nq-why > span { padding:1px 7px 1px 5px; border-radius:999px; font-weight:700; color:var(--wc); background:color-mix(in srgb, var(--wc) 12%, transparent); border:1px solid color-mix(in srgb, var(--wc) 35%, transparent); }
+.nq-why .material-icons-round, .nq-why-leg .material-icons-round, .nq-why-t .material-icons-round { font-size:.95em; }
+.nq-why > span.nq-why-0 { color:var(--text-sec); background:none; border-color:transparent; font-weight:600; }
+.nq-why em { margin-left:auto; font-style:normal; color:var(--text-sec); font-weight:700; }
+.nq-why-leg { display:flex; flex-direction:column; gap:3px; }
+.nq-why-leg > span .material-icons-round, .nq-why-leg b, .nq-why-t { color:var(--wc); }
+.nq-fl-r.no { opacity:.85; }
+.nq-fl-r.no .nq-fl-w { font-weight:600; }
+.nq-note { display:flex; gap:8px; align-items:flex-start; margin:8px 0; padding:9px 11px; border-radius:12px; background:rgba(71,85,105,.08); border:1px solid rgba(71,85,105,.2); font-size:.8rem; line-height:1.35; }
+.nq-note.fest { background:rgba(219,39,119,.07); border-color:rgba(219,39,119,.3); }
+.nq-note > .material-icons-round { font-size:1.15rem; color:#475569; margin-top:1px; }
+.nq-note.fest > .material-icons-round { color:#db2777; }
+body.dark-mode .nq-why > span:not(.nq-why-0) { filter:brightness(1.4); }
 /* classifica: bottoni delle voci e riquadro della media */
 .nq-chips { display:grid; grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:6px; }
 .nq-chips button { display:flex; align-items:center; gap:6px; padding:9px 10px; border-radius:12px; border:1px solid var(--border); background:var(--bg-card); color:var(--text-main); font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; text-align:left; }
