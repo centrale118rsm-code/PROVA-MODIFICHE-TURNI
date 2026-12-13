@@ -753,7 +753,7 @@
         if(acctDevSent || SERVER_MODE || !acctRegOk() || !acctUid()) return;
         const a = acctRead(); if(!a || acctKind(a) === 'need') return;
         acctDevSent = true;
-        acctIdsCol().doc(acctUid()).set({ acctV: 1, acctTeam: a.team, acctName: a.view === 'fam' ? '' : a.name, acctView: a.view || '', famOf: a.famOf || '', acctApp: ACCT_TEAM, acctDevice: getDeviceLabel(), acctSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => { acctDevSent = false; });
+        acctIdsCol().doc(acctUid()).set({ acctV: 1, acctTeam: a.team, acctName: a.view === 'fam' ? '' : a.name, acctView: a.view || '', famOf: a.famOf || '', acctApp: ACCT_TEAM, acctSite: ACCT_SITE, acctDevice: getDeviceLabel(), acctSeen: firebase.firestore.FieldValue.serverTimestamp() }, { merge:true }).catch(() => { acctDevSent = false; });
     }
 
     // ── 13/12/2026 (Mat): chi non lavora più esce dall'accesso · massimo 2 dispositivi per account ──
@@ -767,6 +767,8 @@
     //   (una domanda a Firebase con pochi documenti): nessuna lettura in più all'apertura dell'app.
     //   NB: come il resto degli account è un controllo della pagina, non delle regole Firebase.
     const ACCT_DEV_DAYS = 60;
+    // prova e ufficiale scrivono i dispositivi nello stesso posto: si contano solo quelli di questo indirizzo
+    const ACCT_SITE = (location.pathname.split('/').filter(Boolean)[0] || 'app').toLowerCase();
     let acctDevPend = null;
     function acctLeft(t, n) { return !!acctRec(t, n).left; }
     function acctOutOf(t, n) { const o = acctRec(t, n).out; return o && typeof o === 'object' ? o : {}; }
@@ -779,7 +781,7 @@
     async function acctDevsOf(t, n) {
         const snap = await acctIdsCol().where('acctName', '==', n).where('acctTeam', '==', t).get();
         const me = acctUid(), out = acctOutOf(t, n), lim = Date.now() - ACCT_DEV_DAYS * 864e5, L = [];
-        snap.forEach(d => { const x = d.data() || {}; if(d.id === me || x.acctV !== 1 || x.acctView === 'fam' || (x.acctApp || ACCT_TEAM) !== ACCT_TEAM || out[d.id]) return;
+        snap.forEach(d => { const x = d.data() || {}; if(d.id === me || x.acctV !== 1 || x.acctView === 'fam' || (x.acctApp || ACCT_TEAM) !== ACCT_TEAM || x.acctSite !== ACCT_SITE || out[d.id]) return;
             const at = acctDevAt(x); if(at && at.getTime() < lim) return; L.push({ id: d.id, dev: x.acctDevice || 'Dispositivo', at }); });
         return L.sort((a, b) => (b.at || 0) - (a.at || 0));
     }
@@ -917,7 +919,7 @@
         try {
             const snap = await acctIdsCol().where('acctV', '==', 1).get();
             const out = {};
-            snap.forEach(d => { const x = d.data() || {}; const key = x.acctView === 'fam' ? 'fam|' + x.acctTeam + '|' + x.famOf : x.acctTeam + '|' + x.acctName; (out[key] = out[key] || []).push({ id: d.id, dev: x.acctDevice || 'Dispositivo', app: x.acctApp, at: x.acctSeen && x.acctSeen.toDate ? x.acctSeen.toDate() : null }); });
+            snap.forEach(d => { const x = d.data() || {}; const key = x.acctView === 'fam' ? 'fam|' + x.acctTeam + '|' + x.famOf : x.acctTeam + '|' + x.acctName; (out[key] = out[key] || []).push({ id: d.id, site: x.acctSite || '', dev: x.acctDevice || 'Dispositivo', app: x.acctApp, at: x.acctSeen && x.acctSeen.toDate ? x.acctSeen.toDate() : null }); });
             Object.values(out).forEach(l => l.sort((a, b) => (b.at || 0) - (a.at || 0)));
             admAcctDevs = out; admAcctDevAt = Date.now();
         } catch(e) { admAcctDevs = admAcctDevs || {}; }
