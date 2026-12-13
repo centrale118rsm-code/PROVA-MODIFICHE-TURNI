@@ -268,7 +268,9 @@
                 ${viol.length ? `<div class="adm2-viol">${viol.map(v => `<div style="--lc:${BB_LIV[v.liv].c}"><span>${esc(v.t)}</span><b>${v.n}</b>${v.ex ? `<small>${esc(v.ex)}</small>` : ''}</div>`).join('')}</div>` : `<p class="adm2-ok"><span class="material-icons-round">verified</span>Tutte le necessità controllate sono rispettate.</p>`}
                 ${r.check ? '' : `<p class="adm2-note">Non è ancora salvato: guardalo nel calendario qui sotto, ritoccalo con la ruota, poi <b>Salva</b> nella barra in basso. Con <b>Annulla</b> torna com’era.</p>
                 <div class="adm2-btns"><button class="cc-btn" onclick="coordUndo();adm2Last=null;adm2LinePending='';adm2LineApply();adm2Render()"><span class="msym">undo</span>Annulla la generazione</button><button class="cc-btn primary" onclick="saveAllPendingChanges()"><span class="msym">save</span>Salva</button></div>`}</div>` : ''}
-            ${line ? `<p class="adm2-note"><span style="color:#dc2626">━━</span> Linea rossa: i turni dal ${esc(adm2Date(line).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))} sono stati generati in automatico. <button class="cc-link" onclick="adm2LineClear()">Togli la linea</button></p>` : ''}`;
+            ${line ? `<p class="adm2-note"><span style="color:#dc2626">━━</span> Linea rossa: i turni dal ${esc(adm2Date(line).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }))} sono stati generati in automatico. <button class="cc-link" onclick="adm2LineClear()">Togli la linea</button></p>` : ''}
+            ${line || adm2Opts.from ? `<div class="adm2-btns"><button class="cc-btn" ${adm2Busy ? 'disabled' : ''} onclick="adm2Redo()"><span class="msym">restart_alt</span>${line ? 'Rifai i turni sotto la linea rossa' : 'Rifai i turni dal giorno scelto'}</button></div>
+            <p class="adm2-note">Cancella solo mattine, pomeriggi, notti, smonti e riposi ${line ? 'dalla linea rossa' : 'dal giorno scelto'} in poi (ferie e assenze restano) e li genera di nuovo con la Bibbia di adesso. Niente è salvato finché non premi Salva.</p>` : ''}`;
     }
     async function adm2LineClear() { adm2LinePending = ''; try { await bbRef().set({ gen: { linea: '', lineaAt: new Date().toISOString(), lineaBy: whoAmI() } }, { merge: true }); } catch(e) { ccToast('Non salvato: ' + (e.code || e.message), true); } }
 
@@ -437,20 +439,30 @@
     // notti ancora scoperte dopo il motore: un diurnista dal riposo o dal pomeriggio fa la notte; solo se proprio
     // non c'è nessuno, chi è di mattina fa mattina + notte (Mat 12/12). Poi smonto e riposo.
     function bbNightFix(M, need) {
-        let n = 0; const L = M.days.length, isN = c => c === 'N' || c === 'M+N';
+        let n = 0; const L = M.days.length, isN = c => c === 'N' || c === 'M+N', mn = {};
+        const cnt = (k, re) => M.act.filter(x => re.test(M.fin[x.idx][k])).length;
         for(let k = 0; k < L; k++) {
             let have = M.act.filter(d => isN(M.fin[d.idx][k])).length, guard = 0;
             while(have < need && guard++ < 5) {
                 let best = null;
                 M.act.forEach(d => { const F = M.fin[d.idx], W = M.wr[d.idx], c = F[k];
-                    if(!W[k] || !/^[mpr]$/.test(c)) return;
+                    if(!W[k] || !/^[mprMPR]$/.test(c)) return;
                     const pv = k > 0 ? F[k - 1] : (M.hc[d.idx][M.hc[d.idx].length - 1] || ''); if(isN(pv) || pv === 'SM' || pv === 'S') return;
-                    if(k + 1 < L && (!W[k + 1] || !/^[mpr]$/.test(F[k + 1]))) return;
-                    if(c === 'p') { const pN = M.act.filter(x => /^(p|P)$/.test(M.fin[x.idx][k])).length; if(pN <= coverageMin.P) return; }
-                    const nights = F.filter(isN).length, cost = (c === 'r' ? 0 : c === 'p' ? 100 : 1000) + nights;
+                    // il giorno dopo diventa smonto: meglio se era un riposo o un turno da diurnista; un turno da turnista solo se resta coperto
+                    let extra = 0; if(k + 1 < L) { const nx = F[k + 1];
+                        if(!M.wr[d.idx][k + 1]) return;
+                        if(/^[mpr]$/.test(nx)) extra = 0; else if(nx === 'R') extra = 3000;
+                        else if(nx === 'M' && cnt(k + 1, /^(M|m|M\+N)$/) > coverageMin.M) extra = 5000;
+                        else if(nx === 'P' && cnt(k + 1, /^(P|p)$/) > coverageMin.P) extra = 5000;
+                        else return; }
+                    if(/^[pP]$/.test(c) && cnt(k, /^(P|p)$/) <= coverageMin.P) return;
+                    if(c === 'R' && !/^[mpr]$/.test(F[k + 1] || 'r')) return;
+                    // mattina+notte solo se non c'è altro, e a turno fra le persone (Mat 12/12)
+                    const mnN = mn[d.idx] || 0, cost = extra + (/^[rR]$/.test(c) ? 0 : /^[pP]$/.test(c) ? 100 : 1000 + 2000 * mnN) + F.filter(isN).length;
                     if(!best || cost < best.cost) best = { d, cost, c }; });
                 if(!best) break;
-                const F = M.fin[best.d.idx], ix = best.d.idx; F[k] = best.c === 'm' ? 'M+N' : 'N'; M.nf.add(ix + '|' + k);
+                const F = M.fin[best.d.idx], ix = best.d.idx, isM = /^[mM]$/.test(best.c); F[k] = isM ? 'M+N' : 'N'; M.nf.add(ix + '|' + k);
+                if(isM) mn[ix] = (mn[ix] || 0) + 1;
                 if(k + 1 < L) { F[k + 1] = 'SM'; M.nf.add(ix + '|' + (k + 1)); }
                 if(k + 2 < L && M.wr[ix][k + 2] && /^[mp]$/.test(F[k + 2])) F[k + 2] = 'r';
                 have++; n++;
@@ -499,7 +511,28 @@
             (P.issues || []).forEach(x => { if(planOf[x.iso] === P && x.iso >= fromIso && x.iso <= toIso && x.kind !== 'rep') issues.push(adm2Date(x.iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ': ' + x.text); }); });
         return { changes, swaps, noPattern: issues.slice(0, 12).concat(issues.length > 12 ? ['e altri ' + (issues.length - 12)] : []) };
     }
-    async function adm2Generate(which) {
+    // Mat 12/12: rifare da capo la parte generata (sotto la linea rossa) con le regole nuove
+    async function adm2Redo() {
+        if(adm2Busy) return;
+        const line = adm2Date((bbDoc && bbDoc.gen && bbDoc.gen.linea) || '') || adm2Date(adm2Opts.from || ''); if(!line) { ccToast('Scegli prima «Dal giorno».', true); return; }
+        if(typeof fbMonthsReady === 'function' && !fbMonthsReady()) { ccToast('Aspetta che arrivino tutti i mesi dei turni.', true); return; }
+        const t = new Date(); t.setHours(0, 0, 0, 0); t.setDate(t.getDate() + 1);
+        const from = line > t ? line : t;
+        adm2Opts.from = adm2Iso(from); const rg = adm2Range(); if(!rg) { ccToast('Niente da rifare.', true); return; }
+        const ok = await ccConfirm('Rifare i turni sotto la linea rossa?', `Dal ${from.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} al ${rg.to.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} si cancellano mattine, pomeriggi, notti, smonti e riposi e si generano di nuovo. Ferie e assenze restano. Puoi ancora annullare prima di salvare.`, 'Rifai', 'solid-danger');
+        if(!ok) return;
+        const entries = [], keys = [], act = adm2Active();
+        draftDaysAll().filter(dd => dd.date >= rg.from && dd.date <= rg.to).forEach(dd => act.forEach(d => {
+            const c = draftCode(dd.rowIdx, d.idx); if(!/^(M|P|N|SM|R|m|p|r|M\+N)$/.test(c)) return;
+            const key = cellKey(dd.rowIdx, d.idx), cell = finalData[dd.rowIdx][d.idx] || {}, next = { v: '', subV: cell.subV || '' };
+            const prev = setOverride(key, next); entries.push({ key, prev, next }); keys.push(key);
+        }));
+        if(!entries.length) { ccToast('Niente da rifare.', true); return; }
+        if(!coordEditModeActive) toggleCoordEditMode(true);
+        afterCoordChange(keys);
+        return adm2Generate('all', entries);
+    }
+    async function adm2Generate(which, pre) {
         if(adm2Busy) return;
         if(typeof isViewingArchive === 'function' && isViewingArchive()) { ccToast('Anno archiviato: non si può modificare.', true); return; }
         if(typeof fbMonthsReady === 'function' && !fbMonthsReady()) { ccToast('Aspetta che arrivino tutti i mesi dei turni.', true); return; }
@@ -517,10 +550,15 @@
                 if(c === 'SM') c = 'S';
                 changes.push({ row: dd.rowIdx, col: d.idx, v: c });
             }));
+            if(!changes.length && pre && pre.length) pushUndo({ entries: pre });
             if(!changes.length) { adm2Last = { title: which === 'turn' ? 'Nessun turnista da aggiungere' : which === 'diur' ? 'Nessun diurnista da aggiungere' : 'Niente da riempire', n: 0, viol: bbReport(M), check: true, noPattern: plan.noPattern }; return; }
             if(!coordEditModeActive) toggleCoordEditMode(true);
+            const preBy = {}; (pre || []).forEach(en => preBy[en.key] = en);
             const entries = [], keys = [];
-            changes.forEach(ch => { const key = cellKey(ch.row, ch.col), next = { v: ch.v, subV: '' }; const prev = setOverride(key, next); entries.push({ key, prev, next }); keys.push(key); });
+            changes.forEach(ch => { const key = cellKey(ch.row, ch.col), next = { v: ch.v, subV: '' }; let prev = setOverride(key, next);
+                if(preBy[key]) { prev = preBy[key].prev; delete preBy[key]; }   // casella cancellata da «Rifai»: annullando torna com'era prima
+                entries.push({ key, prev, next }); keys.push(key); });
+            Object.values(preBy).forEach(en => entries.push(en));
             pushUndo({ entries }); afterCoordChange(keys);
             const M2 = bbModel(rg, null);   // il calendario come è adesso, con le caselle generate
             adm2Last = { title: { turn: 'Turnisti generati', diur: 'Diurnisti generati', all: 'Turni generati' }[which] + ` in ${Math.round(performance.now() - t0)} ms`, n: changes.length, swaps: which === 'diur' ? [] : plan.swaps, noPattern: plan.noPattern, fixes, viol: bbReport(M2) };

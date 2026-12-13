@@ -1176,6 +1176,11 @@
         const ch = getContractHours(driverIdx);
         return (st.carry || 0) + (st.prev || 0) - (ch * 60 - contractMinutesFor(ch, wk.map(dd => dd.date), driverIdx));
     }
+    function hoursStartCarry(driverIdx) {   // riporto dall'anno prima (Il mio saldo ore: saldo prima della prima settimana)
+        const H = hoursStartImported, d = getDriverByIdx(driverIdx);
+        if(!H || H.year !== SHIFT_YEAR || !d || !H.by || !H.by[d.originalName]) return hoursCarryMinutes(driverIdx);
+        return H.by[d.originalName].carry || 0;
+    }
     function hoursStartPrev(driverIdx) {   // ore dei giorni dell'anno prima nella prima settimana (solo da mostrare)
         const H = hoursStartImported, d = getDriverByIdx(driverIdx);
         return H && H.year === SHIFT_YEAR && d && H.by && H.by[d.originalName] ? (H.by[d.originalName].prev || 0) : 0;
