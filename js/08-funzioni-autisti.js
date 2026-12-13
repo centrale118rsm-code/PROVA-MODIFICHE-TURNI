@@ -311,8 +311,11 @@
         const cap = n => n.toLowerCase().replace(/(^|[\s'])\S/g, c => c.toUpperCase());
         const rows = [['M', 'Mattina'], ['P', 'Pomeriggio'], ['N', 'Notte']].map(([k, l]) => `<div class="mo-row mo-${k}"><b>${l}</b><span>${by[k].length ? by[k].map(n => n === me ? `<em>${esc(cap(n))}</em>` : esc(cap(n))).join(', ') : '<i>nessuno</i>'}</span></div>`).join('');
         const evs = (typeof noteEventsOn === 'function' ? noteEventsOn(ymd(dd.date)) : []).map(n => `<div class="dst-ev" style="--ev:${NOTE_EV_COLORS[n.hl]}"><span class="material-icons-round">celebration</span><span><b>${esc(n.text || '')}</b><small>${esc(noteName(n))}</small></span></div>`).join('');   // 04/12: eventi per tutti
+        // 13/12/2026 (Mat): le note del giorno si leggono qui, in cima (prima si vedeva solo chi è in turno)
+        const evIds = new Set((typeof noteEventsOn === 'function' ? noteEventsOn(ymd(dd.date)) : []).map(n => n.id));
+        const nts = (typeof noteList === 'function' && opNotesVer ? noteList().filter(n => n.date === ymd(dd.date) && !evIds.has(n.id)) : []).map(n => `<button type="button" class="dst-note${noteTo(n) === 'COORD' && n.status === 'fatta' ? ' done' : ''}" onclick="dayStaffClose();setTimeout(() => noteOpenChat('${esc(n.id)}'), 220)"><span class="material-icons-round">sticky_note_2</span><span><b>${esc(n.text || '')}</b><small>${esc(noteName(n))} · a ${esc(noteToName(n))}</small></span><span class="material-icons-round dst-go">chevron_right</span></button>`).join('');
         m.innerHTML = `<div class="dst-box me-card me-oggi" onclick="event.stopPropagation()"><h4><span class="material-icons-round">groups</span>In turno<button type="button" class="dst-x" onclick="dayStaffClose()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></h4>
-            <small class="mo-day">${esc(dd.date.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }))}</small>${evs}${rows}</div>`;
+            <small class="mo-day">${esc(dd.date.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'long' }))}</small>${evs}${nts}${rows}</div>`;
         m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 10);
     }
     function dayStaffClose() { const m = document.getElementById('dst-modal'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 200); }
@@ -324,7 +327,16 @@
 #dst-modal .dst-box { width:min(420px,100%); margin:0; padding:16px 18px; border-radius:18px; background:var(--bg-card); color:var(--text-main); box-shadow:0 24px 60px -20px rgba(15,23,42,.6); font-family:'Plus Jakarta Sans',sans-serif; }
 #dst-modal h4 { display:flex; align-items:center; gap:8px; margin:0 0 6px; font-size:16px; }
 #dst-modal .dst-x { margin-left:auto; border:none; background:none; color:var(--text-sec); cursor:pointer; display:flex; padding:4px; }
-.td-date { cursor:pointer; }`;
+.td-date { cursor:pointer; }
+#dst-modal .dst-note { display:flex; align-items:center; gap:10px; width:100%; margin:8px 0; padding:10px 12px; border-radius:12px; border:1.5px solid #0d9488; background:color-mix(in srgb, #0d9488 12%, var(--bg-card, #fff)); color:var(--text-main); font:inherit; text-align:left; cursor:pointer; }
+#dst-modal .dst-note.done { border-color:#94a3b8; background:color-mix(in srgb, #94a3b8 12%, var(--bg-card, #fff)); }
+#dst-modal .dst-note > .material-icons-round { flex:none; }
+#dst-modal .dst-note > .material-icons-round:first-child { color:#0d9488; }
+#dst-modal .dst-note.done > .material-icons-round:first-child { color:#94a3b8; }
+#dst-modal .dst-note > span:nth-child(2) { flex:1; min-width:0; }
+#dst-modal .dst-note b { display:block; font-size:15px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#dst-modal .dst-note small { color:var(--text-sec); font-size:12px; }
+#dst-modal .dst-note .dst-go { color:var(--text-sec); font-size:20px; }`;
         document.head.appendChild(st);
     }
     window.dayStaffOpen = dayStaffOpen; window.dayStaffClose = dayStaffClose;
