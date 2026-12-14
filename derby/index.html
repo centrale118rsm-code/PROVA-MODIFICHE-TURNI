@@ -500,6 +500,7 @@ html,body{background:#000}
           <ul class="how">
             <li>Ogni partita aggiunge i tuoi punti alla tua squadra.</li>
             <li>La sfida dura 15 giorni dalla prima partita: vince la squadra con più punti.</li>
+            <li id="ruleTurno" class="hide"></li>
             <li>Il calendario è il mese vero dei turni.</li>
           </ul>
           <div class="foot"><button onclick="openAdmin()">AREA ADMIN</button></div>
@@ -736,6 +737,47 @@ async function ensureStarted() {
     } catch(e) { console.warn('Derby: avvio sfida non riuscito', e && (e.code || e.message)); }
 }
 
+// ── regole dal Portale Admin (stesso documento: attivo, inTurno 'si' | 'no' | 'min', inTurnoMin) ──
+// "In turno" si capisce dal mese che l'app lascia alla pagina (la tua colonna, oggi e la notte di ieri).
+const derbyOn = () => !(DOC && DOC.attivo === false);
+const turnoRule = () => { const r = DOC && DOC.inTurno; return r === 'no' || r === 'min' ? r : 'si'; };
+const turnoMin = () => { const v = +(DOC && DOC.inTurnoMin); return v > 0 && v <= 120 ? v : 5; };
+const SH_DEF = { M: [390, 810], P: [780, 1230], N: [1170, 1440], S: [0, 450] };   // se la casella non ha l'orario scritto
+function shRange(cell) {
+    const m = String(cell.h || '').match(/(\d{1,2})[:.](\d{2})\s*-\s*(\d{1,2})[:.](\d{2})/);
+    if(m) { const a = +m[1] * 60 + +m[2]; let b = +m[3] * 60 + +m[4]; if(b <= a) b += 1440; return [a, b]; }
+    const k = String(cell.c || '').match(/^[td]-([MPNS])$/); return k ? SH_DEF[k[1]] : null;
+}
+function myShiftNow() {
+    const now = new Date();
+    if(!SNAP || !SNAP.days || SNAP.y !== now.getFullYear() || SNAP.m !== now.getMonth() || !ME || SNAP.team !== ME.t) return null;
+    const up = x => String(x || '').toUpperCase().trim(), cols = (SNAP.cols || []).map(up);
+    let col = SNAP.me ? cols.indexOf(up(SNAP.me)) : -1; if(col < 0) col = cols.indexOf(up(ME.n)); if(col < 0) return null;
+    const mins = now.getHours() * 60 + now.getMinutes(), d = now.getDate();
+    for(const [dd, off] of [[d, 0], [d - 1, 1440]]) {
+        const day = SNAP.days.find(x => x.d === dd), cell = day && day.cells && day.cells[col]; if(!cell) continue;
+        const r = shRange(cell); if(r && mins + off >= r[0] && mins + off < r[1]) return { k: SNAP.y + '-' + SNAP.m + '-' + dd + '-' + r[0], end: r[1] - off };
+    }
+    return null;
+}
+const turnoUsed = k => { const u = LS.get('derby118_turno', {}); return u.k === k ? u.ms || 0 : 0; };
+const turnoAdd = (k, v) => LS.set('derby118_turno', { k, ms: turnoUsed(k) + v });
+function canPlay() {
+    if(!derbyOn()) return 'off';
+    if(turnoRule() === 'si') return '';
+    const sh = myShiftNow(); if(!sh) return '';
+    if(turnoRule() === 'no') return 'no';
+    return turnoUsed(sh.k) >= turnoMin() * 60000 ? 'min' : '';
+}
+function gateOk() {
+    const why = canPlay(); if(!why) return true;
+    beep(150, .2, 'square', .06);
+    showSheet(`<div class="res"><h3 class="go">${why === 'off' ? 'DERBY SPENTO' : 'SEI IN TURNO'}</h3>
+        <p>${why === 'off' ? 'Il gioco è spento dall’area admin. Le classifiche si possono guardare.' : why === 'no' ? 'Mentre sei in turno non si gioca. Ci vediamo a fine turno!' : `In turno si gioca al massimo <b>${turnoMin()} minuti</b> e li hai già usati. Ci vediamo a fine turno!`}</p>
+        <button class="btn" onclick="closeSheet()">OK</button></div>`);
+    return false;
+}
+
 async function saveGame(game, score, counted) {
     const loc = LS.get('derby118_best', {}); if(score > (loc[game] || 0)) { loc[game] = score; LS.set('derby118_best', loc); }
     if(!counted || !ME || score <= 0 || score > MAX_SCORE[game]) return;
@@ -762,7 +804,12 @@ async function saveGame(game, score, counted) {
 let rankF = '', rankK = 's';
 function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
-function renderAll() { renderScore(); renderRank(); renderMe(); }
+function renderAll() { renderScore(); renderRank(); renderMe(); try { credTxt(); } catch(e) {} renderRule(); }
+function renderRule() {
+    const el = $('ruleTurno'); if(!el) return; const r = turnoRule();
+    el.classList.toggle('hide', r === 'si' && derbyOn());
+    el.textContent = !derbyOn() ? 'Il Derby ora è spento dall’area admin.' : r === 'no' ? 'Chi è in turno non può giocare.' : `Chi è in turno può giocare al massimo ${turnoMin()} minuti per turno.`;
+}
 function renderScore() {
     const d = DOC || {}, A = (d.tot && d.tot.A) || 0, I = (d.tot && d.tot.I) || 0, gA = (d.gp && d.gp.A) || 0, gI = (d.gp && d.gp.I) || 0;
     $('totA').textContent = fmt(A); $('totI').textContent = fmt(I);
@@ -832,7 +879,8 @@ function adminPanel() {
             try { await fb(); const s = await REF.get(), o = s.exists ? s.data() : {};
                 const st = (o.storico || []).slice(-9);
                 if(o.start) st.push({ start: ms(o.start), tot: o.tot || {}, gp: o.gp || {}, premio: o.premio || '' });
-                await REF.set({ storico: st, premio: o.premio || '', tot: { A: 0, I: 0 }, gp: { A: 0, I: 0 }, p: {}, start: null });
+                const keep = {}; ['attivo', 'inTurno', 'inTurnoMin', 'facceV'].forEach(f => { if(o[f] !== undefined) keep[f] = o[f]; });   // regole del Portale Admin e foto restano
+                await REF.set(Object.assign(keep, { storico: st, premio: o.premio || '', tot: { A: 0, I: 0 }, gp: { A: 0, I: 0 }, p: {}, start: null }));
                 closeSheet(); toast('Nuova sfida pronta'); loadDoc();
             } catch(e) { toast('Non riuscito: controlla la rete'); }
         })();
@@ -928,6 +976,7 @@ function startGame(n) {
     if(counted) ensureStarted();
     $('home').classList.add('hide'); $('game').classList.remove('hide');
     G = { n, score: 0, combo: 0, best: 0, hits: 0, bad: 0, t0: 0, dur: n === 1 ? 45000 : 60000, over: false, counted, timers: [], raf: 0, extra: 0 };
+    if(turnoRule() === 'min') { const sh = myShiftNow(); if(sh) { G.sh = sh; G.lim = Math.max(0, turnoMin() * 60000 - turnoUsed(sh.k)); } }
     $('hudName').textContent = n === 1 ? 'Acchiappa il collega' : 'Turni in frantumi';
     setScore(0); setCombo(0); setTime(G.dur);
     $('board').innerHTML = ''; $('board').className = 'board';
@@ -951,6 +1000,7 @@ function tick(now) {
     setTime(left);
     if(G.n === 1) g1Tick(now); else g2Tick(now);
     if(left <= 0) { endGame(); return; }
+    if(G.sh && now - G.t0 >= G.lim) { G.cut = true; endGame(); return; }   // finiti i minuti concessi in turno
     G.raf = requestAnimationFrame(tick);
 }
 function setScore(v) { if(G) G.score = Math.max(0, Math.round(v)); $('hudScore').textContent = fmt(G ? G.score : 0); }
@@ -972,7 +1022,8 @@ function floatTxt(x, y, txt, cls) {
     d.style.left = x + 'px'; d.style.top = y + 'px'; $('board').appendChild(d); setTimeout(() => d.remove(), 800);
 }
 function boardMsg(t) { const d = document.createElement('div'); d.className = 'msg'; d.textContent = t; $('board').appendChild(d); setTimeout(() => d.remove(), 1200); }
-function stopTimers() { if(!G) return; cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers = []; }
+function stopTimers() { if(!G) return; cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers = [];
+    if(G.sh && G.t0 && !G.acc) { G.acc = true; turnoAdd(G.sh.k, performance.now() - G.t0); } }
 function quitGame() {
     if(G && !G.over && G.t0 && G.score > 0) { endGame(); return; }   // si salva comunque quanto fatto
     stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); conShow('menu');
@@ -987,6 +1038,7 @@ function endGame() {
     jingle(rec ? 'record' : 'over', 'menu');
     showSheet(`<div class="res"><h3 class="go">GAME OVER</h3>
         ${rec ? '<span class="rec blink">★ NEW HIGH SCORE ★</span>' : ''}
+        ${g.cut ? `<p style="color:#f87171"><b>TEMPO IN TURNO FINITO</b>: ${turnoMin()} minuti usati, si riprende a fine turno.</p>` : ''}
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
         <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : 'Sfida finita: partita di allenamento, i punti non contano'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
@@ -995,7 +1047,7 @@ function endGame() {
         <button class="btn" id="again" style="margin-top:8px">CONTINUE?</button><button class="btn sec" id="toHome">HIGH SCORES</button></div>`, () => toHomeFromGame());
     credTxt();
     $('coinAgain').onclick = () => { insertCoin(); };
-    $('again').onclick = () => { if(!CRED) { toast('INSERISCI UN GETTONE'); return; } CRED--; credTxt(); closeSheet(); startGame(g.n); };
+    $('again').onclick = () => { if(!gateOk()) return; if(!CRED) { toast('INSERISCI UN GETTONE'); return; } CRED--; credTxt(); closeSheet(); startGame(g.n); };
     $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); conShow('scores'); };
 }
 function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); conShow('menu'); }
@@ -1272,7 +1324,7 @@ const CON = { scr: 'boot', sel: 0 };
 // ── gettoni: finti, ma senza gettone non si gioca (richiesta di Mat) ──
 let CRED = 0;
 function credTxt() { document.querySelectorAll('.credit').forEach(e => e.textContent = 'CREDIT ' + String(CRED).padStart(2, '0'));
-    $('coinSlot').classList.toggle('need', !CRED); const bm = $('bootMsg'); if(bm) bm.textContent = CRED ? 'PREMI START' : 'INSERISCI GETTONE'; }
+    $('coinSlot').classList.toggle('need', !CRED); const bm = $('bootMsg'); if(bm) bm.textContent = !derbyOn() ? 'DERBY SPENTO' : CRED ? 'PREMI START' : 'INSERISCI GETTONE'; }
 function insertCoin() {
     if(CRED >= 9) { toast('MAX 9 CREDITI'); return; }
     const c = $('coin'); c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop');
@@ -1297,7 +1349,7 @@ function conSel(i) { const li = [...document.querySelectorAll('#menu li')]; CON.
 function conBlip(f) { beep(f || 880, .05, 'square', .05); }
 function conGo(what) {
     conBlip(1320);
-    if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
+    if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!gateOk() || !useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
     else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
     else if(what === 'who') openWho();
 }
