@@ -454,9 +454,12 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
                 // cambio notte (07/12/2026): notti lontane = due scambi (la mia notte e la sua); con mattina + notte lo fa il coordinatore
                 const nightHand = r.nightSwap === true && (r.nightSwapKind !== 'swap' || !r.otherDate);
                 const second = r.nightSwap ? r.otherDate : r.restDateOther;
-                if (r.dateFrom && !nightHand) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                // già messo a mano nelle caselle dal coordinatore: niente scambio automatico, sennò si scambiano due volte (14/12/2026, Sarti ⇄ Pazzaglia)
+                const byHand = r.insertedInShifts === true && !r.autoInserted;
+                if (byHand) { /* solo l'ok del collega */ }
+                else if (r.dateFrom && !nightHand) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
                 // riposo restituito in un altro giorno (stessa richiesta): quel giorno lo scambio si fa al contrario, come nel portale
-                if (second && !nightHand) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: second, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                if (!byHand && second && !nightHand) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: second, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
             } else {
                 await db.collection(coll).doc(id).update({ refused: true, refusedBy: me, refusedAt: now, obscured: true });
                 await db.collection('turno_overrides').doc(id).delete().catch(() => {});
