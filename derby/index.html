@@ -257,6 +257,14 @@ button{font-family:inherit;cursor:pointer;border:0}
 @keyframes msg{0%{opacity:0;transform:translate(-50%,-30%)}15%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.face,.frag,.ring{animation-duration:.01s}}
 /* ── CAOS: le colonne ondulano, luci, finti crash, finale «tutti in ferie» ── */
+.pw-gate{position:fixed;inset:0;z-index:3000;background:#000;display:grid;place-items:center;font-family:var(--px);color:#fff;padding:20px}
+.pw-box{width:min(340px,100%);text-align:center;display:flex;flex-direction:column;gap:14px;align-items:stretch}
+.pw-box p{font-size:.6rem;color:var(--gold);margin:0}
+.pw-box input{font-family:var(--px);font-size:1.2rem;text-align:center;padding:14px;background:#0b0420;color:#fff;border:3px solid #fff;box-shadow:0 0 0 3px #000,0 0 18px rgba(255,210,63,.4);outline:none}
+.pw-box button{font-family:var(--px);font-size:.7rem;padding:14px;background:#dc2626;color:#fff;border:3px solid #fff;box-shadow:0 4px 0 #7f1d1d}
+.pw-box .pw-back{background:#1f2937;box-shadow:0 4px 0 #000;font-size:.55rem}
+.pw-box small{font-size:.5rem;color:#f87171;min-height:1em}
+.pw-gate.bad .pw-box{animation:no .3s}
 .board.w1 td[data-c],.board.w2 td[data-c],.board.w3 td[data-c],.board.w1 .gk:not(.boom):not(.no),.board.w2 .gk:not(.boom):not(.no),.board.w3 .gk:not(.boom):not(.no){animation:wv1 1.6s ease-in-out infinite;animation-delay:calc(var(--ci,0) * -.22s)}
 .board.w2 td[data-c],.board.w2 .gk:not(.boom):not(.no){animation-name:wv2;animation-duration:1.2s}
 .board.w3 td[data-c],.board.w3 .gk:not(.boom):not(.no){animation-name:wv3;animation-duration:.8s}
@@ -492,6 +500,14 @@ html,body{background:#000}
 <body>
 
 <!-- ═══ Pagina iniziale ═══ -->
+<!-- password per entrare (Mat 14/12: "118"), chiesta una volta per telefono -->
+<div class="pw-gate hide" id="pwGate"><div class="pw-box">
+  <div class="boot-logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
+  <p>INSERISCI LA PASSWORD</p>
+  <input id="pwIn" type="password" inputmode="numeric" autocomplete="off" placeholder="• • •">
+  <button id="pwOk">ENTRA</button><button class="pw-back" onclick="goBack()">◀ TORNA AI TURNI</button>
+  <small id="pwErr"></small>
+</div></div>
 <div id="home">
   <div class="con">
     <div class="vs-top" id="vsTop">
@@ -603,6 +619,7 @@ html,body{background:#000}
 // IMPOSTAZIONI
 // ═══════════════════════════════════════════════════════════════════════════
 const DAYS = 15;                                    // durata della sfida dalla prima partita
+const PW_HASH = '92124694a8ea17070e28743d787225a4e588435c4b53a905d8422a58b2a8c685';   // sha256('pw118|' + password per entrare nel Derby)
 const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
 const MAX_SCORE = { 1: 6000, 2: 12000 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
@@ -1482,6 +1499,16 @@ function useCoin() {
     return false;
 }
 $('coinSlot').addEventListener('click', insertCoin);
+// ── password per entrare: chiesta una volta su ogni telefono ──
+(function pwGate() {
+    if(LS.get('derby118_pw', '') === PW_HASH) return;
+    const g = $('pwGate'), inp = $('pwIn'); g.classList.remove('hide'); setTimeout(() => inp.focus(), 300);
+    const go = async () => {
+        if(await sha(inp.value.trim()) === PW_HASH) { LS.set('derby118_pw', PW_HASH); g.classList.add('hide'); try { acOk(); beep(988, .07, 'square', .07); } catch(e) {} return; }
+        inp.value = ''; $('pwErr').textContent = 'PASSWORD SBAGLIATA'; g.classList.remove('bad'); void g.offsetWidth; g.classList.add('bad');
+    };
+    $('pwOk').onclick = go; inp.onkeydown = e => { if(e.key === 'Enter') go(); };
+})();
 credTxt();
 function conShow(id) {
     ['boot', 'menu', 'scores', 'info'].forEach(n => $('scr' + n[0].toUpperCase() + n.slice(1)).classList.toggle('hide', n !== id));
