@@ -2270,7 +2270,7 @@
                 insertedInShifts:  false,
                 insertedAt:        null
             };
-            if (payload.type === 'cambio_turno' && payload.swapWith && !payload.shiftMove) {   /* 09/12/2026: cessione senza ok */ payload.needsAccept = true; payload.accepted = false; }   // serve l'ok del collega (cambio turno dal 05/12/2026, Mat)
+            // 14/12/2026 (Mat): il cambio turno NON chiede più l'ok del collega: i due si scambiano subito
 
             // ── Avvisi prima dell'invio (si può comunque proseguire) ──
             const warns = [...moveWarns];
@@ -2355,6 +2355,8 @@
         }
         async function syncTurnoOverride(requestId, r) {
             if (r.needsAccept === true && !r.accepted) { await removeTurnoOverrides(requestId); return; }   // aspetta l'ok del collega
+            // già messo a mano nelle caselle dal coordinatore: niente scambio automatico, sennò si scambia due volte (14/12/2026)
+            if (r.insertedInShifts === true && !r.autoInserted) { await removeTurnoOverrides(requestId); return; }
             // passaggio mattina ⇄ pomeriggio senza collega: driverB vuoto, toShift = il turno nuovo
             if (r.type === 'cambio_turno' && r.shiftMove && !r.obscured && r.dateFrom && (r.otherShift === 'M' || r.otherShift === 'P')) {
                 await setDoc(doc(db, "turno_overrides", requestId), { driverA: r.name, driverB: '', fromShift: r.myShift || '', toShift: r.otherShift, requestId: requestId, kind: 'cambio_turno', date: r.dateFrom, updatedAt: new Date().toISOString() });
