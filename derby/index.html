@@ -349,60 +349,177 @@ html,body{background:#0b0420}
 .float.neg{color:#ff3b5c}.float.gold{color:var(--gold);font-size:1.15rem}
 .msg{border-radius:0;font-size:.6rem;background:#0b0420;box-shadow:0 0 0 3px var(--gold);line-height:1.6}
 .scan{position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px)}
+/* ═══ CONSOLE RETRÒ (14/12/2026, Mat: "si apre come una console, sfondo nero, con gli score") ═══ */
+html,body{background:#000}
+#home{min-height:100vh;background:#000;display:flex;justify-content:center;color:#fff}
+.con{width:100%;max-width:480px;min-height:100vh;display:flex;flex-direction:column;padding:calc(10px + var(--safe-top)) 14px calc(14px + var(--safe-bot));background:linear-gradient(160deg,#2a2833 0%,#1b1a22 60%,#121117 100%);box-shadow:inset 0 0 0 2px #3b3946}
+.con-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.con-brand{font-family:var(--px);font-size:.62rem;color:#d6d3e0;letter-spacing:1px;text-align:center}
+.con-brand i{font-style:normal;color:#ff3b5c}
+.cbtn-s{font-family:var(--px);font-size:.5rem;color:#cfcbe0;background:#121117;border-radius:8px;padding:8px 9px;box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 2px 0 #000}
+.bezel{position:relative;background:#0e0d13;border-radius:14px 14px 40px 14px;padding:16px 16px 22px;box-shadow:inset 0 0 0 2px #2e2c38,0 6px 0 #0a090d}
+.led{position:absolute;left:8px;top:50%;width:8px;height:8px;border-radius:50%;background:#ff2d4f;box-shadow:0 0 8px #ff2d4f}
+.screen{position:relative;background:#000;border-radius:6px;height:clamp(280px,calc(100vh - 420px),600px);height:clamp(280px,calc(100svh - 420px),600px);overflow:hidden;box-shadow:inset 0 0 0 2px #000,inset 0 0 40px rgba(124,58,237,.25);margin-left:8px}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.55) 100%);z-index:5}
+.scr{position:absolute;inset:0;padding:14px 12px;overflow-y:auto;overflow-x:hidden;font-family:var(--px);color:#fff;-webkit-overflow-scrolling:touch}
+.scr.on-in{animation:scrIn .25s steps(5)}
+@keyframes scrIn{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.cA{color:#ff3b5c}.cI{color:#38bdf8}.hi{color:#ffd23f}
+/* accensione */
+#scrBoot{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}
+.boot-logo .l1{display:block;font-size:2.3rem;color:#ffd23f;text-shadow:3px 3px 0 #ff3b5c,6px 6px 0 #3b0764;animation:wob 2.4s steps(2) infinite}
+.boot-logo .l2{display:block;font-size:1.2rem;margin-top:12px;color:#38bdf8;text-shadow:3px 3px 0 #0c4a6e}
+.boot-vs{font-size:.62rem;color:#c4b5fd}
+.boot-sc{display:flex;gap:22px;font-size:.85rem}
+.boot-start{font-size:.85rem;margin-top:10px;color:#fff}
+.boot-foot{font-size:.42rem;color:#6b6880;margin-top:12px}
+.booting .boot-logo{animation:bootDrop .9s steps(9) both}
+@keyframes bootDrop{from{transform:translateY(-140%)}}
+/* menu */
+.hdr{display:flex;justify-content:space-between;font-size:.5rem}
+.hdr.big{font-size:.8rem;margin:6px 0 8px}
+.hdr.big b{font-weight:400}
+#scrMenu .bar{height:8px;margin:0 0 8px}
+#scrMenu .lead{font-size:.45rem;margin:0 0 6px;text-align:center;color:#c4b5fd}
+#scrMenu .win{padding:8px;font-size:.5rem}
+#scrMenu .win b{font-size:.8rem}
+.menu{list-style:none;margin:10px 0 0;padding:0}
+.menu li{position:relative;padding:11px 8px 11px 26px;font-size:.66rem;line-height:1.4;color:#d6d3e0;cursor:pointer}
+.menu li small{display:block;font-size:.45rem;color:#ffd23f;margin-top:4px}
+.menu li.sel{color:#fff;background:linear-gradient(90deg,rgba(124,58,237,.45),transparent)}
+.menu li.sel::before{content:"▶";position:absolute;left:6px;top:11px;color:#ffd23f;animation:blink .7s steps(1) infinite}
+.hint{font-size:.42rem;color:#6b6880;text-align:center;margin-top:12px}
+/* classifica e info dentro lo schermo */
+.scr h2{font-size:.66rem;color:#ffd23f;text-align:center;margin:4px 0 10px}
+.scr .tabs{margin-bottom:6px}
+.scr .tabs button{font-size:.42rem;padding:7px 2px}
+.scr .rank li{font-size:.72rem;padding:6px 2px}
+.scr .rank .av{width:26px;height:26px}
+.gp{display:flex;justify-content:space-between;font-size:.5rem;margin-bottom:8px}
+.scr .clock{font-family:"Plus Jakarta Sans",sans-serif;font-size:.78rem;display:block;padding:8px;margin:0 0 12px}
+.scr .prize{font-family:"Plus Jakarta Sans",sans-serif;display:block;padding:8px;margin:0 0 12px;font-weight:800;color:#fde68a;white-space:pre-wrap}
+.scr .me{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.scr .me .av{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 3px #ffd23f}
+.scr .me b{display:block;font-family:"Plus Jakarta Sans",sans-serif;font-size:.95rem}
+.scr .me small{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:.75rem}
+.scr .how{font-family:"Plus Jakarta Sans",sans-serif;font-size:.75rem}
+.scr .foot{margin-top:8px}
+/* comandi */
+.pad{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;height:118px}
+.dpad,.ab{transform-origin:center}
+.dpad{transform:scale(.82)}
+.dpad{position:relative;width:132px;height:132px}
+.dp{position:absolute;width:44px;height:44px;background:#0f0e14;color:#3c3a48;font-size:.8rem;border-radius:6px;box-shadow:0 4px 0 #000,inset 0 1px 0 rgba(255,255,255,.08)}
+.dp:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.dp.up{left:44px;top:0}.dp.dn{left:44px;top:88px}.dp.lf{left:0;top:44px}.dp.rt{left:88px;top:44px}
+.dp.ct{left:44px;top:44px;border-radius:0;box-shadow:none}
+.ab{display:flex;gap:16px;transform:rotate(-22deg) scale(.85);margin-right:0}
+.abb{width:62px;height:62px;border-radius:50%;font-family:var(--px);font-size:.85rem;color:#fff;background:radial-gradient(circle at 35% 30%,#ff6b85,#c8102e 70%);box-shadow:0 5px 0 #5c0414,inset 0 -3px 0 rgba(0,0,0,.25)}
+.abb.b{margin-top:30px}
+.abb:active{transform:translateY(4px);box-shadow:0 1px 0 #5c0414}
+.ss{display:flex;justify-content:center;gap:22px;margin-top:4px}
+.pill{font-family:var(--px);font-size:.45rem;color:#8c89a0;background:#0f0e14;border-radius:99px;padding:9px 14px;transform:rotate(-22deg);box-shadow:0 3px 0 #000}
+.pill:active{transform:rotate(-22deg) translateY(2px)}
+.coinbox{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;background:#121117;border-radius:12px;box-shadow:inset 0 2px 6px #000}
+.slot{position:relative;width:64px;height:64px;flex-shrink:0;border-radius:10px;background:linear-gradient(#3a3846,#22212b);box-shadow:0 3px 0 #000,inset 0 1px 0 rgba(255,255,255,.1);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px}
+.slot-hole{display:block;width:8px;height:28px;border-radius:4px;background:#000;box-shadow:0 0 0 3px #ff3b5c,0 0 12px #ff3b5c}
+.slot-lbl{font-family:var(--px);font-size:.32rem;color:#ff8fa3;text-align:center;line-height:1.4;position:absolute;bottom:4px;left:0;right:0}
+.slot.need .slot-hole{animation:slotGlow .6s steps(2) infinite}
+@keyframes slotGlow{50%{box-shadow:0 0 0 3px #ffd23f,0 0 16px #ffd23f}}
+.coin{position:absolute;left:50%;top:-60px;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#ffd23f 45%,#b8860b 100%);box-shadow:inset 0 0 0 3px #b8860b;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:3}
+.coin b{font-family:var(--px);font-size:.45rem;color:#7a5200}
+.coin.drop{animation:coinDrop .55s cubic-bezier(.5,0,.7,.4) forwards}
+@keyframes coinDrop{0%{opacity:1;transform:translateY(0) scaleX(1)}55%{opacity:1;transform:translateY(64px) scaleX(1)}75%{opacity:1;transform:translateY(80px) scaleX(.18)}100%{opacity:0;transform:translateY(96px) scaleX(.1)}}
+.coin-txt b{display:block;font-family:var(--px);font-size:.7rem;color:#ffd23f;font-weight:400}
+.coin-txt small{display:block;font-family:var(--px);font-size:.36rem;color:#8c89a0;line-height:1.6;margin-top:6px}
+.coinbox.shake{animation:shake .3s}
+.credit{color:#ffd23f}
+.grille{display:none;gap:7px;justify-content:flex-end;margin:auto 4px 0 0;padding-top:12px;transform:rotate(-22deg);transform-origin:right}
+.grille i{display:block;width:5px;height:42px;border-radius:3px;background:#0b0a0f;box-shadow:inset 0 1px 2px #000}
+
 </style>
 </head>
 <body>
 
 <!-- ═══ Pagina iniziale ═══ -->
 <div id="home">
-  <div class="arc-top">
-    <div class="top-row">
-      <button class="pbtn" onclick="goBack()">◀ TURNI</button>
-      <button class="pbtn snd" id="sndBtn" onclick="toggleSnd()" title="Musica e suoni">♪ ON</button>
+  <div class="con">
+    <div class="con-top">
+      <button class="cbtn-s" onclick="goBack()">◀ TURNI</button>
+      <span class="con-brand">DERBY·118 <i>CONSOLE</i></span>
+      <button class="cbtn-s" id="sndBtn" onclick="toggleSnd()">♪ ON</button>
     </div>
-    <div class="logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
-    <div class="sub">AUTISTI <b>VS</b> INFERMIERI</div>
-    <div class="blink start">PREMI START</div>
-  </div>
-  <div class="wrap">
-    <div class="panel" id="scoreCard">
-      <div class="vs">
-        <div class="tm A"><small>1P AUTISTI</small><b id="totA">0</b><i id="gpA">0 partite</i></div>
-        <div class="vs-x">VS</div>
-        <div class="tm I"><small>2P INFERMIERI</small><b id="totI">0</b><i id="gpI">0 partite</i></div>
+    <div class="bezel">
+      <div class="led" id="led"></div>
+      <div class="screen" id="screen">
+
+        <!-- accensione -->
+        <section class="scr" id="scrBoot">
+          <div class="boot-logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
+          <div class="boot-vs"><span class="cA">AUTISTI</span> VS <span class="cI">INFERMIERI</span></div>
+          <div class="boot-sc"><span class="cA" id="bootA">000000</span><span class="cI" id="bootI">000000</span></div>
+          <div class="blink boot-start" id="bootMsg">INSERISCI GETTONE</div>
+          <div class="boot-foot">© 2026 CENTRALE 118 · <span class="credit">CREDIT 00</span></div>
+        </section>
+
+        <!-- menu principale -->
+        <section class="scr hide" id="scrMenu">
+          <div class="hdr"><span class="cA">1P AUT</span><span class="hi">HI-SCORE</span><span class="cI">2P INF</span></div>
+          <div class="hdr big"><b class="cA" id="totA">0</b><b class="hi" id="hiTop">0</b><b class="cI" id="totI">0</b></div>
+          <div class="bar"><i id="barA" style="width:50%"></i></div>
+          <div class="lead" id="leadTxt">SI PARTE ALLA PARI</div>
+          <div id="winBox"></div>
+          <ul class="menu" id="menu">
+            <li data-go="g1">ACCHIAPPA IL COLLEGA<small id="best1">RECORD: —</small></li>
+            <li data-go="g2">TURNI IN FRANTUMI<small id="best2">RECORD: —</small></li>
+            <li data-go="scores">HIGH SCORES</li>
+            <li data-go="info">SFIDA E PREMIO</li>
+            <li data-go="who">GIOCATORE<small id="meName">—</small></li>
+          </ul>
+          <div class="hint">▲▼ SCEGLI · Ⓐ ENTRA · OPPURE TOCCA<br><br><span class="credit">CREDIT 00</span></div>
+        </section>
+
+        <!-- classifica -->
+        <section class="scr hide" id="scrScores">
+          <h2 class="blink-slow">★ HIGH SCORES ★</h2>
+          <div class="tabs" id="tabsK"><button class="on" data-k="s" onclick="setRankK(this)">TOTALE</button><button data-k="b1" onclick="setRankK(this)">ACCHIAPPA</button><button data-k="b2" onclick="setRankK(this)">FRANTUMI</button></div>
+          <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERM.</button></div>
+          <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
+          <div class="hint">Ⓑ INDIETRO</div>
+        </section>
+
+        <!-- sfida, premio, giocatore -->
+        <section class="scr hide" id="scrInfo">
+          <h2>SFIDA</h2>
+          <div class="gp"><span class="cA" id="gpA">0 partite</span><span class="cI" id="gpI">0 partite</span></div>
+          <div class="clock" id="clockTxt">…</div>
+          <h2>PREMIO IN PALIO</h2>
+          <div class="prize" id="prizeTxt">Da decidere</div>
+          <h2>GIOCATORE</h2>
+          <div class="me"><img class="av" id="meAv" alt=""><div><b id="meName2">—</b><small id="meTeam"></small></div></div>
+          <ul class="how">
+            <li>Ogni partita aggiunge i tuoi punti alla tua squadra.</li>
+            <li>La sfida dura 15 giorni dalla prima partita: vince la squadra con più punti.</li>
+            <li>Il calendario è il mese vero dei turni.</li>
+          </ul>
+          <div class="foot"><button onclick="openAdmin()">AREA ADMIN</button></div>
+          <div class="hint">Ⓑ INDIETRO</div>
+        </section>
+
       </div>
-      <div class="bar"><i id="barA" style="width:50%"></i></div>
-      <div class="lead" id="leadTxt">SI PARTE ALLA PARI</div>
-      <div id="winBox"></div>
-      <div class="clock"><span class="ic">⏱</span><div id="clockTxt">Caricamento…</div></div>
-      <div class="prize"><span class="ic">🎁</span><div><small>PREMIO IN PALIO</small><span id="prizeTxt">Da decidere</span></div></div>
     </div>
-
-    <div class="panel me">
-      <img class="av" id="meAv" alt=""><div><small class="px">GIOCATORE</small><b id="meName">Chi sei?</b><small id="meTeam"></small></div><button class="pbtn sm" onclick="openWho()">CAMBIA</button>
+    <div class="pad">
+      <div class="dpad">
+        <button class="dp up" data-k="up">▲</button><button class="dp lf" data-k="left">◀</button><span class="dp ct"></span><button class="dp rt" data-k="right">▶</button><button class="dp dn" data-k="down">▼</button>
+      </div>
+      <div class="ab"><button class="abb b" data-k="b">B</button><button class="abb a" data-k="a">A</button></div>
     </div>
-
-    <div class="games">
-      <button class="gbtn g1" onclick="startGame(1)"><span class="ic">🫵</span><span><b>ACCHIAPPA IL COLLEGA</b><small>Dalle caselle del mese spuntano i colleghi: tocca i visi più veloce che puoi. Bordo rosso = punti in meno!</small><em id="best1">RECORD: —</em></span></button>
-      <button class="gbtn g2" onclick="startGame(2)"><span class="ic">💥</span><span><b>TURNI IN FRANTUMI</b><small>Fai esplodere i gruppi di turni uguali vicini. Più grande il gruppo, più punti. 💣 e ⚡ aiutano.</small><em id="best2">RECORD: —</em></span></button>
+    <div class="ss"><button class="pill" data-k="select">SELECT</button><button class="pill" data-k="start">START</button></div>
+    <div class="coinbox" id="coinBox">
+      <div class="slot" id="coinSlot" title="Inserisci un gettone"><span class="slot-hole"></span><span class="slot-lbl">INSERT<br>COIN</span><span class="coin" id="coin"><b>118</b></span></div>
+      <div class="coin-txt"><b class="credit">CREDIT 00</b><small>TOCCA LA FESSURA PER INSERIRE UN GETTONE</small></div>
     </div>
-
-    <div class="panel hs">
-      <h2 class="blink-slow">★ HIGH SCORES ★</h2>
-      <div class="tabs" id="tabsK"><button class="on" data-k="s" onclick="setRankK(this)">PUNTI TOTALI</button><button data-k="b1" onclick="setRankK(this)">🫵 RECORD</button><button data-k="b2" onclick="setRankK(this)">💥 RECORD</button></div>
-      <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERMIERI</button></div>
-      <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
-    </div>
-
-    <div class="panel">
-      <h2>COME FUNZIONA</h2>
-      <ul class="how">
-        <li>Ogni partita aggiunge i tuoi punti alla tua squadra: gioca quanto vuoi, ogni punto conta.</li>
-        <li>La sfida dura <b>15 giorni</b> dalla prima partita. Alla fine vince la squadra con più punti.</li>
-        <li>Il calendario è il mese vero dei turni, preso dall'app quando apri il Derby.</li>
-      </ul>
-    </div>
-    <div class="foot"><button onclick="openAdmin()">Area admin</button></div>
+    <div class="grille"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
 
@@ -538,8 +655,8 @@ if(SNAP && SNAP.me && SNAP.team && (Date.now() - (SNAP.at || 0)) < 10 * 60 * 100
 }
 function pKey(t, n) { return t + '_' + String(n).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 60); }
 function renderMe() {
-    if(!ME) { $('meName').textContent = 'Chi sei?'; $('meTeam').textContent = 'Scegli il tuo nome per giocare'; $('meTeam').style.color = ''; $('meAv').src = faceSrc('?'); return; }
-    $('meName').textContent = nice(ME.n);
+    if(!ME) { $('meName').textContent = 'Chi sei?'; $('meName2').textContent = 'Chi sei?'; $('meTeam').textContent = 'Scegli il tuo nome per giocare'; $('meTeam').style.color = ''; $('meAv').src = faceSrc('?'); return; }
+    $('meName').textContent = nice(ME.n); $('meName2').textContent = nice(ME.n);
     $('meTeam').textContent = 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
     const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get('derby118_best', {});
@@ -649,6 +766,8 @@ function renderAll() { renderScore(); renderRank(); renderMe(); }
 function renderScore() {
     const d = DOC || {}, A = (d.tot && d.tot.A) || 0, I = (d.tot && d.tot.I) || 0, gA = (d.gp && d.gp.A) || 0, gI = (d.gp && d.gp.I) || 0;
     $('totA').textContent = fmt(A); $('totI').textContent = fmt(I);
+    $('bootA').textContent = String(Math.round(A)).padStart(6, '0'); $('bootI').textContent = String(Math.round(I)).padStart(6, '0');
+    $('hiTop').textContent = fmt(Object.values(d.p || {}).reduce((m, p) => Math.max(m, (p && p.b1) || 0, (p && p.b2) || 0), 0));
     $('gpA').textContent = gA + (gA === 1 ? ' partita' : ' partite'); $('gpI').textContent = gI + (gI === 1 ? ' partita' : ' partite');
     $('barA').style.width = (A + I ? A / (A + I) * 100 : 50) + '%';
     $('leadTxt').textContent = A === I ? (A ? 'PERFETTA PARITÀ!' : 'SI PARTE ALLA PARI') : (A > I ? 'AVANTI GLI AUTISTI DI ' + fmt(A - I) : 'AVANTI GLI INFERMIERI DI ' + fmt(I - A));
@@ -856,7 +975,7 @@ function boardMsg(t) { const d = document.createElement('div'); d.className = 'm
 function stopTimers() { if(!G) return; cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers = []; }
 function quitGame() {
     if(G && !G.over && G.t0 && G.score > 0) { endGame(); return; }   // si salva comunque quanto fatto
-    stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll();
+    stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); conShow('menu');
 }
 function endGame() {
     if(!G || G.over) return;
@@ -871,11 +990,15 @@ function endGame() {
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
         <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : 'Sfida finita: partita di allenamento, i punti non contano'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
-        <button class="btn" id="again">CONTINUE?</button><button class="btn sec" id="toHome">HIGH SCORES</button></div>`, () => toHomeFromGame());
-    $('again').onclick = () => { closeSheet(); startGame(g.n); };
-    $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); };
+        <p class="credit" style="font-family:var(--px);font-size:.6rem;margin-top:6px">CREDIT 00</p>
+        <button class="btn sec" id="coinAgain">🪙 INSERISCI GETTONE</button>
+        <button class="btn" id="again" style="margin-top:8px">CONTINUE?</button><button class="btn sec" id="toHome">HIGH SCORES</button></div>`, () => toHomeFromGame());
+    credTxt();
+    $('coinAgain').onclick = () => { insertCoin(); };
+    $('again').onclick = () => { if(!CRED) { toast('INSERISCI UN GETTONE'); return; } CRED--; credTxt(); closeSheet(); startGame(g.n); };
+    $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); conShow('scores'); };
 }
-function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); }
+function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); conShow('menu'); }
 document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.over && G.t0) endGame(); });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1143,11 +1266,77 @@ function g2Shuffle(keepReal) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
+// CONSOLE: accensione, menu nello schermo, croce direzionale e tasti
+// ═══════════════════════════════════════════════════════════════════════════
+const CON = { scr: 'boot', sel: 0 };
+// ── gettoni: finti, ma senza gettone non si gioca (richiesta di Mat) ──
+let CRED = 0;
+function credTxt() { document.querySelectorAll('.credit').forEach(e => e.textContent = 'CREDIT ' + String(CRED).padStart(2, '0'));
+    $('coinSlot').classList.toggle('need', !CRED); const bm = $('bootMsg'); if(bm) bm.textContent = CRED ? 'PREMI START' : 'INSERISCI GETTONE'; }
+function insertCoin() {
+    if(CRED >= 9) { toast('MAX 9 CREDITI'); return; }
+    const c = $('coin'); c.classList.remove('drop'); void c.offsetWidth; c.classList.add('drop');
+    try { acOk(); } catch(e) {}
+    setTimeout(() => { CRED++; credTxt(); beep(988, .07, 'square', .07); setTimeout(() => beep(1319, .25, 'square', .07), 80); vib(20); }, 420);
+}
+function useCoin() {
+    if(CRED > 0) { CRED--; credTxt(); return true; }
+    const b = $('coinBox'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    toast('INSERISCI UN GETTONE'); beep(150, .15, 'square', .06);
+    b.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    return false;
+}
+$('coinSlot').addEventListener('click', insertCoin);
+credTxt();
+function conShow(id) {
+    ['boot', 'menu', 'scores', 'info'].forEach(n => $('scr' + n[0].toUpperCase() + n.slice(1)).classList.toggle('hide', n !== id));
+    const el = $('scr' + id[0].toUpperCase() + id.slice(1)); el.classList.remove('on-in'); void el.offsetWidth; el.classList.add('on-in'); el.scrollTop = 0;
+    CON.scr = id; if(id === 'menu') conSel(CON.sel);
+}
+function conSel(i) { const li = [...document.querySelectorAll('#menu li')]; CON.sel = (i + li.length) % li.length; li.forEach((x, j) => x.classList.toggle('sel', j === CON.sel)); }
+function conBlip(f) { beep(f || 880, .05, 'square', .05); }
+function conGo(what) {
+    conBlip(1320);
+    if(what === 'g1' || what === 'g2') { if(!ME) { openWho(); return; } if(!useCoin()) return; startGame(what === 'g1' ? 1 : 2); }
+    else if(what === 'scores') conShow('scores'); else if(what === 'info') conShow('info');
+    else if(what === 'who') openWho();
+}
+function conStart() {
+    if(!CRED) { useCoin(); return; }
+    if(SND) musicPlay('menu');
+    conShow('menu'); jingle('start', 'menu');
+    if(!ME) setTimeout(() => openWho(), 500);
+}
+function conTabs(id, dir) { const b = [...document.querySelectorAll('#' + id + ' button')], i = b.findIndex(x => x.classList.contains('on')); const n = b[(i + dir + b.length) % b.length]; n.click(); }
+function conKey(k) {
+    if(G) return;
+    if($('ov')) { if(k === 'b') closeSheet(); return; }
+    if(k !== 'start' && k !== 'a') conBlip();
+    if(k === 'select') { toggleSnd(); return; }
+    if(CON.scr === 'boot') { if(k === 'start' || k === 'a') conStart(); return; }
+    if(CON.scr === 'menu') {
+        if(k === 'up') conSel(CON.sel - 1); else if(k === 'down') conSel(CON.sel + 1);
+        else if(k === 'a' || k === 'start') conGo(document.querySelectorAll('#menu li')[CON.sel].dataset.go);
+        else if(k === 'b') conShow('boot');
+        return;
+    }
+    const scr = $('scr' + CON.scr[0].toUpperCase() + CON.scr.slice(1));
+    if(k === 'b') conShow('menu');
+    else if(k === 'up') scr.scrollTop -= 80; else if(k === 'down') scr.scrollTop += 80;
+    else if(CON.scr === 'scores' && (k === 'left' || k === 'right')) conTabs('tabsK', k === 'left' ? -1 : 1);
+    else if(CON.scr === 'scores' && (k === 'a' || k === 'start')) conTabs('tabsF', 1);
+}
+document.querySelectorAll('.dp[data-k], .abb[data-k], .pill[data-k]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); vib(8); conKey(b.dataset.k); }));
+document.querySelectorAll('#menu li').forEach((li, i) => li.addEventListener('click', () => { conSel(i); conGo(li.dataset.go); }));
+$('scrBoot').addEventListener('click', () => { if(CON.scr === 'boot') conStart(); });
+document.addEventListener('keydown', e => { const m = { ArrowUp:'up', ArrowDown:'down', ArrowLeft:'left', ArrowRight:'right', Enter:'start', ' ':'a', Escape:'b', Backspace:'b' }[e.key]; if(m && !/INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) { e.preventDefault(); conKey(m); } });
+$('scrBoot').classList.add('booting');
+
+// ═══════════════════════════════════════════════════════════════════════════
 // AVVIO
 // ═══════════════════════════════════════════════════════════════════════════
 renderAll();
 loadDoc();
-if(!ME) setTimeout(() => openWho(), 400);
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 </script>
