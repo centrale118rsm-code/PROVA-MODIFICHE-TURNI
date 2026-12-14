@@ -373,12 +373,20 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
     const avAskColl = () => typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni';
     // app autisti di prova (dati suoi, DATA_NS 'prova_'): non tocca le richieste vere
     const avAskReadOnly = () => typeof asProdCessioni !== 'undefined' && typeof DATA_NS !== 'undefined' && DATA_NS !== '';
-    const avAskWaits = r => !!r && r.type === 'cambio_turno' && !!r.swapWith && !r.shiftMove && r.needsAccept === true && !r.accepted && !r.refused && !r.obscured;
+    const avAskWaits = r => !!r && r.type === 'cambio_turno' && !!r.swapWith && !r.shiftMove && r.needsAccept === true && !r.accepted && !r.refused && !r.obscured
+        && !(r.insertedInShifts === true && !r.autoInserted)   // già messo a mano dal coordinatore: non si chiede più (14/12/2026)
+        && !(r.dateFrom && String(r.dateFrom) < avTodayIso());   // giorno già passato: non si chiede più
+    function avTodayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     const avShiftName = c => ({ M: 'mattina', P: 'pomeriggio', N: 'notte', R: 'riposo', S: 'smonto' })[String(c || '').toUpperCase().charAt(0)] || String(c || '');
     const avAskDay = iso => { const p = String(iso || '').split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; };
     const avAskDetail = r => (r.nightSwap && r.otherDate)   // cambio notte (07/12/2026): due notti in giorni diversi
         ? `${r.name} ti chiede il cambio notte: ${r.name} farebbe la tua notte di ${avAskDay(r.otherDate)}, tu faresti la sua notte di ${avAskDay(r.dateFrom)}.` + (r.nightSwapKind && r.nightSwapKind !== 'swap' ? ' Con mattina + notte: lo inserisce il coordinatore.' : '')
         : `${r.name} ti chiede il cambio turno di ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? `: tu faresti ${avShiftName(r.myShift)}, ${r.name} farebbe ${avShiftName(r.otherShift)}.` : '.');
+    // "Sarti ha cambiato il turno con te: domenica 13 dicembre fai pomeriggio invece di mattina."
+    const avSwapDetail = r => (r.nightSwap && r.otherDate)
+        ? `${r.name} ha cambiato la notte con te: fai la sua notte di ${avAskDay(r.dateFrom)}, ${r.name} fa la tua di ${avAskDay(r.otherDate)}.`
+        : `${r.name} ha cambiato il turno con te: ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? ` fai ${avShiftName(r.myShift)} invece di ${avShiftName(r.otherShift)}.` : '.');
+    window.avSwapDetail = avSwapDetail;
     function avAskScan(docs, me, seen, first) {
         const out = [];
         Object.keys(AV_ASKS).forEach(k => delete AV_ASKS[k]);
@@ -389,6 +397,9 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
         };
         docs.forEach(d => {
             const r = d.data() || {}, id = d.id;
+            // 14/12/2026 (Mat): il cambio turno entra subito, senza ok: al collega arriva solo l'avviso di cosa è cambiato
+            if (r.type === 'cambio_turno' && r.swapWith && !r.shiftMove && r.needsAccept !== true && !r.refused && !r.obscured
+                && avReqNorm(r.swapWith) === avReqNorm(me) && String(r.dateFrom || '') >= avTodayIso()) push('swap_' + id, 'esito_ok', 'Cambio turno', avSwapDetail(r), id, '🔄');
             if (avAskWaits(r) && avReqNorm(r.swapWith) === avReqNorm(me)) { AV_ASKS[id] = r; push('ask_' + id, 'ask', 'Cambio turno da approvare', avAskDetail(r), id, ''); }
             // esito a chi ha chiesto il cambio: il collega ha accettato o rifiutato
             if (r.type === 'cambio_turno' && r.needsAccept === true && r.swapWith && avReqNorm(r.name) === avReqNorm(me)) {
@@ -454,9 +465,12 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
                 // cambio notte (07/12/2026): notti lontane = due scambi (la mia notte e la sua); con mattina + notte lo fa il coordinatore
                 const nightHand = r.nightSwap === true && (r.nightSwapKind !== 'swap' || !r.otherDate);
                 const second = r.nightSwap ? r.otherDate : r.restDateOther;
-                if (r.dateFrom && !nightHand) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                // già messo a mano nelle caselle dal coordinatore: niente scambio automatico, sennò si scambiano due volte (14/12/2026, Sarti ⇄ Pazzaglia)
+                const byHand = r.insertedInShifts === true && !r.autoInserted;
+                if (byHand) { /* solo l'ok del collega */ }
+                else if (r.dateFrom && !nightHand) await db.collection('turno_overrides').doc(id).set({ date: r.dateFrom, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
                 // riposo restituito in un altro giorno (stessa richiesta): quel giorno lo scambio si fa al contrario, come nel portale
-                if (second && !nightHand) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: second, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
+                if (!byHand && second && !nightHand) await db.collection('turno_overrides').doc(id + '_riposo').set({ date: second, driverA: r.name, driverB: r.swapWith, requestId: id, kind: 'cambio_turno', updatedAt: now });
             } else {
                 await db.collection(coll).doc(id).update({ refused: true, refusedBy: me, refusedAt: now, obscured: true });
                 await db.collection('turno_overrides').doc(id).delete().catch(() => {});
