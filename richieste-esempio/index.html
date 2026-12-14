@@ -2270,7 +2270,7 @@
                 insertedInShifts:  false,
                 insertedAt:        null
             };
-            if (payload.type === 'cambio_turno' && payload.swapWith && !payload.shiftMove) {   /* 09/12/2026: cessione senza ok */ payload.needsAccept = true; payload.accepted = false; }   // serve l'ok del collega (cambio turno dal 05/12/2026, Mat)
+            // 14/12/2026 (Mat): il cambio turno NON chiede più l'ok del collega: i due si scambiano subito
 
             // ── Avvisi prima dell'invio (si può comunque proseguire) ──
             const warns = [...moveWarns];

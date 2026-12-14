@@ -382,6 +382,11 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
     const avAskDetail = r => (r.nightSwap && r.otherDate)   // cambio notte (07/12/2026): due notti in giorni diversi
         ? `${r.name} ti chiede il cambio notte: ${r.name} farebbe la tua notte di ${avAskDay(r.otherDate)}, tu faresti la sua notte di ${avAskDay(r.dateFrom)}.` + (r.nightSwapKind && r.nightSwapKind !== 'swap' ? ' Con mattina + notte: lo inserisce il coordinatore.' : '')
         : `${r.name} ti chiede il cambio turno di ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? `: tu faresti ${avShiftName(r.myShift)}, ${r.name} farebbe ${avShiftName(r.otherShift)}.` : '.');
+    // "Sarti ha cambiato il turno con te: domenica 13 dicembre fai pomeriggio invece di mattina."
+    const avSwapDetail = r => (r.nightSwap && r.otherDate)
+        ? `${r.name} ha cambiato la notte con te: fai la sua notte di ${avAskDay(r.dateFrom)}, ${r.name} fa la tua di ${avAskDay(r.otherDate)}.`
+        : `${r.name} ha cambiato il turno con te: ${avAskDay(r.dateFrom)}` + (r.myShift && r.otherShift ? ` fai ${avShiftName(r.myShift)} invece di ${avShiftName(r.otherShift)}.` : '.');
+    window.avSwapDetail = avSwapDetail;
     function avAskScan(docs, me, seen, first) {
         const out = [];
         Object.keys(AV_ASKS).forEach(k => delete AV_ASKS[k]);
@@ -392,6 +397,9 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
         };
         docs.forEach(d => {
             const r = d.data() || {}, id = d.id;
+            // 14/12/2026 (Mat): il cambio turno entra subito, senza ok: al collega arriva solo l'avviso di cosa è cambiato
+            if (r.type === 'cambio_turno' && r.swapWith && !r.shiftMove && r.needsAccept !== true && !r.refused && !r.obscured
+                && avReqNorm(r.swapWith) === avReqNorm(me) && String(r.dateFrom || '') >= avTodayIso()) push('swap_' + id, 'esito_ok', 'Cambio turno', avSwapDetail(r), id, '🔄');
             if (avAskWaits(r) && avReqNorm(r.swapWith) === avReqNorm(me)) { AV_ASKS[id] = r; push('ask_' + id, 'ask', 'Cambio turno da approvare', avAskDetail(r), id, ''); }
             // esito a chi ha chiesto il cambio: il collega ha accettato o rifiutato
             if (r.type === 'cambio_turno' && r.needsAccept === true && r.swapWith && avReqNorm(r.name) === avReqNorm(me)) {
