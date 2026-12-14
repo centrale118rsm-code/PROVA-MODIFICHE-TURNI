@@ -373,7 +373,10 @@ body.dark-mode .av-row.sel { background:rgba(96,165,250,.16); }
     const avAskColl = () => typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni';
     // app autisti di prova (dati suoi, DATA_NS 'prova_'): non tocca le richieste vere
     const avAskReadOnly = () => typeof asProdCessioni !== 'undefined' && typeof DATA_NS !== 'undefined' && DATA_NS !== '';
-    const avAskWaits = r => !!r && r.type === 'cambio_turno' && !!r.swapWith && !r.shiftMove && r.needsAccept === true && !r.accepted && !r.refused && !r.obscured;
+    const avAskWaits = r => !!r && r.type === 'cambio_turno' && !!r.swapWith && !r.shiftMove && r.needsAccept === true && !r.accepted && !r.refused && !r.obscured
+        && !(r.insertedInShifts === true && !r.autoInserted)   // già messo a mano dal coordinatore: non si chiede più (14/12/2026)
+        && !(r.dateFrom && String(r.dateFrom) < avTodayIso());   // giorno già passato: non si chiede più
+    function avTodayIso() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     const avShiftName = c => ({ M: 'mattina', P: 'pomeriggio', N: 'notte', R: 'riposo', S: 'smonto' })[String(c || '').toUpperCase().charAt(0)] || String(c || '');
     const avAskDay = iso => { const p = String(iso || '').split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) : ''; };
     const avAskDetail = r => (r.nightSwap && r.otherDate)   // cambio notte (07/12/2026): due notti in giorni diversi
