@@ -256,6 +256,56 @@ button{font-family:inherit;cursor:pointer;border:0}
 .msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:175;background:rgba(15,23,42,.85);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;pointer-events:none;animation:msg 1.2s forwards;white-space:nowrap}
 @keyframes msg{0%{opacity:0;transform:translate(-50%,-30%)}15%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.face,.frag,.ring{animation-duration:.01s}}
+/* ── CAOS: le colonne ondulano, luci, finti crash, finale «tutti in ferie» ── */
+.board.w1 td[data-c],.board.w2 td[data-c],.board.w3 td[data-c],.board.w1 .gk:not(.boom):not(.no),.board.w2 .gk:not(.boom):not(.no),.board.w3 .gk:not(.boom):not(.no){animation:wv1 1.6s ease-in-out infinite;animation-delay:calc(var(--ci,0) * -.22s)}
+.board.w2 td[data-c],.board.w2 .gk:not(.boom):not(.no){animation-name:wv2;animation-duration:1.2s}
+.board.w3 td[data-c],.board.w3 .gk:not(.boom):not(.no){animation-name:wv3;animation-duration:.8s}
+.board.g2w .gk:not(.boom):not(.no){animation-name:wv1!important}
+@keyframes wv1{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes wv2{0%,100%{transform:translateY(-8px) rotate(-1.2deg)}50%{transform:translateY(8px) rotate(1.2deg)}}
+@keyframes wv3{0%,100%{transform:translateY(-12px) rotate(-2.5deg) scale(1.03)}25%{transform:translateX(3px)}50%{transform:translateY(12px) rotate(2.5deg) scale(.97)}75%{transform:translateX(-3px)}}
+.fx-l{position:absolute;inset:0;pointer-events:none;z-index:140;opacity:0;transition:opacity 1.2s;
+  background:radial-gradient(circle at var(--x1,20%) var(--y1,30%),rgba(255,59,92,.55),transparent 32%),radial-gradient(circle at var(--x2,80%) var(--y2,70%),rgba(56,189,248,.55),transparent 32%),radial-gradient(circle at var(--x3,50%) var(--y3,50%),rgba(255,210,63,.4),transparent 26%)}
+.board.lights .fx-l{opacity:.5}
+.board.strobe .fx-l{opacity:1;animation:strobe .22s steps(2) infinite}
+@keyframes strobe{50%{filter:hue-rotate(160deg) brightness(1.6)}}
+.board.lights::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:141;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px);animation:scanMove 3s linear infinite}
+@keyframes scanMove{to{background-position:0 40px}}
+.board.crash .cal,.board.crash .g2b{animation:glitch .18s steps(2) infinite;filter:hue-rotate(95deg) saturate(3) contrast(1.5)}
+.board.crash .cal *,.board.crash .gk{animation-play-state:paused!important}
+@keyframes glitch{0%{transform:translate(-7px,2px) skewX(6deg);clip-path:inset(8% 0 22% 0)}33%{transform:translate(6px,-3px) skewX(-5deg);clip-path:inset(40% 0 5% 0)}66%{transform:translate(-3px,0);clip-path:inset(0 0 55% 0)}100%{transform:translate(4px,2px);clip-path:inset(15% 0 30% 0)}}
+.fx-crash{position:absolute;inset:0;z-index:190;pointer-events:none;display:none;place-items:center;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),rgba(11,4,32,.35)}
+.board.crash .fx-crash{display:grid}
+.fx-crash div{font-family:var(--px);font-size:.75rem;line-height:1.7;color:#fff;background:#1d4ed8;padding:12px 14px;text-align:center;box-shadow:4px 0 #ff3b5c,-4px 0 #38bdf8;max-width:88%;animation:crTxt .3s steps(1) infinite}
+@keyframes crTxt{80%{opacity:.25;transform:translateX(4px)}}
+.fz-ban{position:absolute;left:0;right:0;top:38%;z-index:185;pointer-events:none;text-align:center;font-family:var(--px);font-size:1.25rem;line-height:1.5;color:#fff;-webkit-text-stroke:1px #000;text-shadow:3px 3px 0 #f97316,-3px -3px 0 #dc2626;animation:fzBan 1.8s ease-out forwards}
+.fz-ban small{display:block;font-size:.6rem;color:#ffd23f;text-shadow:2px 2px 0 #000}
+@keyframes fzBan{0%{transform:scale(3) rotate(-8deg);opacity:0}15%{transform:scale(1) rotate(-3deg);opacity:1}25%{transform:scale(1.15) rotate(2deg)}80%{opacity:1}100%{transform:scale(.9);opacity:0}}
+.board.fz{box-shadow:inset 0 0 0 4px #f97316,inset 0 0 40px rgba(249,115,22,.6);animation:fzEdge .4s steps(2) infinite}
+@keyframes fzEdge{50%{box-shadow:inset 0 0 0 4px #ffd23f,inset 0 0 40px rgba(255,210,63,.6)}}
+.face.crazy img{animation:crazy .28s ease-in-out infinite alternate}
+@keyframes crazy{from{transform:rotate(-14deg) scale(.94)}to{transform:rotate(14deg) scale(1.06)}}
+.face.hop{animation:hop .26s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes hop{from{transform:translateY(-60%) scale(.5);opacity:.3}to{transform:none;opacity:1}}
+.face.hid{transition:transform .15s,opacity .15s;transform:scale(.15)!important;opacity:0!important}
+/* ── barra della sfida in alto ── */
+.vs-top{margin:0 0 8px;padding:0 2px;font-family:var(--px);color:#fff}
+.vs-row{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:.5rem;letter-spacing:.04em}
+.vs-row b{font-size:.78rem;display:inline-block;min-width:3ch}
+.vs-row .cA{color:var(--neonA);text-shadow:0 0 8px rgba(255,59,92,.7)}.vs-row .cI{color:var(--neonI);text-shadow:0 0 8px rgba(56,189,248,.7)}
+.vs-mid{color:var(--gold);font-size:.45rem;text-align:center;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vs-bar{position:relative;height:18px;margin-top:6px;background:#0b0420;border:2px solid #fff;box-shadow:0 0 0 2px #000,0 0 14px rgba(255,210,63,.35);overflow:hidden}
+.vs-bar i{position:absolute;top:0;bottom:0;width:0;transition:width 1.6s cubic-bezier(.2,.8,.2,1);background-size:22px 22px;animation:vsStripes .7s linear infinite}
+.vs-bar .vs-a{left:0;background-image:linear-gradient(45deg,rgba(255,255,255,.22) 25%,transparent 25% 50%,rgba(255,255,255,.22) 50% 75%,transparent 75%),linear-gradient(#ff3b5c,#b91c1c)}
+.vs-bar .vs-i{right:0;background-image:linear-gradient(-45deg,rgba(255,255,255,.22) 25%,transparent 25% 50%,rgba(255,255,255,.22) 50% 75%,transparent 75%),linear-gradient(#38bdf8,#1d4ed8);animation-direction:reverse}
+@keyframes vsStripes{to{background-position:22px 0}}
+.vs-bar .vs-sp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1;transition:left 1.6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 4px #ffd23f);animation:spark .3s steps(2) infinite;opacity:0}
+.vs-bar.full .vs-sp{opacity:1}
+@keyframes spark{50%{transform:translate(-50%,-50%) scale(1.35) rotate(15deg)}}
+.vs-mini{position:relative;height:7px;background:#0b0420;flex-shrink:0;z-index:199;overflow:hidden}
+.vs-mini i{position:absolute;top:0;bottom:0;transition:width .5s}
+.vs-mini .vs-a{left:0;background:#ff3b5c}.vs-mini .vs-i{right:0;background:#38bdf8}
+.vs-mini::after{content:"";position:absolute;left:var(--m,50%);top:0;bottom:0;width:3px;margin-left:-1px;background:#ffd23f;box-shadow:0 0 6px #ffd23f;transition:left .5s}
 
 /* ═══ STILE ARCADE ANNI '90 (14/12/2026, Mat) ═══════════════════ */
 :root{--px:"Press Start 2P",monospace;--neonA:#ff3b5c;--neonI:#38bdf8;--gold:#ffd23f;--ink:#0b0420}
@@ -359,7 +409,7 @@ html,body{background:#000}
 .cbtn-s{font-family:var(--px);font-size:.5rem;color:#cfcbe0;background:#121117;border-radius:8px;padding:8px 9px;box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 2px 0 #000}
 .bezel{position:relative;background:#0e0d13;border-radius:14px 14px 40px 14px;padding:16px 16px 22px;box-shadow:inset 0 0 0 2px #2e2c38,0 6px 0 #0a090d}
 .led{position:absolute;left:8px;top:50%;width:8px;height:8px;border-radius:50%;background:#ff2d4f;box-shadow:0 0 8px #ff2d4f}
-.screen{position:relative;background:#000;border-radius:6px;height:clamp(280px,calc(100vh - 420px),600px);height:clamp(280px,calc(100svh - 420px),600px);overflow:hidden;box-shadow:inset 0 0 0 2px #000,inset 0 0 40px rgba(124,58,237,.25);margin-left:8px}
+.screen{position:relative;background:#000;border-radius:6px;height:clamp(280px,calc(100vh - 470px),600px);height:clamp(280px,calc(100svh - 470px),600px);overflow:hidden;box-shadow:inset 0 0 0 2px #000,inset 0 0 40px rgba(124,58,237,.25);margin-left:8px}
 .screen::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.55) 100%);z-index:5}
 .scr{position:absolute;inset:0;padding:14px 12px;overflow-y:auto;overflow-x:hidden;font-family:var(--px);color:#fff;-webkit-overflow-scrolling:touch}
 .scr.on-in{animation:scrIn .25s steps(5)}
@@ -444,6 +494,10 @@ html,body{background:#000}
 <!-- ═══ Pagina iniziale ═══ -->
 <div id="home">
   <div class="con">
+    <div class="vs-top" id="vsTop">
+      <div class="vs-row"><span class="cA">AUTISTI <b id="vtA">0</b></span><span class="vs-mid" id="vtLead">VS</span><span class="cI"><b id="vtI">0</b> INFERMIERI</span></div>
+      <div class="vs-bar" id="vtBar"><i class="vs-a" id="vtBA"></i><i class="vs-i" id="vtBI"></i><span class="vs-sp" id="vtSp">⚡</span></div>
+    </div>
     <div class="con-top">
       <button class="cbtn-s" onclick="goBack()">◀ TURNI</button>
       <span class="con-brand">DERBY·118 <i>CONSOLE</i></span>
@@ -533,6 +587,7 @@ html,body{background:#000}
     <span class="combo hide" id="hudCombo">×1</span>
     <div class="tmr" id="hudTmr"><span id="hudTime">45</span></div>
   </div>
+  <div class="vs-mini" id="vsMini"><i class="vs-a" id="vmA"></i><i class="vs-i" id="vmI"></i></div>
   <div class="board" id="board"></div>
 </div>
 
@@ -810,8 +865,29 @@ function renderRule() {
     el.classList.toggle('hide', r === 'si' && derbyOn());
     el.textContent = !derbyOn() ? 'Il Derby ora è spento dall’area admin.' : r === 'no' ? 'Chi è in turno non può giocare.' : `Chi è in turno può giocare al massimo ${turnoMin()} minuti per turno.`;
 }
+// barra della sfida in alto: si riempie dai due lati e si incontra dove sta il punteggio
+const VS = { A: 0, I: 0, raf: 0 };
+function renderVs(A, I) {
+    const tot = A + I, pa = tot ? A / tot * 100 : 50, bar = $('vtBar');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        $('vtBA').style.width = pa + '%'; $('vtBI').style.width = (100 - pa) + '%'; $('vtSp').style.left = pa + '%'; bar.classList.add('full');
+    }));
+    $('vtLead').textContent = !tot ? 'VS' : A === I ? 'PARI!' : (A > I ? '◀ +' + fmt(A - I) : '+' + fmt(I - A) + ' ▶');
+    const a0 = VS.A, i0 = VS.I, t0 = performance.now(); VS.A = A; VS.I = I; cancelAnimationFrame(VS.raf);
+    const step = now => { const k = Math.min(1, (now - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+        $('vtA').textContent = fmt(a0 + (A - a0) * e); $('vtI').textContent = fmt(i0 + (I - i0) * e); if(k < 1) VS.raf = requestAnimationFrame(step); };
+    VS.raf = requestAnimationFrame(step);
+    vsMini();
+}
+function vsMini() {   // nella partita: la barra sottile conta anche i punti che stai facendo
+    const d = DOC || {}, live = G && G.counted && ME ? G.score : 0;
+    const A = ((d.tot && d.tot.A) || 0) + (ME && ME.t === 'A' ? live : 0), I = ((d.tot && d.tot.I) || 0) + (ME && ME.t === 'I' ? live : 0);
+    const pa = A + I ? A / (A + I) * 100 : 50;
+    $('vmA').style.width = pa + '%'; $('vmI').style.width = (100 - pa) + '%'; $('vsMini').style.setProperty('--m', pa + '%');
+}
 function renderScore() {
     const d = DOC || {}, A = (d.tot && d.tot.A) || 0, I = (d.tot && d.tot.I) || 0, gA = (d.gp && d.gp.A) || 0, gI = (d.gp && d.gp.I) || 0;
+    renderVs(A, I);
     $('totA').textContent = fmt(A); $('totI').textContent = fmt(I);
     $('bootA').textContent = String(Math.round(A)).padStart(6, '0'); $('bootI').textContent = String(Math.round(I)).padStart(6, '0');
     $('hiTop').textContent = fmt(Object.values(d.p || {}).reduce((m, p) => Math.max(m, (p && p.b1) || 0, (p && p.b2) || 0), 0));
@@ -982,6 +1058,7 @@ function startGame(n) {
     $('board').innerHTML = ''; $('board').className = 'board';
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume && AC.resume(); } catch(e) {}
     (n === 1 ? g1Setup : g2Setup)();
+    fxSetup();
     countdown(() => { G.t0 = performance.now(); G.raf = requestAnimationFrame(tick); (n === 1 ? g1Start : g2Start)(); });
 }
 function countdown(done) {
@@ -994,8 +1071,60 @@ function countdown(done) {
         G.timers.push(setTimeout(step, k === 0 ? 900 : k === seq.length - 1 ? 450 : 500)); k++; };
     step();
 }
+// ═══ CAOS (richiesta di Mat): all'inizio niente; poi le colonne ondulano, arrivano le luci,
+// il gioco «si blocca» per un attimo (finto crash, il tempo si ferma) e negli ultimi 10 secondi
+// TUTTI IN FERIE: le caselle diventano ferie, le facce triplicano, saltano e si nascondono.
+const CRASH_TXT = ['ERRORE 0x118<br>TURNI.EXE NON RISPONDE', 'SISTEMA BLOCCATO<br>CHIAMARE IL COORDINATORE', 'MEMORIA ESAURITA<br>TROPPI CAMBI TURNO', 'FATAL ERROR<br>RIPOSO NON TROVATO', 'SEGNALE PERSO<br>RIAVVIO CENTRALE…'];
+function fxSetup() {
+    const b = $('board');
+    b.insertAdjacentHTML('beforeend', '<div class="fx-l" id="fxL"></div><div class="fx-crash" id="fxC"><div></div></div>');
+    b.querySelectorAll('tbody tr').forEach(tr => tr.querySelectorAll('td[data-c]').forEach((td, j) => td.style.setProperty('--ci', j)));
+    // due crash a caso tra il 40% e l'85% della partita
+    G.crashes = [.4 + Math.random() * .18, .64 + Math.random() * .2].map(x => x * G.dur);
+    G.lastNow = 0; G.fz = false; G.lvl = 0;
+}
+function fxCrash(now, ms, txt) {
+    G.crashUntil = now + ms; G.crashMs = ms;
+    const b = $('board'); b.querySelector('#fxC div').innerHTML = txt || CRASH_TXT[Math.floor(Math.random() * CRASH_TXT.length)];
+    b.classList.add('crash'); musicStop(); noise(ms / 1000 * .8, .35); beep(90, ms / 1000 * .7, 'sawtooth', .07, 40); vib([80, 40, 120]);
+}
+function fxTick(now) {
+    const b = $('board'), el = now - G.t0, left = G.dur + G.extra - el, p = el / G.dur;
+    const dt = G.lastNow ? now - G.lastNow : 0; G.lastNow = now;
+    if(G.crashUntil) {
+        if(now < G.crashUntil) {   // bloccato: il tempo non passa, le facce aspettano
+            G.extra += dt; if(G.n === 1 && g1) { g1.faces.forEach(f => { f.until += dt; f.born += dt; if(f.hopAt) f.hopAt += dt; }); g1.next += dt; }
+            return true;
+        }
+        G.crashUntil = 0; b.classList.remove('crash'); beep(1200, .05, 'square', .05); if(SND) musicPlay('game');
+    }
+    if(!G.fz && left <= 10000 && left > 1500) { G.fz = true; fxCrash(now, 900, 'SOVRACCARICO TURNI<br>⚠ ⚠ ⚠'); G.timers.push(setTimeout(fxFerie, 950)); return true; }
+    if(!G.fz && G.crashes.length && el >= G.crashes[0]) { G.crashes.shift(); fxCrash(now, 650 + Math.random() * 650); return true; }
+    const lvl = G.fz ? 3 : p >= .5 ? 2 : p >= .25 ? 1 : 0;
+    if(lvl !== G.lvl) { G.lvl = lvl; b.classList.remove('w1', 'w2', 'w3'); if(lvl) b.classList.add('w' + lvl); b.classList.toggle('g2w', G.n === 2); b.classList.toggle('lights', lvl >= 1 && p >= .35 || lvl >= 2); }
+    if(lvl >= 2 || (lvl === 1 && p >= .35)) {   // luci che girano
+        const L = $('fxL'), t = now / 1000;
+        if(!b.classList.contains('lights')) b.classList.add('lights');
+        L.style.setProperty('--x1', 50 + 45 * Math.sin(t * 1.3) + '%'); L.style.setProperty('--y1', 50 + 40 * Math.cos(t * 1.7) + '%');
+        L.style.setProperty('--x2', 50 + 45 * Math.cos(t * 1.1) + '%'); L.style.setProperty('--y2', 50 + 40 * Math.sin(t * 2.1) + '%');
+        L.style.setProperty('--x3', 50 + 30 * Math.sin(t * 2.7) + '%'); L.style.setProperty('--y3', 50 + 30 * Math.sin(t * 1.9 + 1) + '%');
+    }
+    return false;
+}
+function fxFerie() {
+    if(!G || G.over) return;
+    const b = $('board'); b.classList.add('fz', 'strobe');
+    const ban = document.createElement('div'); ban.className = 'fz-ban'; ban.innerHTML = '⚠ TUTTI IN FERIE! ⚠<small>' + (G.n === 1 ? 'FACCE ×3 · PRENDILE!' : 'FERIE OVUNQUE · PUNTI ×2') + '</small>';
+    b.appendChild(ban); setTimeout(() => ban.remove(), 1900);
+    jingle('record', 'game'); vib([60, 40, 60, 40, 120]);
+    if(G.n === 1 && g1) {   // il calendario va tutto in ferie
+        g1.cal.querySelectorAll('td[data-c] .cell').forEach(c => { c.className = 'cell spec-ferie'; c.innerHTML = '<div>FERIE</div>'; });
+        g1.faces.forEach(f => f.el.classList.add('crazy'));
+    }
+}
 function tick(now) {
     if(!G || G.over) return;
+    if(fxTick(now)) { setTime(G.dur + G.extra - (now - G.t0)); G.raf = requestAnimationFrame(tick); return; }
     const left = G.dur + G.extra - (now - G.t0);
     setTime(left);
     if(G.n === 1) g1Tick(now); else g2Tick(now);
@@ -1003,7 +1132,7 @@ function tick(now) {
     if(G.sh && now - G.t0 >= G.lim) { G.cut = true; endGame(); return; }   // finiti i minuti concessi in turno
     G.raf = requestAnimationFrame(tick);
 }
-function setScore(v) { if(G) G.score = Math.max(0, Math.round(v)); $('hudScore').textContent = fmt(G ? G.score : 0); }
+function setScore(v) { if(G) G.score = Math.max(0, Math.round(v)); $('hudScore').textContent = fmt(G ? G.score : 0); vsMini(); }
 function addScore(v) { setScore(G.score + v); }
 function setCombo(c) {
     G.combo = c; G.best = Math.max(G.best, c);
@@ -1080,22 +1209,33 @@ function g1Tick(now) {
     const p = Math.min(1, (now - G.t0) / G.dur), cal = g1.cal;
     cal.scrollTop = p * (cal.scrollHeight - cal.clientHeight);          // il mese scorre
     // nuove facce: sempre più spesso e più veloci
-    const maxOn = p < .3 ? 2 : p < .7 ? 3 : 4;
-    if(now >= g1.next && g1.faces.length < maxOn) { g1Spawn(now, p); g1.next = now + (850 - 470 * p) * (.7 + Math.random() * .6); }
+    const fz = G.fz, maxOn = fz ? 12 : p < .3 ? 2 : p < .7 ? 3 : 4;
+    if(now >= g1.next && g1.faces.length < maxOn) { g1Spawn(now, p); g1.next = now + (850 - 470 * p) * (.7 + Math.random() * .6) / (fz ? 3 : 1); }
+    if(fz) g1.faces.forEach(f => {   // impazziscono: saltano da una casella all'altra e si nascondono
+        if(f.hidUntil && now >= f.hidUntil) { f.hidUntil = 0; f.el.classList.remove('hid'); }
+        if(!f.hopAt) f.hopAt = now + 300 + Math.random() * 400;
+        if(now < f.hopAt || f.hidUntil) return;
+        f.hopAt = now + 380 + Math.random() * 520;
+        if(Math.random() < .25) { f.hidUntil = now + 300 + Math.random() * 350; f.el.classList.add('hid'); return; }
+        const td = g1FreeTd(); if(!td) return;
+        td.appendChild(f.el); f.el.classList.remove('hop'); void f.el.offsetWidth; f.el.classList.add('hop'); beep(900 + Math.random() * 400, .03, 'square', .03);
+    });
     for(let i = g1.faces.length - 1; i >= 0; i--) {
         const f = g1.faces[i];
         if(now > f.until) { g1.faces.splice(i, 1); f.el.classList.add('out'); setTimeout(() => f.el.remove(), 220); if(f.kind === 'ok' || f.kind === 'gold') { if(G.combo) setCombo(0); } }
     }
 }
-function g1Spawn(now, p) {
+function g1FreeTd() {
     const cal = g1.cal, cr = cal.getBoundingClientRect(), head = 26 + 42;
     const tds = [...cal.querySelectorAll('td[data-c]')].filter(td => {
         if(td.querySelector('.face')) return false;
         const r = td.getBoundingClientRect();
         return r.top >= cr.top + head + 4 && r.bottom <= cr.bottom - 4;
     });
-    if(!tds.length) return;
-    const td = tds[Math.floor(Math.random() * tds.length)];
+    return tds.length ? tds[Math.floor(Math.random() * tds.length)] : null;
+}
+function g1Spawn(now, p) {
+    const td = g1FreeTd(); if(!td) return;
     const roll = Math.random(), kind = roll < .06 ? 'gold' : roll < .06 + (.18 + .12 * p) ? 'bad' : 'ok';
     const who = g1.people[Math.floor(Math.random() * g1.people.length)];
     const el = document.createElement('div'), cut = /^data:image\/webp/.test(faceSrc(who));   // foto scontornata: niente cerchio, solo il viso con il contorno
@@ -1105,16 +1245,18 @@ function g1Spawn(now, p) {
     const nick = faceNick(who);   // il soprannome scelto da Mat
     el.innerHTML = `<img src="${faceSrc(who)}" alt="" draggable="false">${nick ? `<span class="fname">${esc(nick.toUpperCase())}</span>` : ''}`;
     td.appendChild(el);
-    const life = (kind === 'bad' ? 1500 : 1250) - 600 * p;
+    const life = (kind === 'bad' ? 1500 : 1250) - 600 * p + (G.fz ? 700 : 0);
+    if(G.fz) el.classList.add('crazy');
     g1.faces.push({ el, kind, born: now, until: now + life, who });
     beep(kind === 'bad' ? 220 : 520 + Math.random() * 200, .06, 'sine', .05);
 }
 function g1Tap(e) {
     if(!G || G.over || !G.t0 || !g1) return;
-    e.preventDefault();
+    e.preventDefault(); if(G.crashUntil) return;
     const x = e.clientX, y = e.clientY, br = $('board').getBoundingClientRect();
     let hit = null, hd = 1e9;
     g1.faces.forEach(f => {
+        if(f.hidUntil) return;   // nascosta: non si prende
         const r = f.el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, rad = r.width / 2 + 5;   // solo il cerchio del viso
         const d = Math.hypot(x - cx, y - cy); if(d <= rad && d < hd) { hd = d; hit = f; }
     });
@@ -1172,6 +1314,7 @@ function g2TypeOf(c) {
 function g2Rand() { const r = Math.random(); return r < .23 ? 'M' : r < .46 ? 'P' : r < .64 ? 'N' : r < .78 ? 'S' : r < .93 ? 'R' : 'F'; }
 function g2Setup() {
     const S = monthData(), b = $('board'), W = b.clientWidth || innerWidth, H = b.clientHeight || innerHeight - 70;
+    b.onpointerdown = null; g1 = null;   // niente avanzi del gioco 1
     const nC = Math.max(4, Math.min(6, S.cols.length, Math.floor((W - 64) / 62)));
     const cw = Math.floor((W - 64 - 4) / nC);
     const idx = S.cols.map((_, i) => i), mine = ME ? idx.find(i => String(S.cols[i]).toUpperCase() === ME.n) : undefined;
@@ -1206,7 +1349,7 @@ function g2DrawAll() {
 function g2MakeEl(c, r, fromR) {
     const k = g2.grid[c][r], el = document.createElement('div');
     el.className = 'gk' + (k.sp === 'bomb' ? ' isbomb' : k.sp === 'lamp' ? ' islamp' : '');
-    el.innerHTML = g2CellHtml(k); g2Pos(el, c, fromR); g2.field.appendChild(el); k.el = el;
+    el.innerHTML = g2CellHtml(k); g2Pos(el, c, fromR); el.style.setProperty('--ci', c); g2.field.appendChild(el); k.el = el;
     if(fromR !== r) { el.classList.add('fall'); requestAnimationFrame(() => requestAnimationFrame(() => { el.style.top = (r * g2.ch) + 'px'; })); }
     return el;
 }
@@ -1229,7 +1372,7 @@ function g2Group(c, r) {
 }
 function g2Tap(e) {
     if(!G || G.over || !G.t0 || !g2 || g2.busy) return;
-    e.preventDefault();
+    e.preventDefault(); if(G.crashUntil) return;
     const p = g2At(e.clientX, e.clientY); if(!p) return;
     const k = g2.grid[p.c][p.r];
     let cells, kind = 'grp';
@@ -1253,7 +1396,7 @@ function g2Explode(cells, kind, x, y) {
     const n = cells.length, br = $('board').getBoundingClientRect();
     setCombo(G.combo + 1);
     const base = kind === 'grp' ? n * 10 + (n - 2) * (n - 2) * 6 : n * 12;
-    const pts = Math.round(base * comboMult());
+    const pts = Math.round(base * comboMult() * (G.fz ? 2 : 1));
     addScore(pts); G.hits += n; G.bigGroup = Math.max(G.bigGroup || 0, kind === 'grp' ? n : 0);
     floatTxt(x - br.left, y - br.top, '+' + pts, n >= 8 || kind !== 'grp' ? 'gold' : '');
     if(kind === 'grp' && n >= 8) { G.extra += 2000; boardMsg('+2 secondi!'); }
@@ -1289,7 +1432,7 @@ function g2Collapse(n, kind) {
         const fresh = [];
         for(let i = 0; i < missing; i++) {
             const r = Math.random();
-            fresh.push({ t: g2Rand(), sp: r < .035 ? 'bomb' : r < .05 ? 'lamp' : '' });
+            fresh.push({ t: G && G.fz && Math.random() < .55 ? 'F' : g2Rand(), sp: r < .035 ? 'bomb' : r < .05 ? 'lamp' : '' });
         }
         const nc = fresh.concat(alive);
         nc.forEach((k, r) => {
