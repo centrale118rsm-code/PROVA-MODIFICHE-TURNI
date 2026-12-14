@@ -215,6 +215,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 .face.cut.bad img{box-shadow:none;filter:drop-shadow(3px 0 0 #dc2626) drop-shadow(-3px 0 0 #dc2626) drop-shadow(0 3px 0 #dc2626) drop-shadow(0 -3px 0 #dc2626) drop-shadow(0 0 8px rgba(220,38,38,.9))}
 .face.cut.gold img{box-shadow:none;filter:drop-shadow(3px 0 0 #f59e0b) drop-shadow(-3px 0 0 #f59e0b) drop-shadow(0 3px 0 #f59e0b) drop-shadow(0 -3px 0 #f59e0b) drop-shadow(0 0 8px rgba(245,158,11,.9))}
 .face.cut{--fs:76px}
+.face .fname{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);font-family:var(--px);font-size:.5rem;color:#fff;background:#0b0420;padding:3px 5px;white-space:nowrap;box-shadow:0 0 0 2px #000;pointer-events:none}
+.face.bad .fname{background:#dc2626}.face.gold .fname{background:#b45309}
 .face.out{animation:faceDown .2s ease-in forwards}
 .face.hit{animation:faceHit .28s ease-out forwards}
 @keyframes faceUp{from{transform:translateY(45%) scale(.15);opacity:0}to{transform:none;opacity:1}}
@@ -506,6 +508,7 @@ async function loadFaces() {
 }
 const FACE_CACHE = {};
 function hashStr(s) { let h = 0; for(const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+function faceNick(who) { const f = String(who).startsWith('#') ? FACES.f[String(who).slice(1)] : null; return f ? (f.k || '') : nice(String(who).split(' ').slice(-1)[0]); }
 function faceSrc(name) {
     if(String(name).startsWith('#')) { const f = FACES.f[String(name).slice(1)]; if(f) return f.img; }   // foto senza nome
     const key = String(name || '').toUpperCase().trim();
@@ -924,7 +927,8 @@ function g1Spawn(now, p) {
     el.className = 'face' + (kind === 'ok' ? '' : ' ' + kind) + (cut ? ' cut' : '');
     const sz = Math.min(cut ? 80 : 64, Math.round(td.clientHeight * (cut ? 1.1 : .9)), Math.round(td.clientWidth * .78));
     el.style.setProperty('--fs', sz + 'px');
-    el.innerHTML = `<img src="${faceSrc(who)}" alt="" draggable="false">`;
+    const nick = faceNick(who);   // il soprannome scelto da Mat
+    el.innerHTML = `<img src="${faceSrc(who)}" alt="" draggable="false">${nick ? `<span class="fname">${esc(nick.toUpperCase())}</span>` : ''}`;
     td.appendChild(el);
     const life = (kind === 'bad' ? 1500 : 1250) - 600 * p;
     g1.faces.push({ el, kind, born: now, until: now + life, who });
@@ -944,7 +948,7 @@ function g1Tap(e) {
     hit.el.classList.add('hit'); setTimeout(() => hit.el.remove(), 300);
     const now = performance.now(), fx = x - br.left, fy = y - br.top;
     if(hit.kind === 'bad') {
-        G.bad++; addScore(-40); setCombo(0); floatTxt(fx, fy, '−40', 'neg');
+        G.bad++; addScore(-40); setCombo(0); floatTxt(fx, fy, '−40 ' + (faceNick(hit.who) || '').toUpperCase(), 'neg');
         const fl = $('g1flash'); fl.classList.remove('bad'); void fl.offsetWidth; fl.classList.add('bad');
         $('board').classList.remove('shake'); void $('board').offsetWidth; $('board').classList.add('shake');
         beep(160, .3, 'sawtooth', .12, 70); vib([60, 40, 60]);
@@ -953,7 +957,7 @@ function g1Tap(e) {
     G.hits++; setCombo(G.combo + 1);
     const speed = Math.max(0, 1 - (now - hit.born) / 1100);          // più veloce = più punti
     const base = hit.kind === 'gold' ? 60 : 15, pts = Math.round((base + 10 * speed) * comboMult());
-    addScore(pts); floatTxt(fx, fy, '+' + pts, hit.kind === 'gold' ? 'gold' : '');
+    addScore(pts); floatTxt(fx, fy, '+' + pts + ' ' + (faceNick(hit.who) || '').toUpperCase(), hit.kind === 'gold' ? 'gold' : '');
     stars(fx, fy, hit.kind === 'gold' ? '⭐' : '✦', hit.kind === 'gold' ? 8 : 5);
     beep(hit.kind === 'gold' ? 1046 : 660 + Math.min(G.combo, 15) * 30, .09, 'triangle', .12); vib(15);
 }
