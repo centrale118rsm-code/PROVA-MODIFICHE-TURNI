@@ -47,7 +47,7 @@ function silh(im, col) {   // sagoma piena di un colore (lampo bianco quando si 
 const PART_ORDER = ['legB', 'legF', 'base', 'armB', 'armF'];
 function bodyFlat(m, sheet) {   // il disegno intero a riposo (anteprima nella scelta del lottatore)
     const c = document.createElement('canvas'); c.width = m.W; c.height = m.H; const x = c.getContext('2d');
-    PART_ORDER.forEach(n => { const q = m.parts[n]; x.drawImage(sheet, 0, q.sy, q.w, q.h, q.ox, q.oy, q.w, q.h); });
+    PART_ORDER.forEach(n => { const q = m.parts[n]; if(q) x.drawImage(sheet, 0, q.sy, q.w, q.h, q.ox, q.oy, q.w, q.h); });
     return c.toDataURL('image/webp', .85);
 }
 async function loadBodies() {
@@ -83,16 +83,27 @@ function ui() {
         <div class="rx-play hide" id="rxPlay">
           <div class="rx-cv"><canvas id="rxCv" width="640" height="480"></canvas><button class="rx-x" id="rxX">✕</button></div>
           <div class="rx-pad">
-            <div class="rx-dir"><button data-in="l">◀</button><button data-in="up">▲</button><button data-in="r">▶</button></div>
+            <div class="rx-dir" id="rxDir"><i data-k="up">▲</i><i data-k="l">◀</i><i data-k="r">▶</i><i data-k="blk">▼</i><b></b></div>
             <div class="rx-btn"><button data-at="p" class="b-p">PUGNO</button><button data-at="k" class="b-k">CALCIO</button><button data-in="blk" class="b-b">PARATA</button><button data-at="s" class="b-s" id="rxSup">SUPER</button></div>
           </div>
         </div>`;
     document.body.appendChild(el);
     $r('rxX').onclick = () => quit();
-    el.querySelectorAll('[data-in]').forEach(b => {
-        const k = b.dataset.in, on = v => e => { e.preventDefault(); if(!R) return; R.me.in[k] = v; b.classList.toggle('on', v); if(v && k === 'up') press(R.me, 'j'); if(v) vib(6); };
+    // PARATA: tenuta finché si tocca
+    el.querySelectorAll('.rx-btn [data-in]').forEach(b => {
+        const on = v => e => { e.preventDefault(); if(!R) return; R.me.in.blk = v; b.classList.toggle('on', v); if(v) vib(6); };
         b.addEventListener('pointerdown', on(true)); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, on(false)));
     });
+    // CROCE: un solo dito che scorre decide la direzione (sinistra/destra, su = salto, giù = parata, anche in diagonale)
+    const dir = $r('rxDir'), act = {};
+    const zone = (e) => { const r = dir.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width * 2 - 1, ny = (e.clientY - r.top) / r.height * 2 - 1;
+        return { l: nx < -.28, r: nx > .28, up: ny < -.4, blk: ny > .4 && Math.abs(nx) < .8 }; };
+    const apply = (z) => { if(!R) return; const I = R.me.in; if(z.up && !I.up) { press(R.me, 'j'); vib(6); } I.l = z.l; I.r = z.r; I.up = z.up; I.blk = z.blk;
+        dir.querySelectorAll('i').forEach(n => n.classList.toggle('on', !!z[n.dataset.k])); };
+    const dirOn = e => { e.preventDefault(); try { dir.setPointerCapture(e.pointerId); } catch(_) {} act[e.pointerId] = 1; apply(zone(e)); };
+    const dirMove = e => { if(!act[e.pointerId]) return; e.preventDefault(); apply(zone(e)); };
+    const dirOff = e => { if(!act[e.pointerId]) return; delete act[e.pointerId]; apply({}); };
+    dir.addEventListener('pointerdown', dirOn); dir.addEventListener('pointermove', dirMove); ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => dir.addEventListener(t, dirOff));
     el.querySelectorAll('[data-at]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); if(R) { press(R.me, b.dataset.at); vib(8); b.classList.remove('hitb'); void b.offsetWidth; b.classList.add('hitb'); } }));
     addEventListener('keydown', e => { if(!R || !R.me) return; const k = e.key.toLowerCase();
         if(k === 'arrowleft') R.me.in.l = true; else if(k === 'arrowright') R.me.in.r = true; else if(k === 'arrowup' && !e.repeat) { R.me.in.up = true; press(R.me, 'j'); }
@@ -341,9 +352,9 @@ const UP = -Math.PI / 2, FWD = Math.PI;
 function bodyTarget(f, B) {
     const t = performance.now() / 1000, k = f.act, T = { rot: 0, dx: 0, dy: 0, sx: 1, sy: 1 };
     const Pt = { armF: { r: 0, L: 1, tx: 0, ty: 0 }, armB: { r: 0, L: 1, tx: 0, ty: 0 }, legF: { r: 0, L: 1, tx: 0, ty: 0 }, legB: { r: 0, L: 1, tx: 0, ty: 0 } };
-    const to = (n, ang) => nrm(ang - pAx(B, n).a0);   // di quanto girare il pezzo per farlo puntare verso ang
+    const to = (n, ang) => B.m.parts[n] ? nrm(ang - pAx(B, n).a0) : 0;   // di quanto girare il pezzo per farlo puntare verso ang
     const arm = (n, ang, L, tx, ty) => { Pt[n] = { r: to(n, ang), L, tx: tx || 0, ty: ty || 0 }; };
-    const punchL = n => Math.max(1.3, Math.min(2.2, 190 / pAx(B, n).d));
+    const punchL = n => B.m.parts[n] ? Math.max(1.3, Math.min(2.2, 190 / pAx(B, n).d)) : 1;
     if(R.ph === 'over' && !f.ko && f.wins >= WIN_ROUNDS) {
         T.dy = -Math.abs(Math.sin(t * 6)) * 16; T.sy = 1.02; arm('armF', UP - .25, 1.1); arm('armB', UP + .5, 1.1); return { T, Pt };
     }
@@ -390,6 +401,7 @@ function drawPart(ctx, B, name, st, src, al) {
     ctx.drawImage(src, 0, q.sy, q.w, q.h, q.ox, q.oy, q.w, q.h); ctx.restore();
 }
 function fistWorld(f, B, name, st) {   // dove si trova ora la mano / il piede (per il lampo del colpo)
+    if(!B.m.parts[name]) { const low = name.startsWith('leg'); return { x: f.x + f.face * 92 * SC, y: f.y - (low ? 96 : 168) * SC }; }
     const q = B.m.parts[name], a0 = Math.atan2(q.ey - q.py, q.ex - q.px), vx = q.ex - q.px, vy = q.ey - q.py;
     const c = Math.cos(-a0), sn = Math.sin(-a0); let ux = vx * c - vy * sn, uy = vx * sn + vy * c; ux *= st.L;
     const c2 = Math.cos(a0 + st.r), s2 = Math.sin(a0 + st.r); const ix = q.px + st.tx + ux * c2 - uy * s2, iy = q.py + st.ty + ux * s2 + uy * c2;
@@ -411,7 +423,7 @@ function drawBody(ctx, f, dt, B) {
         else { ctx.translate(f.x + (T.dx + (dx || 0)) * fc * SC, f.y + T.dy * SC); ctx.rotate(T.rot * fc); }
         ctx.scale(-fc * sc * T.sx, sc * T.sy); ctx.translate(-m.W / 2, -m.H);
         if(al !== undefined) ctx.globalAlpha = al;
-        PART_ORDER.forEach(n => drawPart(ctx, B, n, pts && b.Pt[n], src));
+        PART_ORDER.forEach(n => { if(m.parts[n]) drawPart(ctx, B, n, pts && b.Pt[n], src); });
         ctx.restore();
     };
     if(ATK(f.act) && f.at >= MV[f.act].st * .7) { const sl = f.side ? B.blue : B.red; place(sl, .2, -22, 1); place(sl, .3, -11, 1); }   // scia del colpo
@@ -703,9 +715,18 @@ function draw(dt) {
 // ═══════════════════════════════════════════════════════════════════════════
 function fit() {
     const cv = $r('rxCv'); if(!cv || !R) return;
-    // in verticale il garage si allunga verso l'alto (fino a 640 × 640) per usare lo schermo; i comandi restano sotto
-    const pad = 200, avail = innerHeight - pad, w = Math.min(innerWidth, avail * 4 / 3, 760), dpr = Math.min(2, devicePixelRatio || 1);
-    H = Math.round(Math.max(480, Math.min(640, 640 * avail / w))); FLOOR = H - 34; SC = 1 + (H - 480) / 480 * .9;
+    const land = innerWidth > innerHeight * 1.05, dpr = Math.min(2, devicePixelRatio || 1);
+    document.documentElement.classList.toggle('rx-land', land);
+    let w;
+    if(land) {   // telefono in orizzontale: garage 4:3 alto quanto lo schermo, croce a sinistra e pulsanti a destra
+        const side = Math.max(110, Math.min(190, (innerWidth - innerHeight * 4 / 3) / 2 - 6));
+        w = Math.max(240, Math.min(innerHeight * 4 / 3, innerWidth - side * 2 - 8, 900)); H = 480; SC = 1;
+        document.documentElement.style.setProperty('--rx-side', side + 'px');
+    } else {   // in verticale il garage si allunga verso l'alto (fino a 640 × 640) per usare lo schermo; i comandi restano sotto
+        const pad = 220, avail = innerHeight - pad; w = Math.min(innerWidth, avail * 4 / 3, 760);
+        H = Math.round(Math.max(480, Math.min(640, 640 * avail / w))); SC = 1 + (H - 480) / 480 * .9;
+    }
+    FLOOR = H - 34;
     const h = w * H / W;
     cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     if(R) R.f.forEach(f => { if(f.y > FLOOR - 1 || f.y > FLOOR) f.y = FLOOR; });
