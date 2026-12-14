@@ -5,7 +5,7 @@
   "display": "standalone",
   "background_color": "#b0001f",
   "theme_color": "#e11d2a",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
       "src": "icon-prova-autisti-192.png",
