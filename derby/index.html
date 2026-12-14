@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f2f75">
 <title>Derby del 118</title>
-<link rel="icon" href="../icon-autisti3-192.png">
-<link rel="apple-touch-icon" href="../apple-touch-icon-autisti3.png">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Anton&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%86%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <!--
   DERBY DEL 118 (14/12/2026, richiesta di Mat): pagina a parte, fuori dalle app turni.
   AUTISTI contro INFERMIERI, 15 giorni dalla prima partita, due giochi sul mese attuale dei turni:
@@ -16,7 +15,8 @@
   Il mese arriva dall'app che apre questa pagina (localStorage 'derby118_snap', stesso sito github.io):
   nessuna lettura dei documenti dei turni. Punteggi: Firebase autisti, raccolta a parte derby118,
   UN documento (sfida): 1 lettura all'apertura e 1 dopo ogni partita, 1 scrittura a partita.
-  Foto dei colleghi: facce/elenco.js.
+  Foto dei colleghi: NON nel repo (è pubblico). Stanno in derby118/facce (Firebase), si leggono
+  solo quando cambiano (sfida.facceV) e restano in memoria sul telefono.
 -->
 <style>
 :root{
@@ -211,6 +211,10 @@ button{font-family:inherit;cursor:pointer;border:0}
 .face.gold img{box-shadow:0 0 0 4px #f59e0b,0 0 0 7px #fff,0 0 18px 5px rgba(245,158,11,.7)}
 .face.bad::after{content:"−";position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#dc2626;color:#fff;font-weight:900;font-size:1.1rem;line-height:21px;text-align:center;box-shadow:0 0 0 2px #fff}
 .face.gold::after{content:"★";position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#f59e0b;color:#fff;font-weight:900;font-size:.85rem;line-height:22px;text-align:center;box-shadow:0 0 0 2px #fff}
+.face.cut img{border-radius:0;background:transparent;box-shadow:none;filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 5px 6px rgba(15,23,42,.4))}
+.face.cut.bad img{box-shadow:none;filter:drop-shadow(3px 0 0 #dc2626) drop-shadow(-3px 0 0 #dc2626) drop-shadow(0 3px 0 #dc2626) drop-shadow(0 -3px 0 #dc2626) drop-shadow(0 0 8px rgba(220,38,38,.9))}
+.face.cut.gold img{box-shadow:none;filter:drop-shadow(3px 0 0 #f59e0b) drop-shadow(-3px 0 0 #f59e0b) drop-shadow(0 3px 0 #f59e0b) drop-shadow(0 -3px 0 #f59e0b) drop-shadow(0 0 8px rgba(245,158,11,.9))}
+.face.cut{--fs:76px}
 .face.out{animation:faceDown .2s ease-in forwards}
 .face.hit{animation:faceHit .28s ease-out forwards}
 @keyframes faceUp{from{transform:translateY(45%) scale(.15);opacity:0}to{transform:none;opacity:1}}
@@ -250,60 +254,156 @@ button{font-family:inherit;cursor:pointer;border:0}
 .msg{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);z-index:175;background:rgba(15,23,42,.85);color:#fff;font-weight:900;padding:10px 16px;border-radius:14px;pointer-events:none;animation:msg 1.2s forwards;white-space:nowrap}
 @keyframes msg{0%{opacity:0;transform:translate(-50%,-30%)}15%,75%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.face,.frag,.ring{animation-duration:.01s}}
+
+/* ═══ STILE ARCADE ANNI '90 (14/12/2026, Mat) ═══════════════════ */
+:root{--px:"Press Start 2P",monospace;--neonA:#ff3b5c;--neonI:#38bdf8;--gold:#ffd23f;--ink:#0b0420}
+html,body{background:#0b0420}
+#home{min-height:100vh;color:#fff;background:
+  repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 3px),
+  radial-gradient(120% 60% at 50% 0%,#3b0a6b 0%,#160733 45%,#0b0420 100%)}
+.px,.pbtn,.logo,.sub,.start,.tm small,.tm b,.vs-x,.lead,.panel h2,.tabs button,.gbtn b,.gbtn em,.rank .pt,.rank .pos,.res .big,.res h3,.rec,.hud .hs b,.hud .hs small,.hud .combo,.hud .tmr,.countdown b,.float,.msg,.win b,.prize small,.foot button{font-family:var(--px)}
+.arc-top{padding:calc(14px + var(--safe-top)) 14px 18px;text-align:center}
+.top-row{display:flex;justify-content:space-between;align-items:center}
+.pbtn{background:#1e1b4b;color:#fff;font-size:.62rem;padding:10px 12px;border:0;box-shadow:inset -3px -3px 0 #0f0c33,inset 3px 3px 0 #4338ca,0 0 0 3px #000;border-radius:0}
+.pbtn:active{box-shadow:inset 3px 3px 0 #0f0c33,inset -3px -3px 0 #4338ca,0 0 0 3px #000}
+.pbtn.sm{font-size:.55rem;padding:8px 9px}
+.logo{margin:22px 0 6px;line-height:1.15}
+.logo .l1{display:block;font-size:2.6rem;color:var(--gold);text-shadow:3px 3px 0 #ff3b5c,6px 6px 0 #000;letter-spacing:2px;animation:wob 2.4s steps(2) infinite}
+.logo .l2{display:block;font-size:1.35rem;color:#fff;text-shadow:3px 3px 0 #38bdf8,5px 5px 0 #000;margin-top:8px}
+@keyframes wob{50%{transform:translateY(-3px)}}
+.sub{font-size:.62rem;color:#c4b5fd;margin-top:10px;letter-spacing:1px}
+.sub b{color:var(--gold)}
+.blink{animation:blink 1s steps(1) infinite}
+.blink-slow{animation:blink 1.6s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.start{margin-top:14px;font-size:.75rem;color:#fff;text-shadow:0 0 8px #f0abfc}
+.wrap{margin:0 auto;padding:0 12px calc(30px + var(--safe-bot))}
+.panel{background:#120a2e;border:0;margin-bottom:16px;padding:14px;box-shadow:0 0 0 3px #000,0 0 0 6px #6d28d9,0 0 0 9px #000,0 0 22px 6px rgba(124,58,237,.45);color:#e9e5ff}
+.panel h2{margin:0 0 12px;font-size:.7rem;color:var(--gold);text-align:center;letter-spacing:1px}
+.tm small{font-size:.5rem;letter-spacing:0}
+.tm b{font-size:1.5rem;margin:8px 0 4px}
+.tm i{color:#a5b4fc;font-size:.66rem}
+.tm.A b,.tm.A small{color:var(--neonA);text-shadow:0 0 10px rgba(255,59,92,.7)}
+.tm.I b,.tm.I small{color:var(--neonI);text-shadow:0 0 10px rgba(56,189,248,.7)}
+.vs-x{font-size:.9rem;color:var(--gold)}
+.bar{height:14px;border-radius:0;background:var(--neonI);box-shadow:0 0 0 3px #000}
+.bar i{background:var(--neonA)}
+.lead{font-size:.55rem;color:#fff;margin-top:12px;line-height:1.5}
+.clock{background:#1e1645;color:#c7d2fe;border-radius:0}
+.clock b{color:#fff}
+.prize{background:#2a1a05;border:2px dashed var(--gold);border-radius:0}
+.prize small{font-size:.5rem;color:var(--gold)}
+.prize span{color:#fde68a}
+.win{border-radius:0;box-shadow:0 0 0 3px #000}
+.win b{font-size:1rem;margin-top:6px}
+.me{display:flex;align-items:center;gap:10px}
+.me .av{width:52px;height:52px;border-radius:50%;background:#2e1065;box-shadow:0 0 0 3px var(--gold)}
+.me b{color:#fff}
+.me .pbtn{background:#1e1b4b;color:#fff;font-weight:400;border-radius:0}
+.me .px{font-size:.45rem;color:#a78bfa;display:block;margin-bottom:4px}
+.gbtn{border-radius:0;box-shadow:0 0 0 3px #000,inset -5px -5px 0 rgba(0,0,0,.35),inset 5px 5px 0 rgba(255,255,255,.18);margin-bottom:6px}
+.gbtn b{font-size:.72rem;line-height:1.4}
+.gbtn em{font-size:.5rem;color:var(--gold)}
+.gbtn .ic{border-radius:0}
+.g1{background:linear-gradient(120deg,#1d4ed8,#7c3aed)}
+.g2{background:linear-gradient(120deg,#c2410c,#db2777)}
+.tabs button{border-radius:0;background:#1e1645;color:#a5b4fc;font-size:.45rem;padding:9px 4px;box-shadow:0 0 0 2px #000}
+.tabs button.on{background:var(--gold);color:#1a0b3a}
+.rank{counter-reset:r}
+.rank li{border-bottom:1px dashed #3b2a7a;color:#fff;font-size:.82rem}
+.rank .pos{font-size:.6rem;color:var(--gold);width:30px}
+.rank li:nth-child(1) .pt{color:var(--gold)}.rank li:nth-child(2) .pt{color:#e5e7eb}.rank li:nth-child(3) .pt{color:#fb923c}
+.rank .nm small{color:#a5b4fc}
+.rank .pt{font-size:.62rem;color:#a7f3d0}
+.rank li.mine{background:rgba(255,210,63,.14);border-radius:0;animation:mine 1.2s steps(2) infinite}
+@keyframes mine{50%{background:rgba(255,210,63,.3)}}
+.rank .av{background:#2e1065}
+.muted{color:#a5b4fc;font-family:var(--px);font-size:.55rem}
+.how{color:#c7d2fe}
+.foot button{color:#7c6fbf;font-size:.5rem}
+/* finestre */
+.sheet{background:#120a2e;color:#fff;border-radius:0;box-shadow:0 0 0 3px #000,0 0 0 6px #6d28d9,0 0 0 9px #000}
+.sheet h3{font-family:var(--px);font-size:.85rem;color:var(--gold);line-height:1.5}
+.sheet p{color:#c7d2fe}
+.btn{border-radius:0;font-family:var(--px);font-size:.7rem;padding:15px;background:#16a34a;box-shadow:inset -4px -4px 0 #14532d,inset 4px 4px 0 #4ade80,0 0 0 3px #000}
+.btn.sec{background:#1e1b4b;color:#fff;box-shadow:inset -4px -4px 0 #0f0c33,inset 4px 4px 0 #4338ca,0 0 0 3px #000}
+.inp{background:#0b0420;color:#fff;border:2px solid #6d28d9;border-radius:0}
+.names button{background:#1e1645;color:#fff;border-radius:0}
+.teamsel button{border-radius:0;font-family:var(--px);font-size:.6rem}
+.res .big{font-size:2.4rem;margin:14px 0}
+.res h3.go{font-size:1.6rem;color:#ff3b5c;text-shadow:3px 3px 0 #000,0 0 14px rgba(255,59,92,.8)}
+.rec{background:none;color:var(--gold);font-size:.62rem}
+.res .st{color:#a5b4fc}.res .st b{color:#fff;font-family:var(--px);font-size:.8rem;margin-bottom:4px}
+/* gioco: barra in alto arcade, il calendario resta uguale all'app */
+.hud{background:#0b0420;box-shadow:0 3px 0 #6d28d9,0 6px 0 #000}
+.hud .hs small{font-size:.42rem;color:#a78bfa}
+.hud .hs b{font-size:1.15rem;color:var(--gold);margin-top:6px}
+.hud .combo{font-size:.6rem;border-radius:0}
+.hud .tmr{font-size:.9rem;border-radius:0;background:conic-gradient(var(--gold) var(--p,100%),#1e1645 0)}
+.hud .tmr::before{border-radius:0;background:#0b0420}
+.hud .x{border-radius:0;font-family:var(--px);font-size:.7rem}
+.countdown b{font-size:2.6rem;color:var(--gold);text-shadow:4px 4px 0 #ff3b5c,8px 8px 0 #000;animation:cd .6s steps(4)}
+.float{font-size:.95rem;text-shadow:2px 2px 0 #000;color:#4ade80}
+.float.neg{color:#ff3b5c}.float.gold{color:var(--gold);font-size:1.15rem}
+.msg{border-radius:0;font-size:.6rem;background:#0b0420;box-shadow:0 0 0 3px var(--gold);line-height:1.6}
+.scan{position:fixed;inset:0;pointer-events:none;z-index:999;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px)}
 </style>
 </head>
 <body>
 
 <!-- ═══ Pagina iniziale ═══ -->
 <div id="home">
-  <div class="top">
+  <div class="arc-top">
     <div class="top-row">
-      <button class="back" onclick="goBack()">‹ Turni</button>
-      <button class="snd" id="sndBtn" onclick="toggleSnd()" title="Suoni">🔊</button>
+      <button class="pbtn" onclick="goBack()">◀ TURNI</button>
+      <button class="pbtn snd" id="sndBtn" onclick="toggleSnd()" title="Musica e suoni">♪ ON</button>
     </div>
-    <h1>Derby <span>del 118</span></h1>
-    <p>Autisti contro Infermieri · 15 giorni · chi fa più punti vince</p>
+    <div class="logo"><span class="l1">DERBY</span><span class="l2">DEL 118</span></div>
+    <div class="sub">AUTISTI <b>VS</b> INFERMIERI</div>
+    <div class="blink start">PREMI START</div>
   </div>
   <div class="wrap">
-    <div class="card" id="scoreCard">
+    <div class="panel" id="scoreCard">
       <div class="vs">
-        <div class="tm A"><small>AUTISTI</small><b id="totA">0</b><i id="gpA">0 partite</i></div>
+        <div class="tm A"><small>1P AUTISTI</small><b id="totA">0</b><i id="gpA">0 partite</i></div>
         <div class="vs-x">VS</div>
-        <div class="tm I"><small>INFERMIERI</small><b id="totI">0</b><i id="gpI">0 partite</i></div>
+        <div class="tm I"><small>2P INFERMIERI</small><b id="totI">0</b><i id="gpI">0 partite</i></div>
       </div>
       <div class="bar"><i id="barA" style="width:50%"></i></div>
-      <div class="lead" id="leadTxt">Si parte alla pari</div>
+      <div class="lead" id="leadTxt">SI PARTE ALLA PARI</div>
       <div id="winBox"></div>
-      <div class="clock"><span class="ic">⏱️</span><div id="clockTxt">Caricamento…</div></div>
-      <div class="prize"><span class="ic">🎁</span><div><small>Premio in palio</small><span id="prizeTxt">Da decidere</span></div></div>
+      <div class="clock"><span class="ic">⏱</span><div id="clockTxt">Caricamento…</div></div>
+      <div class="prize"><span class="ic">🎁</span><div><small>PREMIO IN PALIO</small><span id="prizeTxt">Da decidere</span></div></div>
     </div>
 
-    <div class="card">
-      <div class="me"><img class="av" id="meAv" alt=""><div><b id="meName">Chi sei?</b><small id="meTeam"></small></div><button onclick="openWho()">Cambia</button></div>
+    <div class="panel me">
+      <img class="av" id="meAv" alt=""><div><small class="px">GIOCATORE</small><b id="meName">Chi sei?</b><small id="meTeam"></small></div><button class="pbtn sm" onclick="openWho()">CAMBIA</button>
     </div>
 
     <div class="games">
-      <button class="gbtn g1" onclick="startGame(1)"><span class="ic">🫵</span><span><b>Acchiappa il collega</b><small>Dalle caselle del mese spuntano i colleghi: tocca le facce più veloce che puoi. Attento a quelle col bordo rosso!</small><em id="best1">Il tuo record: —</em></span></button>
-      <button class="gbtn g2" onclick="startGame(2)"><span class="ic">💥</span><span><b>Turni in frantumi</b><small>Fai esplodere i gruppi di turni uguali vicini. Più grande il gruppo, più punti. Bombe e lampi aiutano.</small><em id="best2">Il tuo record: —</em></span></button>
+      <button class="gbtn g1" onclick="startGame(1)"><span class="ic">🫵</span><span><b>ACCHIAPPA IL COLLEGA</b><small>Dalle caselle del mese spuntano i colleghi: tocca i visi più veloce che puoi. Bordo rosso = punti in meno!</small><em id="best1">RECORD: —</em></span></button>
+      <button class="gbtn g2" onclick="startGame(2)"><span class="ic">💥</span><span><b>TURNI IN FRANTUMI</b><small>Fai esplodere i gruppi di turni uguali vicini. Più grande il gruppo, più punti. 💣 e ⚡ aiutano.</small><em id="best2">RECORD: —</em></span></button>
     </div>
 
-    <div class="card" style="margin-top:12px">
-      <h2>Classifica giocatori</h2>
-      <div class="tabs"><button class="on" data-f="" onclick="setRankF(this)">Tutti</button><button data-f="A" onclick="setRankF(this)">Autisti</button><button data-f="I" onclick="setRankF(this)">Infermieri</button></div>
-      <ul class="rank" id="rank"><li class="muted">Ancora nessuna partita</li></ul>
+    <div class="panel hs">
+      <h2 class="blink-slow">★ HIGH SCORES ★</h2>
+      <div class="tabs" id="tabsK"><button class="on" data-k="s" onclick="setRankK(this)">PUNTI TOTALI</button><button data-k="b1" onclick="setRankK(this)">🫵 RECORD</button><button data-k="b2" onclick="setRankK(this)">💥 RECORD</button></div>
+      <div class="tabs" id="tabsF"><button class="on" data-f="" onclick="setRankF(this)">TUTTI</button><button data-f="A" onclick="setRankF(this)">AUTISTI</button><button data-f="I" onclick="setRankF(this)">INFERMIERI</button></div>
+      <ol class="rank" id="rank"><li class="muted">ANCORA NESSUNA PARTITA</li></ol>
     </div>
 
-    <div class="card">
-      <h2>Come funziona</h2>
+    <div class="panel">
+      <h2>COME FUNZIONA</h2>
       <ul class="how">
         <li>Ogni partita aggiunge i tuoi punti alla tua squadra: gioca quanto vuoi, ogni punto conta.</li>
         <li>La sfida dura <b>15 giorni</b> dalla prima partita. Alla fine vince la squadra con più punti.</li>
         <li>Il calendario è il mese vero dei turni, preso dall'app quando apri il Derby.</li>
       </ul>
     </div>
-    <div class="foot"><button onclick="openAdmin()">Coordinatore</button></div>
+    <div class="foot"><button onclick="openAdmin()">Area admin</button></div>
   </div>
 </div>
+
 
 <!-- ═══ Gioco ═══ -->
 <div class="game hide" id="game">
@@ -317,18 +417,18 @@ button{font-family:inherit;cursor:pointer;border:0}
 </div>
 
 <div id="ovRoot"></div>
+<div class="scan"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="facce/elenco.js?v=1"></script>
 <script>
 'use strict';
 // ═══════════════════════════════════════════════════════════════════════════
 // IMPOSTAZIONI
 // ═══════════════════════════════════════════════════════════════════════════
 const DAYS = 15;                                    // durata della sfida dalla prima partita
-const COORD_HASH = '4402503b9ecdaa8a6a505ff84dab56a22e076cb373f9106cb2458d6e3c18569a';   // sha256('pw118|' + password coordinatore)
+const ADMIN_HASH = 'b1154345d5504d24fac07a2a1fe67fa8040def9ea46d2a86dc34c8195d513681';   // sha256('pw118|' + password dell'area admin), come nelle app
 const MAX_SCORE = { 1: 6000, 2: 12000 };            // oltre: partita non valida (punteggio impossibile)
 const TEAM = { A: { name: 'Autisti', up: 'AUTISTI', color: '#dc2626' }, I: { name: 'Infermieri', up: 'INFERMIERI', color: '#1d4ed8' } };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
@@ -383,15 +483,34 @@ function cellHtml(c) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
-// FACCE: foto vere (facce/elenco.js) o faccia disegnata con le iniziali
+// FACCE: foto vere (derby118/facce su Firebase) o faccia disegnata con le iniziali
 // ═══════════════════════════════════════════════════════════════════════════
+let FACES = LS.get('derby118_facce', { v: 0, f: {} });   // { v, f: { id: { n:'COGNOME NOME', img:'data:…' } } }
+const normN = s => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim();
+// il nome dei turni può essere scritto in modo un po' diverso: si cerca uguale, poi cognome + iniziale del nome
+function faceKeyOf(name) {
+    const N = normN(name); if(!N) return '';
+    const ks = Object.keys(FACES.f).filter(k => FACES.f[k].n);
+    let k = ks.find(k => normN(FACES.f[k].n) === N); if(k) return k;
+    const w = N.split(' ');
+    k = ks.find(k => { const v = normN(FACES.f[k].n).split(' '); return v[0] === w[0] && (!w[1] || !v[1] || v[1][0] === w[1][0]); });
+    return k || '';
+}
+async function loadFaces() {
+    const v = (DOC && DOC.facceV) || 0;
+    if(!v || v === FACES.v) return;
+    try {
+        await fb(); const s = await REF.parent.doc('facce').get();
+        if(s.exists) { const d = s.data(); FACES = { v: d.v || v, f: d.f || {} }; for(const k in FACE_CACHE) delete FACE_CACHE[k]; LS.set('derby118_facce', FACES); renderAll(); }
+    } catch(e) { console.warn('Derby: foto non lette', e && (e.code || e.message)); }
+}
 const FACE_CACHE = {};
 function hashStr(s) { let h = 0; for(const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
 function faceSrc(name) {
+    if(String(name).startsWith('#')) { const f = FACES.f[String(name).slice(1)]; if(f) return f.img; }   // foto senza nome
     const key = String(name || '').toUpperCase().trim();
     if(FACE_CACHE[key]) return FACE_CACHE[key];
-    const F = window.DERBY_FACCE || {};
-    if(F[key]) return (FACE_CACHE[key] = 'facce/' + F[key]);
+    const fk = faceKeyOf(key); if(fk) return (FACE_CACHE[key] = FACES.f[fk].img);
     const h = hashStr(key);
     const BG = ['#2563eb','#7c3aed','#db2777','#ea580c','#16a34a','#0891b2','#4f46e5','#b45309','#0f766e','#be123c'];
     const SK = ['#f5d0b0','#e8b48f','#d39b72','#f1c7a2','#c98b62','#fbd9bf'];
@@ -421,7 +540,7 @@ function renderMe() {
     $('meTeam').textContent = 'Squadra ' + TEAM[ME.t].up; $('meTeam').style.color = TEAM[ME.t].color;
     $('meAv').src = faceSrc(ME.n);
     const p = (DOC && DOC.p && DOC.p[pKey(ME.t, ME.n)]) || {}, loc = LS.get('derby118_best', {});
-    [1, 2].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = 'Il tuo record: ' + (b ? fmt(b) : '—'); });
+    [1, 2].forEach(g => { const b = Math.max(p['b' + g] || 0, loc[g] || 0); $('best' + g).textContent = 'RECORD: ' + (b ? fmt(b) : '—'); });
 }
 function knownNames(t) {
     const set = new Set();
@@ -476,6 +595,7 @@ async function loadDoc() {
     try { await fb(); const s = await REF.get(); DOC = s.exists ? s.data() : {}; LS.set('derby118_doc_' + DOC_ID, jsonSafe(DOC)); }
     catch(e) { console.warn('Derby: lettura non riuscita', e && (e.code || e.message)); if(!DOC) DOC = {}; }
     renderAll();
+    loadFaces();
 }
 function jsonSafe(d) { return JSON.parse(JSON.stringify(d, (k, v) => v && typeof v.toMillis === 'function' ? { _ms: v.toMillis() } : v)); }
 function ms(v) { return !v ? 0 : typeof v.toMillis === 'function' ? v.toMillis() : v._ms || (typeof v === 'number' ? v : 0); }
@@ -519,15 +639,16 @@ async function saveGame(game, score, counted) {
 // ═══════════════════════════════════════════════════════════════════════════
 // PAGINA INIZIALE
 // ═══════════════════════════════════════════════════════════════════════════
-let rankF = '';
-function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
+let rankF = '', rankK = 's';
+function setRankK(b) { rankK = b.dataset.k; document.querySelectorAll('#tabsK button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
+function setRankF(b) { rankF = b.dataset.f; document.querySelectorAll('#tabsF button').forEach(x => x.classList.toggle('on', x === b)); renderRank(); }
 function renderAll() { renderScore(); renderRank(); renderMe(); }
 function renderScore() {
     const d = DOC || {}, A = (d.tot && d.tot.A) || 0, I = (d.tot && d.tot.I) || 0, gA = (d.gp && d.gp.A) || 0, gI = (d.gp && d.gp.I) || 0;
     $('totA').textContent = fmt(A); $('totI').textContent = fmt(I);
     $('gpA').textContent = gA + (gA === 1 ? ' partita' : ' partite'); $('gpI').textContent = gI + (gI === 1 ? ' partita' : ' partite');
     $('barA').style.width = (A + I ? A / (A + I) * 100 : 50) + '%';
-    $('leadTxt').textContent = A === I ? (A ? 'Perfetta parità!' : 'Si parte alla pari') : (A > I ? 'Avanti gli AUTISTI di ' + fmt(A - I) : 'Avanti gli INFERMIERI di ' + fmt(I - A));
+    $('leadTxt').textContent = A === I ? (A ? 'PERFETTA PARITÀ!' : 'SI PARTE ALLA PARI') : (A > I ? 'AVANTI GLI AUTISTI DI ' + fmt(A - I) : 'AVANTI GLI INFERMIERI DI ' + fmt(I - A));
     $('prizeTxt').textContent = d.premio || 'Da decidere';
     const s = startMs(), e = endMs();
     let ct;
@@ -540,18 +661,18 @@ function renderScore() {
     const wb = $('winBox');
     if(isOver()) {
         const w = A === I ? '' : A > I ? 'A' : 'I';
-        wb.innerHTML = w ? `<div class="win" style="background:${TEAM[w].color}">🏆 HANNO VINTO<b>GLI ${TEAM[w].up}</b>${fmt(Math.max(A, I))} a ${fmt(Math.min(A, I))}</div>`
+        wb.innerHTML = w ? `<div class="win blink-slow" style="background:${TEAM[w].color}">🏆 HANNO VINTO<b>GLI ${TEAM[w].up}</b>${fmt(Math.max(A, I))} a ${fmt(Math.min(A, I))}</div>`
             : `<div class="win" style="background:#475569">🤝 FINITA IN PAREGGIO<b>${fmt(A)} a ${fmt(I)}</b></div>`;
     } else wb.innerHTML = '';
 }
 function renderRank() {
-    const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p)).filter(p => p && p.n && (!rankF || p.t === rankF)).sort((a, b) => (b.s || 0) - (a.s || 0));
+    const ps = Object.entries((DOC && DOC.p) || {}).map(([k, p]) => Object.assign({ k }, p)).filter(p => p && p.n && (!rankF || p.t === rankF) && (p[rankK] || 0) > 0).sort((a, b) => (b[rankK] || 0) - (a[rankK] || 0));
     const myK = ME ? pKey(ME.t, ME.n) : '';
-    if(!ps.length) { $('rank').innerHTML = '<li class="muted">Ancora nessuna partita</li>'; return; }
+    if(!ps.length) { $('rank').innerHTML = '<li class="muted">ANCORA NESSUNA PARTITA</li>'; return; }
     const top = ps.slice(0, 15), myI = ps.findIndex(p => p.k === myK);
     if(myI >= 15) top.push(ps[myI]);
     $('rank').innerHTML = top.map(p => { const i = ps.indexOf(p);
-        return `<li${p.k === myK ? ' class="mine"' : ''}><span class="pos">${i < 3 ? ['🥇','🥈','🥉'][i] : i + 1}</span><img class="av" src="${faceSrc(p.n)}" alt=""><span class="nm">${esc(nice(p.n))}<small>${p.g || 0} ${p.g === 1 ? 'partita' : 'partite'} · record ${fmt(p.b1 || 0)} / ${fmt(p.b2 || 0)}</small></span><span class="tag ${p.t}">${p.t === 'A' ? 'AUT' : 'INF'}</span><span class="pt">${fmt(p.s)}</span></li>`; }).join('');
+        return `<li${p.k === myK ? ' class="mine"' : ''}><span class="pos">${['1ST','2ND','3RD'][i] || (i + 1) + 'TH'}</span><img class="av" src="${faceSrc(p.n)}" alt=""><span class="nm">${esc(nice(p.n))}<small>${p.g || 0} ${p.g === 1 ? 'partita' : 'partite'} · record ${fmt(p.b1 || 0)} / ${fmt(p.b2 || 0)}</small></span><span class="tag ${p.t}">${p.t === 'A' ? 'AUT' : 'INF'}</span><span class="pt">${fmt(p[rankK])}</span></li>`; }).join('');
 }
 function goBack() {
     if(document.referrer && history.length > 1) { history.back(); return; }
@@ -570,13 +691,13 @@ function toast(t) { const d = document.createElement('div'); d.className = 'msg'
 // ── coordinatore: premio e nuova sfida ──
 async function sha(pw) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('pw118|' + pw)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 function openAdmin() {
-    showSheet(`<h3>Coordinatore</h3><p>Password del coordinatore per cambiare il premio o iniziare una nuova sfida.</p><input class="inp" id="admPw" type="password" placeholder="Password"><button class="btn" id="admOk">Entra</button>`);
-    const go = async () => { if(await sha($('admPw').value) !== COORD_HASH) { $('admPw').value = ''; $('admPw').placeholder = 'Password sbagliata'; return; } adminPanel(); };
+    showSheet(`<h3>AREA ADMIN</h3><p>Password dell'area admin per cambiare il premio o iniziare una nuova sfida.</p><input class="inp" id="admPw" type="password" placeholder="Password"><button class="btn" id="admOk">Entra</button>`);
+    const go = async () => { if(await sha($('admPw').value) !== ADMIN_HASH) { $('admPw').value = ''; $('admPw').placeholder = 'Password sbagliata'; return; } adminPanel(); };
     $('admOk').onclick = go; $('admPw').onkeydown = e => { if(e.key === 'Enter') go(); };
 }
 function adminPanel() {
     const d = DOC || {};
-    showSheet(`<h3>Coordinatore</h3><p>Il premio si vede a tutti nella pagina del Derby.</p>
+    showSheet(`<h3>AREA ADMIN</h3><p>Il premio si vede a tutti nella pagina del Derby.</p>
         <textarea class="inp" id="admPrize" rows="3" placeholder="Es. la squadra che perde offre la colazione">${esc(d.premio || '')}</textarea>
         <button class="btn" id="admSave">Salva il premio</button>
         <button class="btn sec" id="admNew">Nuova sfida (azzera i punti)</button>
@@ -600,8 +721,8 @@ function adminPanel() {
 // SUONI (piccoli, generati: niente file da scaricare)
 // ═══════════════════════════════════════════════════════════════════════════
 let SND = LS.get('derby118_snd', true), AC = null;
-function toggleSnd() { SND = !SND; LS.set('derby118_snd', SND); $('sndBtn').textContent = SND ? '🔊' : '🔇'; }
-$('sndBtn').textContent = SND ? '🔊' : '🔇';
+function toggleSnd() { SND = !SND; LS.set('derby118_snd', SND); $('sndBtn').textContent = SND ? '♪ ON' : '♪ OFF'; if(SND) musicPlay(G && !G.over ? 'game' : 'menu'); else musicStop(); }
+$('sndBtn').textContent = SND ? '♪ ON' : '♪ OFF';
 function beep(f, dur, type, vol, slide) {
     if(!SND) return;
     try {
@@ -623,6 +744,56 @@ function noise(dur, vol) {
         s.buffer = buf; s.connect(f); f.connect(g); g.connect(AC.destination); s.start();
     } catch(e) {}
 }
+// ── MUSICHETTE CHIPTUNE (scritte per il Derby, generate al momento: niente file) ──
+const NOTE_I = { C:0, 'C#':1, D:2, 'D#':3, E:4, F:5, 'F#':6, G:7, 'G#':8, A:9, 'A#':10, B:11 };
+function nf(n) { const m = /^([A-G]#?)(\d)$/.exec(n); return m ? 440 * Math.pow(2, (NOTE_I[m[1]] + (+m[2] + 1) * 12 - 69) / 12) : 0; }
+const TUNES = {
+    menu: { bpm: 132, lead: 'A4 C5 E5 A5 G5 E5 C5 D5 E5 . E5 D5 C5 . A4 . F4 A4 C5 F5 E5 C5 A4 B4 C5 . B4 . G4 B4 E5 .',
+            bass: 'A2 . A3 . A2 . A3 . A2 . A3 . A2 . A3 . F2 . F3 . F2 . F3 . G2 . G3 . E2 . E3 .' },
+    game: { bpm: 176, lead: 'C5 C5 G4 C5 D#5 D5 C5 G4 A#4 A#4 F4 A#4 D5 C5 A#4 G4 G#4 G#4 D#4 G#4 C5 A#4 G#4 G4 G4 B4 D5 G5 F5 D5 B4 G4',
+            bass: 'C3 C3 C2 C3 C3 C2 C3 C2 A#2 A#2 A#1 A#2 A#2 A#1 A#2 A#1 G#2 G#2 G#1 G#2 G#2 G#1 G#2 G#1 G2 G2 G1 G2 G2 G1 G2 G1' }
+};
+const JINGLES = { start: ['C5','E5','G5','C6'], over: ['G4','F#4','F4','E4','-','-','D#4'], record: ['C5','E5','G5','C6','G5','C6','E6','E6'] };
+const MUS = { tune: null, step: 0, next: 0, timer: 0, gain: null };
+function acOk() { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); return true; } catch(e) { return false; } }
+function tone(f, t, dur, type, vol, dest) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + dur * .7); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+    o.connect(g); g.connect(dest || AC.destination); o.start(t); o.stop(t + dur + .02);
+}
+function hat(t, dest) {
+    const n = Math.floor(AC.sampleRate * .03), b = AC.createBuffer(1, n, AC.sampleRate), c = b.getChannelData(0);
+    for(let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = .05; s.buffer = b; s.connect(f); f.connect(g); g.connect(dest); s.start(t);
+}
+function musicPlay(name) {
+    if(MUS.tune === name && MUS.timer) return;
+    musicStop(); if(!SND || !acOk()) { MUS.tune = name; return; }
+    const T = TUNES[name]; MUS.tune = name; MUS.step = 0; MUS.next = AC.currentTime + .08;
+    MUS.gain = AC.createGain(); MUS.gain.gain.value = 1; MUS.gain.connect(AC.destination);
+    const lead = T.lead.split(' '), bass = T.bass.split(' '), dt = 60 / T.bpm / 2;
+    MUS.timer = setInterval(() => {
+        while(MUS.next < AC.currentTime + .15) {
+            const i = MUS.step % lead.length, t = MUS.next;
+            if(lead[i] !== '.') tone(nf(lead[i]), t, dt * .9, 'square', .035, MUS.gain);
+            if(bass[i] && bass[i] !== '.') tone(nf(bass[i]), t, dt * .85, 'triangle', .09, MUS.gain);
+            if(i % 2 === 1) hat(t, MUS.gain);
+            MUS.step++; MUS.next += dt;
+        }
+    }, 30);
+}
+function musicStop() { clearInterval(MUS.timer); MUS.timer = 0; if(MUS.gain) { try { MUS.gain.gain.setValueAtTime(0, AC.currentTime); MUS.gain.disconnect(); } catch(e) {} MUS.gain = null; } }
+function jingle(name, then) {
+    musicStop(); if(!SND || !acOk()) return;
+    const ns = JINGLES[name], dt = name === 'over' ? .22 : .1; let t = AC.currentTime + .05;
+    ns.forEach(n => { if(n !== '-') { tone(nf(n), t, dt * (name === 'over' && n === 'D#4' ? 4 : .95), 'square', .06); tone(nf(n) / 2, t, dt * .95, 'triangle', .08); } t += dt; });
+    if(then) setTimeout(() => musicPlay(then), (t - AC.currentTime) * 1000 + 300);
+}
+// la musica parte al primo tocco (i telefoni non la fanno partire da sola)
+document.addEventListener('pointerdown', () => { if(SND && !MUS.timer && !G) musicPlay('menu'); }, { passive: true });
+document.addEventListener('visibilitychange', () => { if(document.hidden) musicStop(); else if(SND && MUS.tune && (!G || !G.over)) { const t = MUS.tune; MUS.tune = null; musicPlay(t); } });
 const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch(e) {} };
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -644,7 +815,12 @@ function startGame(n) {
 }
 function countdown(done) {
     const b = $('board'), c = document.createElement('div'); c.className = 'countdown'; b.appendChild(c);
-    let k = 3; const step = () => { if(!G) return; if(k === 0) { c.remove(); done(); return; } c.innerHTML = `<b>${k}</b>`; beep(k === 1 ? 880 : 660, .12, 'square', .06); k--; G.timers.push(setTimeout(step, 650)); };
+    musicStop();
+    const seq = ['READY?', '3', '2', '1', 'GO!'];
+    let k = 0; const step = () => { if(!G) return; if(k === seq.length) { c.remove(); done(); return; }
+        c.innerHTML = `<b${k === 0 ? ' class="blink"' : ''}>${seq[k]}</b>`;
+        if(k === seq.length - 1) jingle('start', 'game'); else if(k) beep(660, .1, 'square', .06);
+        G.timers.push(setTimeout(step, k === 0 ? 900 : k === seq.length - 1 ? 450 : 500)); k++; };
     step();
 }
 function tick(now) {
@@ -677,26 +853,26 @@ function boardMsg(t) { const d = document.createElement('div'); d.className = 'm
 function stopTimers() { if(!G) return; cancelAnimationFrame(G.raf); G.timers.forEach(clearTimeout); G.timers = []; }
 function quitGame() {
     if(G && !G.over && G.t0 && G.score > 0) { endGame(); return; }   // si salva comunque quanto fatto
-    stopTimers(); G = null; $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll();
+    stopTimers(); G = null; musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll();
 }
 function endGame() {
     if(!G || G.over) return;
     G.over = true; stopTimers();
     const g = G, prevBest = Math.max((DOC && DOC.p && ME && (DOC.p[pKey(ME.t, ME.n)] || {})['b' + g.n]) || 0, LS.get('derby118_best', {})[g.n] || 0);
     const counted = g.counted && !isOver();
-    beep(523, .12, 'triangle', .1); setTimeout(() => beep(784, .25, 'triangle', .1), 130);
     saveGame(g.n, g.score, counted);
     const rec = g.score > prevBest && g.score > 0;
-    showSheet(`<div class="res"><h3>${g.score > 0 ? 'Fine partita!' : 'Peccato!'}</h3>
-        ${rec ? '<span class="rec">⭐ NUOVO RECORD PERSONALE</span>' : ''}
+    jingle(rec ? 'record' : 'over', 'menu');
+    showSheet(`<div class="res"><h3 class="go">GAME OVER</h3>
+        ${rec ? '<span class="rec blink">★ NEW HIGH SCORE ★</span>' : ''}
         <div class="big" style="color:${TEAM[ME.t].color}">${fmt(g.score)}</div>
         <p>${counted ? (g.score > 0 ? `+${fmt(g.score)} punti agli <b>${TEAM[ME.t].up}</b>` : 'Nessun punto questa volta') : 'Sfida finita: partita di allenamento, i punti non contano'}</p>
         <div class="st">${g.n === 1 ? `<div><b>${g.hits}</b>colleghi presi</div><div><b>${g.bad}</b>facce rosse</div>` : `<div><b>${g.hits}</b>turni esplosi</div><div><b>${g.bigGroup || 0}</b>gruppo più grande</div>`}<div><b>${g.best}</b>serie migliore</div></div>
-        <button class="btn" id="again">Gioca ancora</button><button class="btn sec" id="toHome">Classifica</button></div>`, () => toHomeFromGame());
+        <button class="btn" id="again">CONTINUE?</button><button class="btn sec" id="toHome">HIGH SCORES</button></div>`, () => toHomeFromGame());
     $('again').onclick = () => { closeSheet(); startGame(g.n); };
     $('toHome').onclick = () => { closeSheet(); toHomeFromGame(); };
 }
-function toHomeFromGame() { G = null; $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); }
+function toHomeFromGame() { G = null; if(SND && !MUS.timer) musicPlay('menu'); $('game').classList.add('hide'); $('home').classList.remove('hide'); renderAll(); window.scrollTo(0, 0); }
 document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.over && G.t0) endGame(); });
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -714,7 +890,9 @@ function g1Setup() {
     const idx = S.cols.map((_, i) => i), mine = ME ? idx.find(i => String(S.cols[i]).toUpperCase() === ME.n) : undefined;
     const rest = shuffle(idx.filter(i => i !== mine)), cols = (mine != null ? [mine] : []).concat(rest).slice(0, nCols);
     b.innerHTML = `<div class="cal" id="g1cal" style="--cell-w:${cellW}px">${calTable(S, { cols })}</div><div class="flash" id="g1flash"></div>`;
-    const people = S.cols.map(n => String(n).toUpperCase()).concat(Object.keys(window.DERBY_FACCE || {}));
+    // con abbastanza foto vere escono solo quelle, se no anche le faccine disegnate dei colleghi in turno
+    const photos = Object.keys(FACES.f).map(k => '#' + k);
+    const people = photos.length >= 6 ? photos : S.cols.map(n => String(n).toUpperCase()).concat(photos);
     g1 = { S, cal: $('g1cal'), faces: [], next: 0, people: [...new Set(people)], last: 0 };
     g1.people.forEach(n => { const im = new Image(); im.src = faceSrc(n); });
     b.onpointerdown = g1Tap;
@@ -742,8 +920,9 @@ function g1Spawn(now, p) {
     const td = tds[Math.floor(Math.random() * tds.length)];
     const roll = Math.random(), kind = roll < .06 ? 'gold' : roll < .06 + (.18 + .12 * p) ? 'bad' : 'ok';
     const who = g1.people[Math.floor(Math.random() * g1.people.length)];
-    const el = document.createElement('div'); el.className = 'face' + (kind === 'ok' ? '' : ' ' + kind);
-    const sz = Math.min(64, Math.round(td.clientHeight * .9), Math.round(td.clientWidth * .78));
+    const el = document.createElement('div'), cut = /^data:image\/webp/.test(faceSrc(who));   // foto scontornata: niente cerchio, solo il viso con il contorno
+    el.className = 'face' + (kind === 'ok' ? '' : ' ' + kind) + (cut ? ' cut' : '');
+    const sz = Math.min(cut ? 80 : 64, Math.round(td.clientHeight * (cut ? 1.1 : .9)), Math.round(td.clientWidth * .78));
     el.style.setProperty('--fs', sz + 'px');
     el.innerHTML = `<img src="${faceSrc(who)}" alt="" draggable="false">`;
     td.appendChild(el);

@@ -1,9 +1,9 @@
 // ═══ DERBY DEL 118 (14/12/2026, richiesta di Mat) ═════════════════════════════════════
-// Il Derby è una pagina a parte (PROVA-MODIFICHE-TURNI/derby/), così non pesa sull'app.
+// Il Derby è una pagina a parte (cartella derby/ di questa app, uguale in autisti e infermieri).
 // Prima di aprirla l'app le lascia il mese attuale dei turni, già disegnato come nel
 // calendario (localStorage 'derby118_snap', stesso sito github.io): il gioco non legge
 // niente da Firebase per i turni. Stesso codice nell'app infermieri (DERBY_TEAM 'I').
-const DERBY_URL = 'https://centrale118rsm-code.github.io/PROVA-MODIFICHE-TURNI/derby/';
+const DERBY_URL = 'derby/';   // copia del Derby dentro questa stessa app (stessa pagina in autisti e infermieri)
 const DERBY_TEAM = 'A';
 function derbySnapshot() {
     const now = new Date(), snap = { v: 1, team: DERBY_TEAM, at: Date.now(), y: now.getFullYear(), m: now.getMonth(), me: '', cols: [], days: [], back: location.href.split('#')[0] };
