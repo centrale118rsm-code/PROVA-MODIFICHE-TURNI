@@ -73,6 +73,7 @@ function bodyFlat(m, sheet) {   // il disegno intero a riposo (anteprima nella s
 }
 // la musica dei combattimenti sta su Firebase (derby118/musica = {v, n}, pezzi musica_0…): si scarica una volta sola e resta nella cache del telefono
 const FMP = { p: null, un: 0 };
+const jg = n => { if(FM.ready) { if(!(R && R.ph === 'ko')) musicStop(); return; } jingle(n); };   // col brano di Mortal niente jingle sintetici
 const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 function loadFightMusic() {   // chiamata da un tocco: crea e sblocca subito l'audio, poi scarica il brano
     if(!FM.el) { try { const el = new Audio(SILENT); el.muted = true; const p = el.play(); if(p && p.then) p.then(() => { if(!FM.ready) el.pause(); }).catch(() => {}); FM.el = el; } catch(e) {} }
@@ -903,7 +904,8 @@ function begin(opt) {
     if(turnoRule() === 'min') { const sh = myShiftNow(); if(sh) { R.sh = sh; R.lim = Math.max(0, turnoMin() * 60000 - turnoUsed(sh.k)); } }
     if(R.counted) ensureStarted();
     $r('home').classList.add('hide'); fit(); R.arena = mkArena();
-    if(FM.ready) {   // prima dello scontro: riconoscimento all'autore del brano
+    if(FM.ready) {   // prima dello scontro: riconoscimento all'autore del brano (e basta musica di scelta)
+        musicStop();
         const c = document.createElement('div'); c.className = 'rx-credit';
         c.innerHTML = '<small>MUSICA DEL COMBATTIMENTO</small><b>MORTAL KOMBAT THEME</b><span>THE IMMORTALS · «TECHNO SYNDROME»</span><i>© I DIRITTI SONO DEI LORO AUTORI · USATA SENZA SCOPO DI LUCRO</i>';
         $r('rxCv').parentNode.appendChild(c); setTimeout(() => c.remove(), 2700);
@@ -928,7 +930,7 @@ function roundEnd(why) {
     if(R.ph !== 'fight') return;
     const [a, b] = R.f; R.ph = 'ko';
     let w = a.hp === b.hp ? null : a.hp > b.hp ? a : b;
-    if(why === 'ko') { bigTxt('K.O.!', '#ef4444', '', 64); R.slow = .25; R.slowT = 1.3; jingle('over'); vib([80, 40, 160]); shake(14, .5); }
+    if(why === 'ko') { bigTxt('K.O.!', '#ef4444', '', 64); R.slow = .25; R.slowT = 1.3; jg('over'); vib([80, 40, 160]); shake(14, .5); }
     else { bigTxt('TEMPO!', '#ffd23f', '', 48); beep(440, .5, 'square', .07); }
     if(w) w.wins++;
     if(R.net && !R.net.host) return;   // online il risultato lo decide chi ha creato la sfida
@@ -947,7 +949,7 @@ function matchEnd() {
     R.ph = 'over'; R.big = null;
     if(R.net && R.net.host) netSend(snap(), true);
     bigTxt(meWon ? 'HAI VINTO!' : 'HAI PERSO', meWon ? '#4ade80' : '#f87171', 'VINCE ' + w.ch.nick, 40);
-    jingle(meWon ? 'record' : 'over');
+    jg(meWon ? 'record' : 'over');
     // punti per il Derby: contro il computer round vinti + vita rimasta; online la vittoria vale di più
     const score = R.net ? (meWon ? 500 : R.me.wins * 100) : R.me.wins * 200 + (meWon ? 300 + Math.round(R.me.hp * 2) : 0);
     later(() => finish(score, meWon), 2600);
@@ -1217,7 +1219,7 @@ function netRx(s) {
         if(s.rd !== R.round || (s.ph === 'intro' && R.ph !== 'intro' && R.ph !== 'fight')) { R.round = s.rd; if(s.ph === 'intro' || s.ph === 'fight') { roundIntro(); } }
         if(s.ph === 'fight' && R.ph === 'intro') { R.ph = 'fight'; bigTxt('VIA!', '#f97316', '', 54); later(() => { R.big = null; }, 700); }
         if(s.ph === 'ko' && R.ph === 'fight') { R.ph = 'ko'; bigTxt(R.f.some(x => x.hp <= 0) ? 'K.O.!' : 'TEMPO!', '#ef4444', '', 56); R.slow = .25; R.slowT = 1.3; }
-        if(s.ph === 'over' && R.ph !== 'over') { R.ph = 'over'; const meWon = R.me.wins > R.foe.wins; bigTxt(meWon ? 'HAI VINTO!' : 'HAI PERSO', meWon ? '#4ade80' : '#f87171', '', 40); jingle(meWon ? 'record' : 'over'); later(() => finish(meWon ? 500 : R.me.wins * 100, meWon), 2600); }
+        if(s.ph === 'over' && R.ph !== 'over') { R.ph = 'over'; const meWon = R.me.wins > R.foe.wins; bigTxt(meWon ? 'HAI VINTO!' : 'HAI PERSO', meWon ? '#4ade80' : '#f87171', '', 40); jg(meWon ? 'record' : 'over'); later(() => finish(meWon ? 500 : R.me.wins * 100, meWon), 2600); }
     }
 }
 
