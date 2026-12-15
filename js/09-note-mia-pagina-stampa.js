@@ -1255,7 +1255,7 @@
         return drivers.find(x => x.name.toUpperCase() === f || String(x.originalName || '').toUpperCase() === f) || null;
     }
     function meOreHtml(d) {
-        const days = buildDaysIndex(), ref = refDateForBalance();
+        const days = hsDaysIndex(), ref = refDateForBalance();
         const bal = computeDriverBalance(d.idx), low = bal <= -AI_THRESHOLD_LOW, high = bal >= AI_THRESHOLD_HIGH;
         const mi = ref.getMonth(), md = days.filter(dd => dd.monthIdx === mi && dd.date.getFullYear() === ref.getFullYear());
         const done = md.filter(dd => dd.date <= ref), min = l => l.reduce((s, dd) => s + computeDayInfo(dd.rowIdx, d.idx).minutes, 0);
