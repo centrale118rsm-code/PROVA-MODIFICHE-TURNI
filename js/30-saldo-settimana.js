@@ -4,6 +4,7 @@
 // e, se c'è posto, quanto ha fatto quella settimana rispetto al contratto. Stesso calcolo del
 // Foglio del Conteggio orario (hsPersonCalc): prosegue nei mesi dell'anno dopo senza azzerarsi.
 let wkSalCache = { key: null, data: null, by: {} };
+const WK_SAL_TURNO = 7 * 60;   // un turno: oltre ±7 h di saldo si segnala un riposo in più o in meno
 function wkSalData(fresh) {
     const key = [serviceSpanVer, hoursCarry && hoursCarry.year, drivers.length, SHIFT_YEAR].join('|');
     if(!fresh && wkSalCache.key === key && wkSalCache.data === finalData) return wkSalCache.by;
@@ -33,9 +34,13 @@ function wkSalPaint(fresh) {
             let s = td.querySelector(':scope > .wk-sal');
             if(!x) { if(s) s.remove(); return; }
             if(!s) { s = document.createElement('span'); s.className = 'wk-sal'; td.appendChild(s); }
-            const html = `${lvl ? `<i>SALDO${lvl > 1 ? ' ORE' : ''}</i>` : ''}<b class="${cl(x.bal)}">${sg(x.bal)}</b>${lvl > 1 ? `<small>sett. ${sg(x.wk)}</small>` : ''}<u>⇧</u>`;
+            // 15/12/2026 (Mat): oltre un turno di saldo (±7 h, come la Bibbia «riposo extra») il saldo si colora
+            // e compare quanti riposi dare in più (+1 riposo) o in meno (−1 riposo)
+            const nR = Math.trunc(x.bal / WK_SAL_TURNO), al = nR !== 0;
+            const rTxt = al ? (nR > 0 ? '+' : '−') + Math.abs(nR) + (cw >= 130 ? ' riposo' : ' R') : '';
+            const html = `${lvl && (!al || lvl > 1) ? `<i>SALDO${lvl > 1 && !al ? ' ORE' : ''}</i>` : ''}<b class="${cl(x.bal)}${al ? ' al' : ''}">${sg(x.bal)}</b>${al ? `<em class="${cl(x.bal)}">${rTxt}</em>` : lvl > 1 ? `<small>sett. ${sg(x.wk)}</small>` : ''}${lvl && (!al || cw >= 130) ? '<u>⇧</u>' : ''}`;
             if(s.dataset.h !== html) { s.innerHTML = html; s.dataset.h = html; }
-            s.title = `Saldo ore a fine settimana: ${sg(x.bal)} (in questa settimana ${sg(x.wk)} rispetto al contratto)`;
+            s.title = `Saldo ore a fine settimana: ${sg(x.bal)} (in questa settimana ${sg(x.wk)} rispetto al contratto)${al ? ` · ${nR > 0 ? 'gli spetta' : 'va tolto'} ${Math.abs(nR) === 1 ? 'un riposo' : Math.abs(nR) + ' riposi'}` : ''}`;
         });
     });
 }
