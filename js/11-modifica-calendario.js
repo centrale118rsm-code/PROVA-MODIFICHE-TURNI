@@ -273,10 +273,25 @@
     function applyEditModeDraggable() {
         document.querySelectorAll('#main-table td[draggable]').forEach(td => td.removeAttribute('draggable'));
     }
+
+    // 15/12/2026 (Mat): nella ruota una sola voce «Riposo». Si scrive R (turnista) o r (diurnista) da sola,
+    // guardando i turni della stessa settimana di quella persona (poi la settimana prima e quella dopo):
+    // un m/p/r = diurnista (come isDiurnoDay), altrimenti M/P/N/S/R = turnista. Così i conteggi (ore dovute, ciclo del turno) restano giusti.
+    function restCodeFor(row, col) {
+        const kind = r => { const c = finalData[r] && finalData[r][col]; if(!c || r === row) return null;
+            const v = String(c.v || '').split('/')[0].trim(); if(/^[mpr]$/.test(v)) return 'r';
+            if(/^(M|P|N|S|SM|R|M\+N|MN)$/.test(v.replace(/\s+/g, ''))) return 'R'; return null; };
+        const iso = repRowDate(row); if(!iso) return 'R';
+        const base = new Date(iso + 'T12:00:00'), wd = (base.getDay() + 6) % 7;
+        const at = k => { const dt = new Date(base); dt.setDate(dt.getDate() + k); const r = repRowOfDate(ymd(dt)); return r ? kind(r) : null; };
+        const pick = (a, b) => { let d = 0, t = 0; for(let k = a; k <= b; k++) { const x = at(k); if(x === 'r') d++; else if(x === 'R') t++; } return d ? 'r' : t ? 'R' : null; };   // come isDiurnoDay: basta un m/p/r nella settimana
+        return pick(-wd, 6 - wd) || pick(-wd - 7, -wd - 1) || pick(7 - wd, 13 - wd) || 'R';
+    }
     function paintOneCell(row, col) {
         if(!finalData[row]) return;
         let key = cellKey(row, col);
         let value = coordPaintTool.clear ? { v:"", subV:"" } : { v: coordPaintTool.v, subV: coordPaintTool.subV };
+        if(value.v === 'R' && !value.subV) value.v = restCodeFor(row, col);
         if(value.subV === 'f' && shiftRowYear(row) > SHIFT_YEAR) {   // C.O. nell'anno dopo: 2026 o 2027?
             if(!coNextChoice) {
                 coordPainting = false;
@@ -293,6 +308,7 @@
         const done = absApplyChecked([{ key, next: value, row, col }].concat(tail ? [tail] : []));   // oltre le spettanze: niente
         if(!done) { coordPaintTouchedKeys.add(key); return; }
         done.forEach(x => { if(!coordPaintTouchedKeys.has(x.key)) { coordPaintBatchEntries.push({ key: x.key, prev: x.prev, next: x.next }); coordPaintTouchedKeys.add(x.key); } });
+        serviceSpanVer++;   // 15/12/2026: anche il pennello cambia le ore (saldo nella barra, periodo in servizio)
         if(finalData[row] && rawFinalData[row]) { renderTableRows(tail ? [row, row + 1] : [row]); scheduleTableHeadRefresh(600); }
         else { applyManualOverrides(); renderTable(); }
         updateCoordToolbarState();

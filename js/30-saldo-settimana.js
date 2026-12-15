@@ -4,6 +4,8 @@
 // e, se c'è posto, quanto ha fatto quella settimana rispetto al contratto. Stesso calcolo del
 // Foglio del Conteggio orario (hsPersonCalc): prosegue nei mesi dell'anno dopo senza azzerarsi.
 let wkSalCache = { key: null, data: null, by: {} };
+let wkSalTimer = null;   // dopo una modifica si ricalcola tutto il saldo (cambia anche nelle settimane dopo), una volta sola a pennellata finita
+function wkSalSoon() { clearTimeout(wkSalTimer); wkSalTimer = setTimeout(() => { wkSalTimer = null; wkSalPaint(true); }, 200); }
 const WK_SAL_TURNO = 7 * 60;   // un turno: oltre ±7 h di saldo si segnala un riposo in più o in meno
 function wkSalData(fresh) {
     const key = [serviceSpanVer, hoursCarry && hoursCarry.year, drivers.length, SHIFT_YEAR].join('|');
