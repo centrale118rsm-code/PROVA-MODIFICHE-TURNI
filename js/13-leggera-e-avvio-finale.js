@@ -148,7 +148,7 @@
         }
         fitCalendarCells(touched);
         asRefreshMarks();
-        wkSalPaint();
+        wkSalSoon();
     }
     let rtHeadTimer = null;
     function scheduleTableHeadRefresh(delay) {

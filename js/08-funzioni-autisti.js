@@ -1089,7 +1089,9 @@
     function wheelRingItems() {
         if(twMode === 'rep') return WHEEL_REP_TOOLS.map(r => ({ kind: 'rep', id: r.id, short: r.short, label: r.label, time: r.hint, fill: r.fill, fg: '#fff', group: 0, icon: r.icon }));
         if(twMode === 'operatori') return WHEEL_OP_TOOLS.map(o => ({ kind: 'op', id: o.id, short: o.short, label: o.label, time: o.hint, fill: o.fill, fg: '#fff', group: 0, icon: o.icon }));
-        const pal = wheelPaletteItems().map((it, i) => Object.assign({ kind: 'pal', i }, it));
+        const pal = wheelPaletteItems().map((it, i) => Object.assign({ kind: 'pal', i }, it))
+            .filter(it => !(it.v === 'r' && !it.subV))   // 15/12/2026 (Mat): una sola voce «Riposo» (R o r li sceglie restCodeFor)
+            .map(it => it.v === 'R' && !it.subV ? Object.assign(it, { short: 'Riposo', label: 'Riposo', time: 'turnista o diurnista, lo capisce da sola' }) : it);
         const isAbsCustom = it => it.group === 3 && (customCodes[it.v] || {}).kind === 'abs';
         if(twMode === 'assenze') return pal.filter(it => it.group === 2 || isAbsCustom(it))
             .concat(WHEEL_CELL_TOOLS.map(t => ({ kind: 'ct', id: t.id, short: t.short, label: t.label, time: t.hint, fill: t.fill, fg: '#fff', group: 5, icon: t.icon })));
