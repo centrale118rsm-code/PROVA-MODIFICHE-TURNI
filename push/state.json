@@ -2,7 +2,7 @@
  "schedule": {
   "PAZZAGLIA": {
    "2026-12-15": "P",
-   "2026-12-16": "m",
+   "2026-12-16": "p",
    "2026-12-17": "r",
    "2026-12-18": "r",
    "2026-12-19": "A-f",
@@ -440,7 +440,7 @@
   },
   "BERARDI": {
    "2026-12-15": "A-p",
-   "2026-12-16": "p",
+   "2026-12-16": "m",
    "2026-12-17": "m",
    "2026-12-18": "p",
    "2026-12-19": "m",
@@ -732,6 +732,7 @@
   }
  },
  "reqIds": [
+  "BvPNAJDYPyJbLaNXvij3",
   "OSfxqBrd7LnxakFOR0mc",
   "HfO9P8VKy1kRB0yM6HDC",
   "ZPWmCFM0fqw5UKGUEOYr",
@@ -745,8 +746,7 @@
   "oluNCh9TxI8ThRoGcWva",
   "CCNqWmXmuGCbcKssNrVZ",
   "T2cYKcGV3RAF2LUUa0vW",
-  "fBTPKNli6ymrme6JBAYT",
-  "wR8VgWJ6H47UnRHZi5Jf"
+  "fBTPKNli6ymrme6JBAYT"
  ],
  "sent": {
   "rep|2026-12-12|PAZZAGLIA": 1797006177751,
