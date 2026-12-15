@@ -1351,7 +1351,7 @@
         const all = buildDaysIndex(), days = eqPeriod === 'oggi' ? all.filter(dd => dd.date <= today) : all;
         const R = repData(), me = prefMe();
         const rows = drivers.filter(d => !d.hidden).map(d => {
-            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, festH: 0, festList: [], festNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, weNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, nottiNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, turnDays: 0, repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
+            const r = { d, isMe: !!me && me.idx === d.idx, notti: 0, dom: 0, sab: 0, we: 0, fest: 0, festH: 0, festList: [], festNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, weNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, sabNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, domNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, nottiNo: { scelta: 0, riposo: 0, casa: 0, altro: 0 }, turnDays: 0, repT: 0, repF: 0, repH: 0, repC: 0, worked: 0, active: false };
             days.forEach(dd => {
                 const info = computeDayInfo(dd.rowIdx, d.idx); r.worked += info.minutes || 0; if(info.code) r.active = true;
                 const c = info.justified ? '' : info.code;
@@ -1362,7 +1362,7 @@
                     if(c === 'N' || c === 'M+N') r.notti++;
                 }
                 // 13/12/2026 (Mat): weekend e notti non fatti, con il motivo; giorni da turnista
-                if(!works && (dd.date.getDay() === 0 || dd.date.getDay() === 6)) { const w = dayWhyNot(dd.rowIdx, d.idx); if(w) r.weNo[w]++; }
+                if(!works && (dd.date.getDay() === 0 || dd.date.getDay() === 6)) { const w = dayWhyNot(dd.rowIdx, d.idx); if(w) { r.weNo[w]++; r[dd.date.getDay() === 0 ? 'domNo' : 'sabNo'][w]++; } }
                 { const nw = nightWhyNot(dd.rowIdx, d.idx); if(nw) r.nottiNo[nw]++; }
                 if(['M', 'P', 'N', 'M+N', 'S', 'SM', 'R'].includes(String(info.code || '')) && !info.justified) r.turnDays++;
                 if(HOLIDAYS[`${dd.monthIdx}-${dd.day}`]) { const fm = festDayMinutes(dd.rowIdx, d.idx, info, works); r.festH += fm; if(fm > 0) { r.fest++; r.festList.push({ date: dd.date, name: HOLIDAYS[`${dd.monthIdx}-${dd.day}`], what: festDayLabel(info, works), min: fm }); }
@@ -1394,7 +1394,7 @@
     ];
     const EQ_CATS = [
         { k: 'tutto', label: 'Panoramica', icon: 'dashboard', desc: 'Tutte le voci dell’equità a confronto con la media della squadra' },
-        { k: 'pesanti', label: 'Notti e weekend', icon: 'dark_mode', cols: ['notti', 'we', 'sab', 'dom', 'fest'], desc: 'Notti, sabati, domeniche e festivi lavorati' },
+        { k: 'pesanti', label: 'Notti e weekend', icon: 'dark_mode', cols: ['notti', 'sab', 'dom', 'fest'], desc: 'Notti, sabati, domeniche e festivi lavorati' },
         { k: 'rep', label: 'Reperibilità', icon: 'phone_in_talk', cols: ['repT', 'repF', 'repH', 'repC'], desc: 'Turni da titolare, festivi e ore come le inserisce il coordinatore (i cambi tra colleghi non contano); a parte le ore coperte per i colleghi' },
         { k: 'coppie', label: 'Coppie', icon: 'groups', desc: 'Quanti turni ognuno ha fatto con ogni collega' },
         { k: 'ruolo', label: 'Ruoli', icon: 'swap_horiz', desc: 'Quanti giorni ognuno ha fatto da diurnista e da turnista' }

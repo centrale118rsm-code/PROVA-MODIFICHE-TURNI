@@ -368,7 +368,7 @@
                 if (!G[iso]) return { m: 0, p: 0 };
                 return { m: Math.max(0, opts.covM - countShift(iso, isM)), p: Math.max(0, opts.covP - countShift(iso, isP)) };
             });
-            var wkMean = mean(function (id) { return st[id].wkRest; }), festRate = (function () { var w = 0, a = 0; ids.forEach(function (id) { w += st[id].festWork; a += st[id].festAv; }); return a ? w / a : 0; })(), sunMean = mean(function (id) { return st[id].sunFree; });
+            var wkMean = mean(function (id) { return st[id].wkRest; }), satMean = mean(function (id) { return st[id].satRest || 0; }), sunRMean = mean(function (id) { return st[id].sunRest || 0; }), festRate = (function () { var w = 0, a = 0; ids.forEach(function (id) { w += st[id].festWork; a += st[id].festAv; }); return a ? w / a : 0; })(), sunMean = mean(function (id) { return st[id].sunFree; });
             people.forEach(function (pp) {
                 // un riposo in più o in meno si può (le ore si recuperano la settimana dopo), ma costa
                 // settimana intera: un riposo in più solo se serve a non fare più di 6 giorni di fila (es. l'ingresso in turno)
@@ -385,7 +385,7 @@
                 var s = 0, id = pp.id;
                 set.forEach(function (j) {
                     var iso = wk[j], g = dow(iso);
-                    if (R.weekendRest && (g === 0 || g === 6 || (R.friRest && g === 5))) s += 6 * (R.eqOp ? Math.max(0.2, 1 + 0.5 * (wkMean - st[id].wkRest)) : 1);
+                    if (R.weekendRest && (g === 0 || g === 6 || (R.friRest && g === 5))) s += 6 * (R.eqOp ? Math.max(0.2, 1 + 0.5 * (g === 6 ? satMean - (st[id].satRest || 0) : g === 0 ? sunRMean - (st[id].sunRest || 0) : wkMean - st[id].wkRest)) : 1);   // 15/12/2026 (Mat): sabati e domeniche equi ognuno per conto suo
                     if (R.sunEq && g === 0) s += 12 * Math.max(-2, Math.min(2, sunMean - st[id].sunFree));   // domeniche libere uguali (Area admin)
                     if (R.noFestRest && g !== 0 && hol[dateOf(iso).getMonth() + '-' + dateOf(iso).getDate()]) s -= 60;   // Area admin (Mat): mai il riposo del diurnista sul festivo
                     else if (R.eqFest && fest(iso)) s += 3 * Math.max(0.2, 1 + 0.5 * (st[id].festWork - festRate * st[id].festAv));   // 13/12/2026 (Mat): festivi equi solo tra chi è disponibile
@@ -501,7 +501,7 @@
                 var g = dow(iso);
                 ids.forEach(function (id) {
                     var v = vOf(iso, id), a = isAbs(iso, id);
-                    if ((g === 0 || g === 6) && (REST[v] || a)) st[id].wkRest++;
+                    if ((g === 0 || g === 6) && (REST[v] || a)) { st[id].wkRest++; if (g === 6) st[id].satRest = (st[id].satRest || 0) + 1; else st[id].sunRest = (st[id].sunRest || 0) + 1; }
                     if (g === 0 && (REST[v] || a)) st[id].sunFree++;   // lo smonto di domenica non è domenica libera (Mat)
                     // 13/12/2026 (Mat): i festivi si confrontano solo sui giorni in cui uno era disponibile (non in ferie, permesso,
                     // malattia…): chi sceglie di stare a casa non viene compensato con altri festivi, chi ha lavorato non è penalizzato
