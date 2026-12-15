@@ -1300,7 +1300,11 @@
         if(sub && SPECIAL_SUBCODES[sub] !== undefined) return false;
         if(c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '') return false;
         let v = String(c.v || '').trim(); const i = v.indexOf('/'); if(i !== -1) v = v.slice(0, i).trim();
-        return v.toUpperCase() === 'N';
+        if(v.toUpperCase() !== 'N') return false;
+        // 15/12/2026 (Mat, foto Castellani 19-21/10): una N scritta il giorno dopo un M+N è lo smonto di
+        // quell'M+N (il calendario la mostra SMONTO), non un'altra notte: il giorno dopo è riposo, niente 7:20.
+        const pp = (finalData[rowIdx - 2] || [])[colIdx];
+        return !(rowIdx - 2 >= 1 && pp && isMN(String(pp.v || '').trim().toUpperCase().replace(/\s+/g, '')));
     }
     function computeDayInfo(rowIdx, colIdx) {
         const info = computeDayInfoBase(rowIdx, colIdx);
@@ -1365,6 +1369,8 @@
         const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), filled = x => x !== undefined && x !== null && x !== "";
         const pv = String(prev.v || "").split('/')[0].trim().toUpperCase(), ps = String(prev.subV || "").trim().toLowerCase();
         if(pv !== "N" || (ps && has(SPECIAL_SUBCODES, ps)) || filled(prev.customMinutes)) return base;
+        const pp = (finalData[rowIdx - 2] || [])[colIdx] || {}, ppv = String(pp.v || "").trim().toUpperCase().replace(/\s+/g, "");
+        if(rowIdx >= 3 && (ppv === "M+N" || ppv === "MN")) return base;   // la N dopo un M+N è lo smonto: niente 7:20 il giorno dopo
         const cs = String(cur.subV || "").trim().toLowerCase(), cv = String(cur.v || "").split('/')[0].trim(), cu = cv.toUpperCase().replace(/\s+/g, "");
         if((cs && has(SPECIAL_SUBCODES, cs)) || filled(cur.customMinutes) || cu === "S" || cu === "SM") return base;
         if(customCodes[cu] && customCodes[cu].kind === 'abs') return base;
