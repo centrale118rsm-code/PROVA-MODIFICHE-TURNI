@@ -1466,7 +1466,8 @@
         if(serviceSpanCache.data !== finalData || serviceSpanCache.ver !== serviceSpanVer) serviceSpanCache = { data: finalData, ver: serviceSpanVer, map: {} };
         if(serviceSpanCache.map[driverIdx]) return serviceSpanCache.map[driverIdx];
         let first = null, last = null;
-        buildDaysIndex().forEach(dd => { if(computeDayInfo(dd.rowIdx, driverIdx).code) { if(!first) first = dd.date; last = dd.date; } });
+        // 15/12/2026 (Mat): anche i mesi dell'anno dopo già in calendario (il conteggio continua nel 2027)
+        hsDaysIndex().forEach(dd => { if(computeDayInfo(dd.rowIdx, driverIdx).code) { if(!first) first = dd.date; last = dd.date; } });
         return serviceSpanCache.map[driverIdx] = first ? { first, last } : { first: new Date(8640000000000000), last: new Date(-8640000000000000) };
     }
     function formatHM(totalMinutes) {
@@ -1477,12 +1478,12 @@
     function getDriverByIdx(idx) { return drivers.find(d=>d.idx===idx); }
     function refDateForBalance() {
         let today = new Date(); today.setHours(0,0,0,0);
-        if(today.getFullYear() === SHIFT_YEAR) return today;
-        return today.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR,11,31) : new Date(SHIFT_YEAR,0,1);
+        if(today.getFullYear() === SHIFT_YEAR || today.getFullYear() === SHIFT_YEAR + 1) return today;   // 15/12/2026: anche nei mesi dell'anno dopo
+        return today.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR + 1,11,31) : new Date(SHIFT_YEAR,0,1);
     }
     function computeDriverBalance(driverIdx, refAt) {   // refAt: saldo a quella data (es. 31/12), se no ad oggi
-        const days = buildDaysIndex();
         let refDate = refAt || refDateForBalance();
+        const days = refDate.getFullYear() > SHIFT_YEAR ? hsDaysIndex() : buildDaysIndex();   // dopo dicembre il saldo continua (niente azzeramento a gennaio)
         let elapsed = days.filter(dd => dd.date <= refDate);
         const drv = getDriverByIdx(driverIdx);
         if(drv && drv.virtual) { // operatore aggiunto a mano: il saldo parte dal primo giorno con un turno
@@ -1610,7 +1611,7 @@
         closeMenu(); vibrate();
         document.getElementById('hc-list-view').style.display = 'block';
         document.getElementById('hc-detail-view').style.display = 'none';
-        const now = new Date(); hgMonth = now.getFullYear() === SHIFT_YEAR ? now.getMonth() : (now.getFullYear() > SHIFT_YEAR ? 11 : 0);
+        const now = new Date(); hgMonth = now.getFullYear() === SHIFT_YEAR ? now.getMonth() : (now.getFullYear() === SHIFT_YEAR + 1 ? 12 + now.getMonth() : now.getFullYear() > SHIFT_YEAR ? 11 : 0);
         renderHoursGrid();
         let m = document.getElementById('hours-modal'); m.style.display = 'flex';
         hoursApplyFull();

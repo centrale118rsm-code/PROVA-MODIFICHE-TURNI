@@ -705,24 +705,25 @@
     let thViewIso = null, thRenderedKey = null;
     function thViewDate() {
         const d = thViewIso ? repDateObj(thViewIso) : new Date();
-        return d.getFullYear() === SHIFT_YEAR ? d : (d.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR, 11, 31) : new Date(SHIFT_YEAR, 0, 1));
+        // 15/12/2026 (Mat): anche nei mesi dell'anno dopo (prima si fermava a dicembre)
+        return d.getFullYear() === SHIFT_YEAR || d.getFullYear() === SHIFT_YEAR + 1 ? d : (d.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR + 1, 11, 31) : new Date(SHIFT_YEAR, 0, 1));
     }
     function thPeriodKey() {
         const d = thViewDate();
-        if(thBalPeriod === 'mese') return 'm' + d.getMonth();
+        if(thBalPeriod === 'mese') return 'm' + d.getFullYear() + '-' + d.getMonth();
         if(thBalPeriod === 'settimana') return 'w' + ymd(getWeekRange(d).start);
         return 'a';
     }
     function thPeriodContext() {
         const d = thViewDate();
-        if(thBalPeriod === 'mese') return MONTH_NAMES_IT[d.getMonth()].slice(0, 3);
+        if(thBalPeriod === 'mese') return MONTH_NAMES_IT[d.getMonth()].slice(0, 3) + (d.getFullYear() !== SHIFT_YEAR ? ' ' + String(d.getFullYear()).slice(2) : '');
         if(thBalPeriod === 'settimana') return 'sett. ' + getISOWeek(d);
         return 'ad oggi';
     }
     function thPeriodDays() {
         if(thBalPeriod === 'anno') return null;
-        const d = thViewDate(), days = buildDaysIndex();
-        if(thBalPeriod === 'mese') return days.filter(dd => dd.monthIdx === d.getMonth());
+        const d = thViewDate(), days = hsDaysIndex();
+        if(thBalPeriod === 'mese') return days.filter(dd => dd.monthIdx === d.getMonth() && dd.y === d.getFullYear());
         const { start, end } = getWeekRange(d);
         return days.filter(dd => dd.date >= start && dd.date <= end);
     }
@@ -1006,4 +1007,5 @@
         if(calOverview) renderOverviewSoon();
         ddSync();
         tmSoon();
+        wkSalPaint(true);
     }

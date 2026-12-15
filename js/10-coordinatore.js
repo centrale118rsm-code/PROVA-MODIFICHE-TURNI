@@ -183,7 +183,7 @@
 
     // ── Griglia mensile: righe = operatori, colonne = settimane del mese ──
     let hgMonth = new Date().getMonth();
-    function hgNav(d) { vibrate(); hgMonth = Math.min(11, Math.max(0, hgMonth + d)); renderHoursGrid(); }
+    function hgNav(d) { vibrate(); hgMonth = Math.min(hsDaysIndex().reduce((a, dd) => Math.max(a, dd.mk), 11), Math.max(0, hgMonth + d)); renderHoursGrid(); }   // 15/12/2026: si va avanti anche nei mesi dell'anno dopo
     // colore della settimana secondo la differenza (minuti) rispetto al contratto
     function hgTint(delta) {
         if(Math.abs(delta) < 30) return [59,130,246,0.14];
@@ -204,8 +204,8 @@
     }
     function renderHoursGridOld() {
         const el = document.getElementById('hg-grid'); if(!el) return;
-        document.getElementById('hg-month').innerHTML = `${MONTH_NAMES_IT[hgMonth].charAt(0).toUpperCase() + MONTH_NAMES_IT[hgMonth].slice(1)} <small>${SHIFT_YEAR}</small>`;
-        const allDays = buildDaysIndex(), days = allDays.filter(dd => dd.monthIdx === hgMonth);
+        document.getElementById('hg-month').innerHTML = `${MONTH_NAMES_IT[hgMonth % 12].charAt(0).toUpperCase() + MONTH_NAMES_IT[hgMonth % 12].slice(1)} <small>${SHIFT_YEAR + Math.floor(hgMonth / 12)}</small>`;
+        const allDays = hsDaysIndex(), days = allDays.filter(dd => dd.mk === hgMonth);
         const map = {}, weeks = [];
         days.forEach(dd => { const k = ymd(getWeekRange(dd.date).start); if(!map[k]) { map[k] = []; weeks.push(k); } map[k].push(dd); });
         // Settimana a cavallo di due mesi (es. solo domenica 1): il saldo si calcola sulla settimana intera,
@@ -214,7 +214,7 @@
         const byWeek = {}; allDays.forEach(dd => { const k = ymd(getWeekRange(dd.date).start); (byWeek[k] = byWeek[k] || []).push(dd); });
         const mon3 = m => MONTH_NAMES_IT[m].slice(0, 3);
         const cols = weeks.map((k, i) => { const g = map[k], full = byWeek[k] || g, part = full.length > g.length;
-            return { label: 'Sett. ' + (i + 1), sub: part ? `${full[0].day} ${mon3(full[0].monthIdx)}\u2013${full[full.length - 1].day} ${mon3(full[full.length - 1].monthIdx)}` : g[0].day + (g.length > 1 ? '\u2013' + g[g.length - 1].day : '') + ' ' + mon3(hgMonth), days: g, full, part }; });
+            return { label: 'Sett. ' + (i + 1), sub: part ? `${full[0].day} ${mon3(full[0].monthIdx)}\u2013${full[full.length - 1].day} ${mon3(full[full.length - 1].monthIdx)}` : g[0].day + (g.length > 1 ? '\u2013' + g[g.length - 1].day : '') + ' ' + mon3(hgMonth % 12), days: g, full, part }; });
         const today = new Date(); today.setHours(0,0,0,0);
         const me = userIdentity ? userIdentity.toUpperCase() : '';
         const rows = drivers.filter(d => !d.hidden).map(d => {
@@ -291,7 +291,7 @@
     function hoursSetMonth(idx) { vibrate(); hoursSelectedMonthIdx = parseInt(idx); renderHoursDetail(); }
 
     function renderHoursTodayStatus(driverIdx) {
-        const days = buildDaysIndex();
+        const days = hsDaysIndex();   // 15/12/2026: anche le settimane dell'anno dopo
         let refDate = refDateForBalance();
         let elapsed = days.filter(dd => dd.date <= refDate);
         let statusEl = document.getElementById('hc-today-status');
@@ -333,7 +333,7 @@
     function renderMonthCalendarGrid(monthIdx, driverIdx) {
         const el = document.getElementById('hc-calendar-grid');
         if(hoursPeriod !== 'mese') { el.style.display='none'; el.innerHTML=''; return; }
-        const days = buildDaysIndex().filter(dd=>dd.monthIdx===monthIdx);
+        const days = hsDaysIndex().filter(dd=>dd.mk===monthIdx);
         if(!days.length) { el.innerHTML = ''; el.style.display='none'; return; }
         el.style.display = 'block';
         let firstDow = (days[0].date.getDay()+6)%7;
@@ -358,7 +358,7 @@
     function renderHoursDetail() {
         if(hoursSelectedDriver === null || hoursSelectedDriver === undefined) return;
         renderHoursTodayStatus(hoursSelectedDriver);
-        const days = buildDaysIndex();
+        const days = hsDaysIndex();   // 15/12/2026: settimane e mesi anche dell'anno dopo (il saldo continua)
         const subnav = document.getElementById('hc-subnav');
         const CH = getContractHours(hoursSelectedDriver);
         let periodDays = [], targetHoursTotal = 0, chartLabels = [], chartData = [], chartTargetLine = null, breakdownRows = [];
@@ -382,9 +382,9 @@
             chartTargetLine = CH/CONTRACT_WORKDAYS;
         } else if(hoursPeriod === "mese") {
             let monthNamesArr = Object.keys(MONTH_MAP);
-            let optsHtml = monthNamesArr.map((mn,i)=>`<option value="${i}" ${i===hoursSelectedMonthIdx?"selected":""}>${mn.charAt(0)+mn.slice(1).toLowerCase()}</option>`).join('');
+            let optsHtml = [...new Set(days.map(dd => dd.mk))].map(i => { const mn = monthNamesArr[i % 12]; return `<option value="${i}" ${i===hoursSelectedMonthIdx?"selected":""}>${mn.charAt(0)+mn.slice(1).toLowerCase()}${i >= 12 ? ' ' + (SHIFT_YEAR + 1) : ''}</option>`; }).join('');
             subnav.innerHTML = `<select onchange="hoursSetMonth(this.value)">${optsHtml}</select>`;
-            periodDays = days.filter(dd => dd.monthIdx === hoursSelectedMonthIdx);
+            periodDays = days.filter(dd => dd.mk === hoursSelectedMonthIdx);
             let weeksMap = {};
             periodDays.forEach(dd => { let wk = getISOWeek(dd.date); (weeksMap[wk] = weeksMap[wk]||[]).push(dd); });
             let weekKeys = Object.keys(weeksMap).sort((a,b)=>a-b);
@@ -397,7 +397,7 @@
             chartTargetLine = CH;
         } else { // anno
             subnav.innerHTML = `<div class="hc-subnav-label">Anno ${SHIFT_YEAR}</div>`;
-            periodDays = days;
+            periodDays = days.filter(dd => dd.y === SHIFT_YEAR);
             let monthNamesArr = Object.keys(MONTH_MAP);
             let monthsPresent = [...new Set(periodDays.map(dd=>dd.monthIdx))].sort((a,b)=>a-b);
             monthsPresent.forEach(mi => {
