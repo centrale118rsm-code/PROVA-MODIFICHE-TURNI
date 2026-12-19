@@ -3,7 +3,7 @@
 // Prima di aprirla l'app le lascia il mese attuale dei turni, già disegnato come nel
 // calendario (localStorage 'derby118_snap', stesso sito github.io): il gioco non legge
 // niente da Firebase per i turni. Stesso codice nell'app infermieri (DERBY_TEAM 'I').
-const DERBY_URL = 'derby/';   // copia del Derby dentro questa stessa app (stessa pagina in autisti e infermieri)
+const DERBY_URL = 'https://centrale118rsm-code.github.io/Giochi-ps/derby/';   // il Derby è nel repository Giochi-ps (19/12/2026), le app restano solo per i turni
 const DERBY_TEAM = 'A';
 function derbySnapshot() {
     const now = new Date(), snap = { v: 1, team: DERBY_TEAM, at: Date.now(), y: now.getFullYear(), m: now.getMonth(), me: '', cols: [], days: [], back: location.href.split('#')[0] };
@@ -40,5 +40,9 @@ function derbySnapshot() {
 function openDerby() {
     try { localStorage.setItem('derby118_snap', JSON.stringify(derbySnapshot())); } catch(e) {}
     try { if(typeof setCurrentView === 'function') setCurrentView('Derby del 118'); } catch(e) {}
-    location.href = DERBY_URL;
+    // 19/12/2026 (Mat): il Derby vive nel repository Giochi-ps. Stesso sito github.io = stessa memoria del telefono;
+    // dalla copia su Firebase (altro sito) il mese viaggia nell'indirizzo, dopo il # (non arriva a nessun server).
+    let u = DERBY_URL;
+    try { if (location.origin !== new URL(DERBY_URL).origin) u += '#s=' + btoa(unescape(encodeURIComponent(localStorage.getItem('derby118_snap') || ''))); } catch (e) {}
+    location.href = u;
 }
