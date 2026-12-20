@@ -648,7 +648,7 @@
         try { if(typeof auServerRun === 'function') await auServerRun(); } catch(e) { console.warn('Automatiche (motore):', e); }   // richieste automatiche prima di leggere i turni
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const from = new Date(today); from.setDate(from.getDate() - 35);
-        const fromIso = ymd(from), todayIso = ymd(today), horizon = repDateAdd(todayIso, 70);
+        const fromIso = ymd(from), todayIso = ymd(today), horizon = repDateAdd(todayIso, 400);   // 20/12/2026 (Mat): i cambi vanno avvisati sempre, anche lontani (prima solo 70 giorni)
         const R = repData(), people = drivers.filter(d => !d.hidden || d.test);   // TEST riceve gli avvisi come un operatore
         const ics = {}, schedule = {}, labels = {}, repTomorrow = {}, tomorrow = repDateAdd(todayIso, 1);
         people.forEach(d => {
