@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import webpush from 'web-push';
+import { writeSfondi } from './sfondi.mjs';
 
 const ROOT = process.cwd();
 const APP_URL = process.env.APP_URL;
@@ -232,6 +233,7 @@ async function main() {
     if (!X || !X.people || X.people.length < 3) throw new Error('dati incompleti: non tocco niente');
     log(`${X.team}: ${X.people.length} persone, oggi ${X.today}`);
     writeCalendars(X);
+    try { await writeSfondi(app.page, X, ROOT); } catch (e) { log('sfondi:', e.message); }
     const state = { schedule: X.schedule, reqIds: X.requests.map(r => r.id), sent: {}, msgInit: 1 };
     const limit = Date.now() - 4 * 86400000;
     Object.entries(old.sent || {}).forEach(([k, t]) => { if (t > limit) state.sent[k] = t; });
