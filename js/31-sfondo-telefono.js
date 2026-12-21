@@ -424,10 +424,31 @@
         .sfw-wid .w .e{display:flex;gap:7px;align-items:stretch}.sfw-wid .w .e i{width:3.5px;border-radius:3px;flex:none}.sfw-wid .w .e div{display:flex;flex-direction:column}.sfw-wid .w .e b{font-size:12.5px}.sfw-wid .w .e small{opacity:.6;font-size:11px}
         .sfw-cal{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sfw-cal a,.sfw-cal button{flex:1;min-width:130px;text-decoration:none;border:1px solid var(--border,#e2e8f0);background:var(--bg-card,#fff);color:inherit;font:inherit;font-weight:700;font-size:13px;padding:10px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
         .sfw-cal .material-icons-round{font-size:18px}
+        .sfw-dots{display:flex;align-items:center;gap:6px;margin:-2px 0 6px}.sfw-dots i{width:22px;height:6px;border-radius:3px;background:var(--border,#e2e8f0)}.sfw-dots i.done{background:#fca5a5}.sfw-dots i.on{background:#dc2626;width:34px}.sfw-dots span{margin-left:auto;font-size:12px;font-weight:700;opacity:.6}
+        .sfw-fmt.big{grid-template-columns:1fr;gap:8px}.sfw-fmt.big button{flex-direction:row;justify-content:flex-start;text-align:left;padding:14px;font-size:15px;gap:12px;flex-wrap:wrap}.sfw-fmt.big button small{flex-basis:100%;margin-left:36px;margin-top:-6px;font-weight:500;font-size:12.5px;opacity:.7}
+        .sfw-nav{display:flex;gap:8px;margin-top:16px}.sfw-nav button{flex:1;border:none;font:inherit;font-weight:800;font-size:16px;padding:14px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+        .sfw-next{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 8px 20px rgba(220,38,38,.3)}.sfw-back{background:var(--bg-hover,#f1f5f9);color:inherit}
+        #sfw-intro{position:fixed;inset:0;z-index:10060;background:rgba(2,6,23,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;transition:opacity .3s}
+        #sfw-intro.open{opacity:1}
+        #sfw-intro .sfi{width:min(420px,100%);max-height:94vh;max-height:94dvh;overflow:auto;background:var(--bg-card,#fff);color:var(--text-main,#0f172a);border-radius:28px;padding:20px 18px 18px;box-shadow:0 30px 80px rgba(0,0,0,.45);transform:scale(.94) translateY(10px);transition:transform .3s cubic-bezier(.2,1.3,.4,1);text-align:center;font-family:inherit}
+        #sfw-intro.open .sfi{transform:none}
+        .sfi-badge{display:inline-flex;align-items:center;gap:5px;background:#fee2e2;color:#b91c1c;font-weight:800;font-size:11.5px;letter-spacing:.05em;padding:4px 10px;border-radius:20px;text-transform:uppercase}
+        .sfi h3{margin:10px 0 6px;font-size:21px;line-height:1.2}.sfi p{margin:0 0 12px;font-size:14px;line-height:1.45;opacity:.8}
+        .sfi-show{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px 0 14px}
+        .sfi-show .sfw-phone{width:min(30vw,118px)}.sfi-show .sfi-w{display:flex;flex-direction:column;gap:8px;align-items:center;font-size:11px;font-weight:700;opacity:.85}
+        .sfi-show .sfi-w img{width:min(36vw,150px);border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,.25);display:block}
+        .sfi-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px}.sfi-list span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;background:var(--bg-hover,#f1f5f9);padding:5px 9px;border-radius:20px}.sfi-list .material-icons-round{font-size:15px;color:#dc2626}
+        .sfi-btns{display:flex;gap:10px}.sfi-btns button{flex:1;white-space:nowrap;border:none;font:inherit;font-weight:800;font-size:18px;padding:18px 10px;border-radius:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+        .sfi-yes{flex:1.6 !important;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;box-shadow:0 10px 24px rgba(22,163,74,.35)}.sfi-no{background:var(--bg-hover,#f1f5f9);color:inherit}
+        .sfi-btns .material-icons-round{font-size:24px}
+        #sfw-hint{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:10070;width:min(360px,calc(100% - 32px));background:#0f172a;color:#fff;border-radius:18px;padding:14px 14px 12px;box-shadow:0 18px 40px rgba(0,0,0,.4);opacity:0;transition:opacity .3s,transform .3s;display:flex;gap:12px;align-items:flex-start;font-family:inherit}
+        #sfw-hint.open{opacity:1;transform:translate(-50%,0)}
+        #sfw-hint .material-icons-round{color:#fca5a5;font-size:26px}#sfw-hint b{display:block;font-size:14.5px;margin-bottom:2px}#sfw-hint small{display:block;font-size:13px;opacity:.85;line-height:1.4}
+        #sfw-hint button{margin-top:8px;border:none;background:#fff;color:#0f172a;font:inherit;font-weight:800;font-size:13px;padding:7px 14px;border-radius:10px;cursor:pointer}
         `;
         document.head.appendChild(s);
     }
-    let sfwTab = 'sfondo', sfwOsSel = null, sfwUrl = null, sfwTimer = 0;
+    let sfwTab = 'sfondo', sfwOsSel = null, sfwUrl = null, sfwTimer = 0, sfwWiz = 0;
     // anteprima: ridisegna solo l'immagine (temi e colori cambiano subito)
     function sfwRedraw() {
         const d = sfwMe(); if (!d || !P || !document.getElementById('sfw-img')) return;
@@ -463,21 +484,22 @@
     function sfwRender() {
         const box = document.getElementById('sfw-box'); if (!box) return;
         const d = sfwMe(), os = sfwOsSel || sfwOs(), sc = box.scrollTop;
-        const head = `<div class="sfw-h"><span class="material-icons-round" style="color:#dc2626">wallpaper</span><b>Sfondo e widget del telefono</b><button onclick="closeSfondoTel()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
+        const head = sfwWiz ? `<div class="sfw-h"><span class="material-icons-round" style="color:#dc2626">auto_awesome</span><b>${['', 'Dove lo vuoi vedere?', 'Cosa ci metti dentro?', 'Scegli i colori', 'Fatto! Ora mettilo sul telefono'][sfwWiz]}</b><button onclick="closeSfondoTel()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
+            <div class="sfw-dots">${[1, 2, 3, 4].map(i => `<i class="${i < sfwWiz ? 'done' : i === sfwWiz ? 'on' : ''}"></i>`).join('')}<span>Passo ${sfwWiz} di 4</span></div>`
+            : `<div class="sfw-h"><span class="material-icons-round" style="color:#dc2626">wallpaper</span><b>Sfondo e widget del telefono</b><button onclick="closeSfondoTel()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
             <div class="sfw-tabs"><button class="${sfwTab === 'sfondo' ? 'on' : ''}" onclick="sfwSetTab('sfondo')"><span class="material-icons-round">brush</span>Crea il tuo</button><button class="${sfwTab === 'widget' ? 'on' : ''}" onclick="sfwSetTab('widget')"><span class="material-icons-round">sync</span>Sempre aggiornato</button></div>`;
         if (!d) { box.innerHTML = head + `<div class="sfw-steps"><b class="t"><span class="material-icons-round">person</span>Chi sei?</b>Lo sfondo e il calendario sono personali: scegli prima il tuo nome.<button class="sfw-go" onclick="closeSfondoTel();setTimeout(requestChangeIdentityDirect,250)">Scegli il tuo nome</button></div>`; return; }
         if (!P) P = sfwLoad();
         const osBtns = `<div class="sfw-os">${[['ios', 'iPhone'], ['android', 'Android']].map(([k, l]) => `<button class="${os === k || (os === 'pc' && k === 'ios') ? 'on' : ''}" onclick="sfwSetOs('${k}')">${l}</button>`).join('')}</div>`;
         const isIos = os !== 'android';
-        if (sfwTab === 'sfondo') {
-            const sw = (key, ic, col, t, s) => `<div class="sfw-sw${P[key] ? ' on' : ''}" onclick="sfwSet('${key}',${!P[key]})"><span class="material-icons-round" style="background:${hexA(col, .14)};color:${col}">${ic}</span><div><b>${t}</b><small>${s}</small></div><span class="sfw-tg"></span></div>`;
+        if (sfwTab === 'sfondo' || sfwWiz) {
+            const sw = (key, ic, col, t, s2) => `<div class="sfw-sw${P[key] ? ' on' : ''}" onclick="sfwSet('${key}',${!P[key]})"><span class="material-icons-round" style="background:${hexA(col, .14)};color:${col}">${ic}</span><div><b>${t}</b><small>${s2}</small></div><span class="sfw-tg"></span></div>`;
             const nums = P.mode === 'turni' ? [1, 2, 3, 4, 5] : [3, 5, 7], nk = P.mode === 'turni' ? 'nTurni' : 'nGiorni';
-            box.innerHTML = head + `
-                <div class="sfw-prev">${sfwPreviewHtml()}</div>
-                <div class="sfw-lbl">Dove lo metti</div>
-                <div class="sfw-fmt">${[['blocco', 'lock', 'Schermata di blocco'], ['home', 'wallpaper', 'Sfondo della Home'], ['widget', 'widgets', 'Widget fra le icone']].map(([k, ic, l]) => `<button class="${P.formato === k ? 'on' : ''}" onclick="sfwSet('formato','${k}')"><span class="material-icons-round">${ic}</span>${l}</button>`).join('')}</div>
-                ${P.formato === 'widget' ? `<div class="sfw-lbl">Misura del widget</div><div class="sfw-seg">${Object.keys(SFW_WSIZE).map(k => `<button class="${P.wsize === k ? 'on' : ''}" onclick="sfwSet('wsize','${k}')">${SFW_WSIZE[k].n}</button>`).join('')}</div>` : ''}
-                <div class="sfw-lbl">Cosa vedere</div>
+            const W1 = sfwWiz === 1, FMT = [['blocco', 'lock', 'Schermata di blocco', 'Sotto l’orologio, quando accendi lo schermo'], ['home', 'wallpaper', 'Sfondo della Home', 'Dietro le icone, in alto'], ['widget', 'widgets', 'Widget fra le icone', 'Un riquadro come una finestra']];
+            const secFmt = `${W1 ? '' : '<div class="sfw-lbl">Dove lo metti</div>'}
+                <div class="sfw-fmt${W1 ? ' big' : ''}">${FMT.map(([k, ic, l, h]) => `<button class="${P.formato === k ? 'on' : ''}" onclick="sfwSet('formato','${k}')"><span class="material-icons-round">${ic}</span>${l}${W1 ? `<small>${h}</small>` : ''}</button>`).join('')}</div>
+                ${P.formato === 'widget' ? `<div class="sfw-lbl">Misura del widget</div><div class="sfw-seg">${Object.keys(SFW_WSIZE).map(k => `<button class="${P.wsize === k ? 'on' : ''}" onclick="sfwSet('wsize','${k}')">${SFW_WSIZE[k].n}</button>`).join('')}</div>` : ''}`;
+            const secCosa = `${sfwWiz ? '' : '<div class="sfw-lbl">Cosa vedere</div>'}
                 <div class="sfw-seg"><button class="${P.mode !== 'turni' ? 'on' : ''}" onclick="sfwSet('mode','giorni')">Prossimi giorni</button><button class="${P.mode === 'turni' ? 'on' : ''}" onclick="sfwSet('mode','turni')">Prossimi turni</button></div>
                 <div class="sfw-seg" style="margin-top:6px">${nums.map(n => `<button class="${+P[nk] === n ? 'on' : ''}" onclick="sfwSet('${nk}',${n})">${n}</button>`).join('')}</div>
                 <small style="display:block;opacity:.65;margin:4px 2px 0">${P.mode === 'turni' ? 'Dal prossimo turno di lavoro in poi, saltando riposi e assenze.' : 'Da oggi, giorno per giorno, con riposi e assenze.'}${P.formato === 'widget' && P.wsize === 'piccolo' ? ' Il widget piccolo mostra solo il primo.' : P.formato === 'widget' && P.wsize === 'medio' ? ' Il widget medio ne mostra al massimo 4.' : ''}</small>
@@ -485,15 +507,18 @@
                     ${sw('colleghi', 'groups', '#2563eb', 'Colleghi in turno con me', 'Chi fa il tuo stesso turno quel giorno')}
                     ${sw('repGiorno', 'phone_in_talk', '#dc2626', 'Reperibile di ogni giorno', 'Chi è reperibile dalle 13, con le fasce cedute')}
                     ${sw('repOggi', 'notifications_active', '#ea580c', 'Reperibili di oggi a fasce', 'Le 4 fasce di oggi, con quella di adesso in rosso')}
-                </div>
-                <div class="sfw-lbl">Colori</div>
+                </div>`;
+            const secCol = `${sfwWiz ? '' : '<div class="sfw-lbl">Colori</div>'}
                 <div class="sfw-th">${Object.keys(SFW_THEMES).map(k => { const t = k === 'tuo' ? { bg: [P.c1, P.c2, P.acc] } : SFW_THEMES[k]; return `<button class="${P.theme === k ? 'on' : ''}" onclick="sfwSet('theme','${k}')"><i style="background:linear-gradient(150deg,${t.bg[0]},${t.bg[1]} 55%,${t.bg[2]})">${k === 'tuo' ? '<span class="material-icons-round" style="font-size:20px">palette</span>' : ''}</i>${SFW_THEMES[k].n}</button>`; }).join('')}</div>
-                ${P.theme === 'tuo' ? `<div class="sfw-mine">${[['c1', 'Sopra'], ['c2', 'Sotto'], ['acc', 'Dettagli']].map(([k, l]) => `<label><input type="color" value="${P[k]}" oninput="sfwColor('${k}',this.value)" onchange="sfwColor('${k}',this.value,1)">${l}</label>`).join('')}</div>` : ''}
-                <button class="sfw-go" onclick="sfwExport()"><span class="material-icons-round">${isIos ? 'ios_share' : 'download'}</span>${isIos || P.formato === 'widget' ? 'Salva l’immagine' : 'Salva o imposta come sfondo'}</button>
+                ${P.theme === 'tuo' ? `<div class="sfw-mine">${[['c1', 'Sopra'], ['c2', 'Sotto'], ['acc', 'Dettagli']].map(([k, l]) => `<label><input type="color" value="${P[k]}" oninput="sfwColor('${k}',this.value)" onchange="sfwColor('${k}',this.value,1)">${l}</label>`).join('')}</div>` : ''}`;
+            const secSave = `<button class="sfw-go" onclick="sfwExport()"><span class="material-icons-round">${isIos ? 'ios_share' : 'download'}</span>${isIos || P.formato === 'widget' ? 'Salva l’immagine' : 'Salva o imposta come sfondo'}</button>
                 <div class="sfw-steps"><b class="t"><span class="material-icons-round">help_outline</span>${P.formato === 'widget' ? 'Come metterlo fra le icone' : P.formato === 'home' ? 'Come metterlo come sfondo' : 'Come metterlo sulla schermata di blocco'}</b>${osBtns}
                 ${sfwHowHtml(isIos)}
-                <small style="opacity:.75;display:block;margin-top:6px">È un’immagine: non cambia da sola. Rifalla quando cambiano i turni, oppure usa <b>Sempre aggiornato</b>.</small></div>`;
-            box.scrollTop = sc;
+                <small style="opacity:.75;display:block;margin-top:6px">È un’immagine: non cambia da sola. Rifalla quando cambiano i turni (la ritrovi in Opzioni › Sfondo e widget del telefono), oppure usa <b>Sempre aggiornato</b>.</small></div>`;
+            const nav = sfwWiz ? `<div class="sfw-nav">${sfwWiz > 1 ? `<button class="sfw-back" onclick="sfwWizGo(${sfwWiz - 1})"><span class="material-icons-round">arrow_back</span>Indietro</button>` : ''}${sfwWiz < 4 ? `<button class="sfw-next" onclick="sfwWizGo(${sfwWiz + 1})">Avanti<span class="material-icons-round">arrow_forward</span></button>` : `<button class="sfw-back" onclick="sfwWizGo(0)"><span class="material-icons-round">tune</span>Tutte le scelte</button>`}</div>` : '';
+            const body = sfwWiz ? [, secFmt, secCosa, secCol, secSave][sfwWiz] + nav : secFmt + secCosa + secCol + secSave;
+            box.innerHTML = head + `<div class="sfw-prev">${sfwPreviewHtml()}</div>` + body;
+            box.scrollTop = sfwWiz ? 0 : sc;
             const fl = document.fonts && document.fonts.load ? Promise.all(['800 20px "Plus Jakarta Sans"', '700 20px "Plus Jakarta Sans"', '600 20px "Plus Jakarta Sans"'].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
             fl.then(sfwRedraw, sfwRedraw);
         } else {
@@ -522,6 +547,7 @@
     window.sfwSetTab = t => { vibrate(); sfwTab = t; sfwRender(); };
     window.sfwSetOs = o => { sfwOsSel = o; sfwRender(); };
     window.sfwSet = (k, v) => { vibrate(); P[k] = v; sfwSave(); sfwRender(); };
+    window.sfwWizGo = n => { vibrate(); sfwWiz = n; sfwTab = 'sfondo'; sfwRender(); };
     // colore scelto: l'anteprima cambia mentre si sceglie
     window.sfwColor = (k, v, done) => { P[k] = v; clearTimeout(sfwTimer); sfwTimer = setTimeout(() => { sfwSave(); sfwRedraw(); if (done) sfwRender(); }, done ? 0 : 60); };
     window.sfwCopy = url => { (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => ccToast('Link copiato')).catch(() => ccDialog('Link del calendario', url, [{ label: 'Ok', kind: 'primary', value: true }])); };
@@ -536,15 +562,85 @@
         const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); ccToast('Immagine salvata');
     };
-    window.openSfondoTel = function (tab) {
+    window.openSfondoTel = function (tab, wiz) {
         try { closeMenu(); } catch (e) {}
-        vibrate(); sfwCss(); if (tab) sfwTab = tab; P = sfwMe() ? sfwLoad() : null;
+        vibrate(); sfwCss(); sfwHintOff(); if (tab) sfwTab = tab; sfwWiz = wiz ? 1 : 0; P = sfwMe() ? sfwLoad() : null;
         let m = document.getElementById('sfw-modal');
         if (!m) { m = document.createElement('div'); m.id = 'sfw-modal'; m.innerHTML = '<div class="sfw-box" id="sfw-box"></div>'; m.addEventListener('click', e => { if (e.target === m) closeSfondoTel(); }); document.body.appendChild(m); }
         m.style.display = 'flex'; sfwRender(); requestAnimationFrame(() => m.classList.add('open'));
         try { setCurrentView('Sfondo del telefono'); } catch (e) {}
     };
     window.closeSfondoTel = function () { const m = document.getElementById('sfw-modal'); if (!m) return; m.classList.remove('open'); setTimeout(() => { m.style.display = 'none'; }, 250); };
+    // ── 21/12/2026 (Mat): alla prima apertura una finestra spiega cos'è e lo fa vedere: Sì → configurazione
+    // passo passo; No → si chiude e una finestrella dice che si ritrova in Opzioni › Sfondo e widget del telefono.
+    // Una volta sola per operatore su ogni dispositivo.
+    const introKey = () => 'sfondo_intro__' + ((sfwMe() || {}).originalName || '');
+    function sfwIntroSeen() { try { return !!localStorage.getItem(introKey()); } catch (e) { return true; } }
+    function sfwIntroMark(v) { try { localStorage.setItem(introKey(), v + ' ' + new Date().toISOString()); } catch (e) {} }
+    window.openSfondoIntro = function () {
+        const d = sfwMe(); if (!d) return;
+        sfwCss(); sfwHintOff(); if (!P) P = sfwLoad();
+        let m = document.getElementById('sfw-intro'); if (m) m.remove();
+        m = document.createElement('div'); m.id = 'sfw-intro'; m.setAttribute('role', 'dialog');
+        const { W, H } = sfwScreen(), now = new Date();
+        m.innerHTML = `<div class="sfi"><span class="sfi-badge"><span class="material-icons-round" style="font-size:15px">auto_awesome</span>Novità</span>
+            <h3>I tuoi turni sul telefono, senza aprire l’app</h3>
+            <p>Crea uno sfondo o un widget con i tuoi prossimi turni, i colleghi e chi è reperibile. Lo vedi appena accendi lo schermo.</p>
+            <div class="sfi-show"><div class="sfw-phone" style="--ar:${(W / H).toFixed(4)}"><div class="sfw-isl"></div><div class="sfw-scr"><img id="sfi-a" class="full" alt="">
+                <div class="sfw-clock"><small>${esc(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}</small><b style="font-size:24px">${now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</b></div></div></div>
+                <div class="sfi-w"><img id="sfi-b" alt="">Widget fra le icone<img id="sfi-c" alt="" style="width:min(22vw,86px)"></div></div>
+            <div class="sfi-list"><span><span class="material-icons-round">lock</span>Schermata di blocco</span><span><span class="material-icons-round">widgets</span>Widget</span><span><span class="material-icons-round">palette</span>I tuoi colori</span><span><span class="material-icons-round">phone_in_talk</span>Reperibili</span></div>
+            <div class="sfi-btns"><button class="sfi-no" onclick="sfwIntroAnswer(false)"><span class="material-icons-round">close</span>No</button><button class="sfi-yes" onclick="sfwIntroAnswer(true)"><span class="material-icons-round">check</span>Sì, lo voglio</button></div></div>`;
+        document.body.appendChild(m);
+        requestAnimationFrame(() => m.classList.add('open'));
+        const put = (id, opt) => { const cv = document.createElement('canvas'); try { sfwDraw(cv, d, Object.assign({}, SFW_DEF, opt)); } catch (e) { return; } cv.toBlob(b => { const im = document.getElementById(id); if (b && im) im.src = URL.createObjectURL(b); }, 'image/png'); };
+        const go = () => { put('sfi-a', { formato: 'blocco', theme: 'notte', mode: 'turni', nTurni: 4, repOggi: true }); put('sfi-b', { formato: 'widget', wsize: 'medio', theme: 'aurora', mode: 'turni', nTurni: 3 }); put('sfi-c', { formato: 'widget', wsize: 'piccolo', theme: 'tramonto', mode: 'turni' }); };
+        (document.fonts && document.fonts.load ? Promise.all(['800 20px "Plus Jakarta Sans"', '700 20px "Plus Jakarta Sans"'].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve()).then(go, go);
+    };
+    function sfwHintOff() { const h = document.getElementById('sfw-hint'); if (h) h.remove(); }
+    window.sfwIntroAnswer = function (yes) {
+        vibrate(); sfwIntroMark(yes ? 'si' : 'no');
+        const m = document.getElementById('sfw-intro'); if (m) { m.classList.remove('open'); setTimeout(() => m.remove(), 300); }
+        if (yes) { setTimeout(() => openSfondoTel('sfondo', true), 250); return; }
+        setTimeout(() => {
+            let h = document.getElementById('sfw-hint'); if (h) h.remove();
+            h = document.createElement('div'); h.id = 'sfw-hint';
+            h.innerHTML = `<span class="material-icons-round">settings</span><div><b>Nessun problema</b><small>Se cambi idea lo ritrovi in <b>Opzioni › Sfondo e widget del telefono</b> (anche dal menu › Calendario).</small><button onclick="this.closest('#sfw-hint').classList.remove('open')">Ok</button></div>`;
+            document.body.appendChild(h); requestAnimationFrame(() => h.classList.add('open'));
+            setTimeout(() => { h.classList.remove('open'); setTimeout(() => h.remove(), 400); }, 9000);
+        }, 320);
+    };
+    // riquadro dedicato nelle Opzioni
+    window.sfwOptionsHtml = function () {
+        const d = sfwMe();
+        if (!d) return `<div class="option-item"><div class="opt-txt"><span>Prima scegli chi sei</span><small>Lo sfondo e il widget mostrano i tuoi turni.</small></div></div>`;
+        const p = sfwLoad(), T = sfwTheme(p), fmt = { blocco: 'Schermata di blocco', home: 'Sfondo della Home', widget: 'Widget ' + (SFW_WSIZE[p.wsize] || SFW_WSIZE.medio).n.toLowerCase() }[p.formato];
+        const what = (p.mode === 'turni' ? 'prossimi ' + p.nTurni + ' turni' : 'prossimi ' + p.nGiorni + ' giorni') + (p.colleghi ? ', colleghi' : '') + (p.repGiorno ? ', reperibili' : '') + (p.repOggi ? ', reperibili di oggi' : '');
+        return `<div class="option-item"><div class="opt-txt"><span>Le tue scelte</span><small>${esc(fmt)} · ${esc(what)} · colori ${esc((SFW_THEMES[p.theme] || {}).n || '')}</small></div>
+                <i style="width:34px;height:34px;border-radius:10px;flex:none;background:linear-gradient(150deg,${T.bg[0]},${T.bg[1]} 55%,${T.bg[2]})"></i></div>
+            <div class="cal-btns">
+                <button class="cal-btn" onclick="closeOptionsModal();setTimeout(() => openSfondoTel('sfondo'), 260)"><span class="material-icons-round">brush</span>Crea o modifica</button>
+                <button class="cal-btn" onclick="closeOptionsModal();setTimeout(() => openSfondoTel('sfondo', true), 260)"><span class="material-icons-round">auto_awesome</span>Passo passo</button>
+                <button class="cal-btn" onclick="closeOptionsModal();setTimeout(() => openSfondoTel('widget'), 260)"><span class="material-icons-round">sync</span>Sempre aggiornato</button>
+            </div>
+            <div class="option-item"><div class="opt-txt"><span>Rivedi la presentazione</span><small>La finestra che compare alla prima apertura</small></div><button class="btn-install" onclick="closeOptionsModal();setTimeout(openSfondoIntro,260)"><span class="material-icons-round">play_circle</span> APRI</button></div>`;
+    };
+    // prima apertura: aspetta che l'app sia pronta e che non ci siano altre finestre aperte
+    (function sfwIntroAuto() {
+        if (/[?&]server(=|&|$)/.test(location.search)) return;
+        let tries = 0;
+        const busy = () => { const L = document.getElementById('loader');
+            return (L && L.style.display !== 'none') || [...document.querySelectorAll('.mw, #sfw-modal, #sfw-intro, #dst-modal')].some(e => e.offsetParent !== null || getComputedStyle(e).display !== 'none') || /acct-(need|ro|fam)\b/.test(document.documentElement.className); };
+        const t = setInterval(() => {
+            if (++tries > 90) { clearInterval(t); return; }
+            try {
+                if (typeof appBooted === 'undefined' || !appBooted || !finalData || finalData.length < 2 || !sfwMe() || document.hidden) return;
+                if (sfwIntroSeen()) { clearInterval(t); return; }
+                if (tries < 4 || busy()) return;
+                clearInterval(t); openSfondoIntro();
+            } catch (e) { clearInterval(t); }
+        }, 2500);
+    })();
     window.sfwDraw = sfwDraw;   // per le prove
     window.sfwTestSet = o => { P = Object.assign(sfwLoad(), o); sfwRender(); };   // per le prove
 })();

@@ -334,6 +334,8 @@
 
             ${card('phone_iphone', 'Calendario del telefono', 'I tuoi turni nel calendario di Google o dell’iPhone', calOptionsHtml(), 'opt-cal')}
 
+            ${typeof sfwOptionsHtml === 'function' ? card('wallpaper', 'Sfondo e widget del telefono', 'I tuoi turni sullo sfondo o in un widget, con i tuoi colori', sfwOptionsHtml(), 'opt-sfondo') : ''}
+
             ${card('apps', 'Applicazione', 'Installazione e ripristino', `
             <div class="option-item" id="install-container"><div class="opt-txt"><span>Installa l’app</span><small>Aggiungila alla schermata Home</small></div>
                 <button class="btn-install" id="btn-install-pwa" onclick="installPWA()"><span class="material-icons-round">install_mobile</span> INSTALLA</button></div>
