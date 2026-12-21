@@ -630,16 +630,16 @@
         if (/[?&]server(=|&|$)/.test(location.search)) return;
         let tries = 0;
         const busy = () => { const L = document.getElementById('loader');
-            return (L && L.style.display !== 'none') || [...document.querySelectorAll('.mw, #sfw-modal, #sfw-intro, #dst-modal')].some(e => e.offsetParent !== null || getComputedStyle(e).display !== 'none') || /acct-(need|ro|fam)\b/.test(document.documentElement.className); };
+            return (L && L.style.display !== 'none') || [...document.querySelectorAll('.mw, #sfw-modal, #sfw-intro, #dst-modal')].some(e => e.offsetParent !== null || getComputedStyle(e).display !== 'none') || /acct-(need|fam)\b/.test(document.documentElement.className); };
         const t = setInterval(() => {
-            if (++tries > 90) { clearInterval(t); return; }
+            ++tries;   // continua finché non la vede (se l'app resta aperta a lungo o c'è un'altra finestra)
             try {
                 if (typeof appBooted === 'undefined' || !appBooted || !finalData || finalData.length < 2 || !sfwMe() || document.hidden) return;
                 if (sfwIntroSeen()) { clearInterval(t); return; }
                 if (tries < 4 || busy()) return;
                 clearInterval(t); openSfondoIntro();
             } catch (e) { clearInterval(t); }
-        }, 2500);
+        }, 3000);
     })();
     window.sfwDraw = sfwDraw;   // per le prove
     window.sfwTestSet = o => { P = Object.assign(sfwLoad(), o); sfwRender(); };   // per le prove
