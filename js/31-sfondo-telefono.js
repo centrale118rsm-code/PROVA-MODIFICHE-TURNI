@@ -31,7 +31,16 @@
     };
     const SFW_FONT = '"Plus Jakarta Sans", -apple-system, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
     // misure dei widget (proporzioni dei widget Foto di iPhone; su Android si adattano)
-    const SFW_WSIZE = { piccolo: { W: 900, H: 900, n: 'Piccolo' }, medio: { W: 1440, H: 674, n: 'Medio' }, grande: { W: 1290, H: 1352, n: 'Grande' } };
+    const SFW_WSIZE = { piccolo: { W: 900, H: 900, n: 'Piccolo' }, medio: { W: 1440, H: 674, n: 'Medio' }, grande: { W: 1290, H: 1352, n: 'Grande' },
+        // 21/12 (Mat, Samsung): i formati del widget Galleria sono 2x1 (pillola), 2x2 (quasi quadrato, bordi ondulati) e 4x2:
+        // stesse proporzioni, così la foto non viene tagliata
+        s21: { W: 1200, H: 496, n: '2x1', and: 1 }, s22: { W: 1000, H: 1034, n: '2x2', and: 1 }, s42: { W: 1440, H: 696, n: '4x2', and: 1 } };
+    // misure per sistema: iPhone (widget Foto) o Android (widget Galleria di Samsung)
+    const SFW_WIOS = ['piccolo', 'medio', 'grande'], SFW_WAND = ['s21', 's22', 's42'];
+    function sfwWsizeFor(w, os) {
+        if (os === 'android') return SFW_WAND.includes(w) ? w : ({ piccolo: 's22', medio: 's42', grande: 's42' })[w] || 's42';
+        return SFW_WIOS.includes(w) ? w : ({ s21: 'medio', s22: 'piccolo', s42: 'medio' })[w] || 'medio';
+    }
     const SFW_DEF = { formato: 'blocco', wsize: 'medio', theme: 'notte', c1: '#0f172a', c2: '#7c3aed', acc: '#f43f5e', mode: 'giorni', nGiorni: 7, nTurni: 5, colleghi: false, repGiorno: true, repOggi: false };
 
     // scelte per operatore (ognuno le sue, anche sullo stesso telefono)
@@ -324,8 +333,9 @@
     }
     // widget fra le icone: lo sfondo è già il riquadro (il telefono lo arrotonda da solo)
     function sfwDrawWidget(x, cv, T, d, p, days, W, H) {
-        if (p.wsize === 'piccolo') return sfwDrawSmall(x, cv, T, d, p, days, W, H);
-        if (p.wsize === 'medio') return sfwDrawMedium(x, cv, T, d, p, days, W, H);
+        if (p.wsize === 'piccolo' || p.wsize === 's22') return sfwDrawSmall(x, cv, T, d, p, days, W, H);
+        if (p.wsize === 'medio' || p.wsize === 's42') return sfwDrawMedium(x, cv, T, d, p, days, W, H);
+        if (p.wsize === 's21') return sfwDrawPill(x, cv, T, d, p, days, W, H);
         const u = W / 360, pad = 4 * u;
         const f = sfwFitDays(x, T, d, p, days, W - pad * 2, H - pad * 2, u, { glass: false });
         sfwPanel(x, T, d, p, f.list, pad, pad + Math.max(0, (H - pad * 2 - f.h) / 2), W - pad * 2, f.k, { glass: false });
@@ -365,6 +375,29 @@
                 y += 12 * u; });
         });
         x.textAlign = 'left';
+        return cv;
+    }
+    // widget 2x1 di Samsung (pillola): le estremità sono mezzi cerchi, quindi l'icona sta nel cerchio di sinistra
+    // e il testo nel mezzo; il prossimo turno e il reperibile di adesso
+    function sfwDrawPill(x, cv, T, d, p, days, W, H) {
+        const u = H / 100, cx = H / 2, tx = H / 2 + 44 * u, tw = W - tx - H * .22;
+        const nx = (p.mode === 'turni' ? days : days.filter(dy => dy.ev.length))[0];
+        x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+        if (!nx) { x.fillStyle = T.sub; x.font = `700 ${16 * u}px ${SFW_FONT}`; x.fillText('Nessun turno', tx, 56 * u); return cv; }
+        const ev = nx.ev, k0 = sfwKindOf(ev[0]);
+        x.beginPath(); x.arc(cx, H / 2, 30 * u, 0, 7); x.fillStyle = hexA(k0.c, T.dark ? .2 : .25); x.fill();
+        sfwIcon(x, k0.ic, cx, H / 2, 42 * u, T.dark ? k0.c : sfwDarken(k0.c), T.bg[1]);
+        const when = sfwIsToday(nx.dt) ? 'OGGI' : nx.iso === repDateAdd(ymd(new Date()), 1) ? 'DOMANI' : nx.dt.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }).toUpperCase();
+        const hrs = sfwHours(ev);
+        x.fillStyle = T.sub; x.font = `800 ${11 * u}px ${SFW_FONT}`; x.fillText(sfwFit(x, when + (hrs ? ' · ' + hrs : ''), tw), tx, 30 * u);
+        x.fillStyle = T.ink; x.font = `800 ${24 * u}px ${SFW_FONT}`; x.fillText(sfwFit(x, sfwLabel(ev), tw), tx, 58 * u);
+        const ro = (p.repOggi || p.repGiorno) ? sfwRepOggi().find(s => s.now) : null;
+        if (ro) {
+            const me = ro.who === d.originalName, t = me ? 'SEI REPERIBILE ORA' : 'Rep. ora: ' + ro.w;
+            x.font = `800 ${11 * u}px ${SFW_FONT}`; const bw = Math.min(tw, x.measureText(t).width + 16 * u);
+            rr(x, tx - 2 * u, 66 * u, bw, 19 * u, 9.5 * u); x.fillStyle = me ? '#ef4444' : (T.dark ? 'rgba(239,68,68,.2)' : 'rgba(220,38,38,.10)'); x.fill();
+            x.fillStyle = me ? '#fff' : (T.dark ? '#fecaca' : '#b91c1c'); x.fillText(sfwFit(x, t, bw - 14 * u), tx + 6 * u, 79.5 * u);
+        } else { x.fillStyle = T.sub; x.font = `700 ${11 * u}px ${SFW_FONT}`; x.fillText(sfwFit(x, sfwCap(d.name) + ' · 118', tw), tx, 80 * u); }
         return cv;
     }
     // widget piccolo: il prossimo turno in grande e il reperibile di adesso
@@ -421,7 +454,7 @@
         .sfw-grid{position:absolute;left:7%;right:7%;top:9%;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 9%;grid-auto-rows:minmax(0,auto)}
         .sfw-grid i{aspect-ratio:1;border-radius:24%;background:rgba(255,255,255,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
         .sfw-grid img,.sfw-grid canvas{border-radius:12px;width:100%;height:auto;display:block;box-shadow:0 4px 12px rgba(0,0,0,.3)}
-        .sfw-grid .wS{grid-column:span 2;grid-row:span 2}.sfw-grid .wM{grid-column:span 4;grid-row:span 2}.sfw-grid .wL{grid-column:span 4;grid-row:span 4}
+        .sfw-grid .wP{grid-column:span 2;grid-row:span 1;border-radius:999px;align-self:center}.sfw-grid .wW{border-radius:34%/30%}.sfw-grid .wR{border-radius:18px}.sfw-grid .wS{grid-column:span 2;grid-row:span 2}.sfw-grid .wM{grid-column:span 4;grid-row:span 2}.sfw-grid .wL{grid-column:span 4;grid-row:span 4}
         .sfw-dock{position:absolute;left:5%;right:5%;bottom:2.5%;height:8%;border-radius:14px;background:rgba(255,255,255,.22)}
         .sfw-home .sfw-grid{top:auto;bottom:13%}
         .sfw-lbl{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin:14px 2px 6px}
@@ -499,7 +532,7 @@
     function sfwPreviewHtml() {
         const { W, H } = sfwScreen(), now = new Date(), T = sfwTheme(P), ar = (W / H).toFixed(4);
         if (P.formato === 'widget') {
-            const cls = { piccolo: 'wS', medio: 'wM', grande: 'wL' }[P.wsize] || 'wM', n = { wS: 14, wM: 12, wL: 4 }[cls];
+            const cls = { piccolo: 'wS', medio: 'wM', grande: 'wL', s21: 'wP', s22: 'wS wW', s42: 'wM wR' }[P.wsize] || 'wM', n = { wS: 14, wM: 12, wL: 4, wP: 14 }[cls.split(' ')[0]];
             return `<div class="sfw-phone" style="--ar:${ar}"><div class="sfw-isl"></div><div class="sfw-scr" style="background:linear-gradient(160deg,#475569,#1e293b 55%,#0f172a)">
                 <div class="sfw-grid"><canvas id="sfw-img" class="${cls}" aria-label="Anteprima del widget"></canvas>${'<i></i>'.repeat(n)}</div><div class="sfw-dock"></div></div></div>`;
         }
@@ -512,7 +545,7 @@
         const f = P.formato;
         if (f === 'widget') return isIos
             ? `<ol><li>Tocca <b>Salva l’immagine</b> › <b>Salva immagine</b>.</li><li>In <b>Foto</b> metti l’immagine in un album nuovo, per esempio “Turni”.</li><li>Schermata Home: tieni premuto › <b>Modifica</b> › <b>Aggiungi widget</b> › <b>Foto</b> › misura <b>${SFW_WSIZE[P.wsize].n}</b> › Aggiungi.</li><li>Tieni premuto il widget › <b>Modifica widget</b> › Album: <b>Turni</b>. Quando rifai l’immagine, togli la vecchia dall’album.</li></ol>`
-            : `<ol><li>Tocca <b>Salva l’immagine</b>: si salva da sola in Galleria (cartella <b>Download</b>).</li><li><b>Samsung</b>: tieni premuto sulla schermata Home › <b>Widget</b> › <b>Galleria</b> (cornice foto) › scegli l’immagine e allarga il widget alla misura giusta.</li><li><b>Altri Android</b>: serve un widget foto; se il telefono non lo ha, va bene un’app gratuita “widget foto” dal Play Store.</li></ol>`;
+            : `<ol><li>Tocca <b>Salva l’immagine</b>: si salva da sola in Galleria (cartella <b>Download</b>).</li><li><b>Samsung</b>: tieni premuto sulla schermata Home › <b>Widget</b> › <b>Galleria</b> › scegli il formato <b>${(SFW_WSIZE[P.wsize] || {}).n || '4x2'}</b> (lo stesso scelto qui, così non si taglia) › <b>Aggiungi</b>.</li><li>Tocca il widget › scegli l’immagine dei turni. Non cambiare la misura del widget.</li><li><b>Altri Android</b>: serve un widget foto; se il telefono non lo ha, va bene un’app gratuita “widget foto” dal Play Store.</li></ol>`;
         if (f === 'home') return isIos
             ? `<ol><li>Tocca <b>Salva l’immagine</b> › <b>Salva immagine</b>.</li><li>Impostazioni › <b>Sfondo</b> › sotto la schermata Home tocca <b>Personalizza</b> › <b>Foto</b> e scegli l’immagine.</li><li>Lascia libere le prime righe di icone, così il riquadro resta visibile.</li></ol>`
             : `<ol><li>Tocca <b>Salva l’immagine</b>: si salva da sola in Galleria (cartella <b>Download</b>).</li><li>Aprila nella Galleria › <b>⋮</b> › <b>Imposta come sfondo</b>.</li><li>Scegli <b>Schermata Home</b>.</li><li>Lascia libere le prime righe di icone, così il riquadro resta visibile.</li></ol>`;
@@ -523,6 +556,7 @@
     function sfwRender() {
         const box = document.getElementById('sfw-box'); if (!box) return;
         const d = sfwMe(), os = sfwOsSel || sfwOs(), sc = box.scrollTop;
+        if (P && P.formato === 'widget') { const w = sfwWsizeFor(P.wsize, os === 'android' ? 'android' : 'ios'); if (w !== P.wsize) { P.wsize = w; sfwSave(); } }
         const head = sfwWiz ? `<div class="sfw-h"><span class="material-icons-round" style="color:#dc2626">auto_awesome</span><b>${['', 'Dove lo vuoi vedere?', 'Cosa ci metti dentro?', 'Scegli i colori', 'Fatto! Ora mettilo sul telefono'][sfwWiz]}</b><button onclick="closeSfondoTel()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
             <div class="sfw-dots">${[1, 2, 3, 4].map(i => `<i class="${i < sfwWiz ? 'done' : i === sfwWiz ? 'on' : ''}"></i>`).join('')}<span>Passo ${sfwWiz} di 4</span></div>`
             : `<div class="sfw-h"><span class="material-icons-round" style="color:#dc2626">wallpaper</span><b>Sfondo e widget del telefono</b><button onclick="closeSfondoTel()" aria-label="Chiudi"><span class="material-icons-round">close</span></button></div>
@@ -537,11 +571,11 @@
             const W1 = sfwWiz === 1, FMT = [['blocco', 'lock', 'Schermata di blocco', 'Sotto l’orologio, quando accendi lo schermo'], ['home', 'wallpaper', 'Sfondo della Home', 'Dietro le icone, in alto'], ['widget', 'widgets', 'Widget fra le icone', 'Un riquadro come una finestra']];
             const secFmt = `${W1 ? '' : '<div class="sfw-lbl">Dove lo metti</div>'}
                 <div class="sfw-fmt${W1 ? ' big' : ''}">${FMT.map(([k, ic, l, h]) => `<button class="${P.formato === k ? 'on' : ''}" onclick="sfwSet('formato','${k}')"><span class="material-icons-round">${ic}</span>${l}${W1 ? `<small>${h}</small>` : ''}</button>`).join('')}</div>
-                ${P.formato === 'widget' ? `<div class="sfw-lbl">Misura del widget</div><div class="sfw-seg">${Object.keys(SFW_WSIZE).map(k => `<button class="${P.wsize === k ? 'on' : ''}" onclick="sfwSet('wsize','${k}')">${SFW_WSIZE[k].n}</button>`).join('')}</div>` : ''}`;
+                ${P.formato === 'widget' ? `<div class="sfw-lbl">Misura del widget</div><div class="sfw-seg">${(os === 'android' ? SFW_WAND : SFW_WIOS).map(k => `<button class="${P.wsize === k ? 'on' : ''}" onclick="sfwSet('wsize','${k}')">${SFW_WSIZE[k].n}</button>`).join('')}</div>` : ''}`;
             const secCosa = `${sfwWiz ? '' : '<div class="sfw-lbl">Cosa vedere</div>'}
                 <div class="sfw-seg"><button class="${P.mode !== 'turni' ? 'on' : ''}" onclick="sfwSet('mode','giorni')">Prossimi giorni</button><button class="${P.mode === 'turni' ? 'on' : ''}" onclick="sfwSet('mode','turni')">Prossimi turni</button></div>
                 <div class="sfw-seg" style="margin-top:6px">${nums.map(n => `<button class="${+P[nk] === n ? 'on' : ''}" onclick="sfwSet('${nk}',${n})">${n}</button>`).join('')}</div>
-                <small style="display:block;opacity:.65;margin:4px 2px 0">${P.mode === 'turni' ? 'Dal prossimo turno di lavoro in poi, saltando riposi e assenze.' : 'Da oggi, giorno per giorno, con riposi e assenze.'}${P.formato === 'widget' && P.wsize === 'piccolo' ? ' Il widget piccolo mostra solo il primo.' : P.formato === 'widget' && P.wsize === 'medio' ? ' Il widget medio ne mostra al massimo 4.' : ''}</small>
+                <small style="display:block;opacity:.65;margin:4px 2px 0">${P.mode === 'turni' ? 'Dal prossimo turno di lavoro in poi, saltando riposi e assenze.' : 'Da oggi, giorno per giorno, con riposi e assenze.'}${P.formato === 'widget' && /^(piccolo|s21|s22)$/.test(P.wsize) ? ' Questo widget mostra solo il primo.' : P.formato === 'widget' && /^(medio|s42)$/.test(P.wsize) ? ' Questo widget ne mostra al massimo 4.' : ''}${P.formato === 'widget' ? (os === 'android' ? ' Misure del widget Galleria di Samsung.' : ' Misure del widget Foto di iPhone.') : ''}</small>
                 <div style="margin-top:6px">
                     ${sw('colleghi', 'groups', '#2563eb', 'Colleghi in turno con me', 'Chi fa il tuo stesso turno quel giorno')}
                     ${sw('repGiorno', 'phone_in_talk', '#dc2626', 'Reperibile di ogni giorno', 'Chi è reperibile dalle 13, con le fasce cedute')}
