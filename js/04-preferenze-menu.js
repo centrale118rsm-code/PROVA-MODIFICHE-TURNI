@@ -210,6 +210,7 @@
                 ] },
                 { id:'print', icon:'print', label:'Stampa del mese', desc:'PDF dei turni per la bacheca', color: MN_COLORS.cal, run: () => printMonthPick() },
                 { id:'phonecal', icon:'phone_iphone', label:'Turni nel calendario del telefono', desc:'I tuoi turni dentro il calendario del telefono, aggiornati da soli', color: MN_COLORS.cal, run: () => openOptionsCal() },
+                { id:'sfondo', icon:'wallpaper', label:'Sfondo e widget del telefono', desc:'I prossimi turni e i reperibili sullo sfondo o in un widget', color:'#dc2626', run: () => openSfondoTel() },
                 hasYears ? { id:'years', icon:'history', label:'Anni passati', desc:'Gli anni archiviati, in sola lettura', color: MN_COLORS.cal, run: () => openYearPicker() } : null
             ] },
             { id:'team', icon:'groups', label:'Squadra', desc:'Infermieri, richieste, Area A.S., veicoli', color: MN_COLORS.link, children: [

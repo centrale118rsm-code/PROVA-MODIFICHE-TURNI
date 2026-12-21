@@ -567,6 +567,21 @@
         spans.forEach(sp => add('rep-' + sp.s, sp.s, sp.e, 'Reperibilità', false));
         return L.join('\r\n') + '\r\nEND:VCALENDAR\r\n';
     }
+    // 21/12/2026 (Mat): calendario dei reperibili di tutti (cal/reperibili.ics), per il widget del telefono
+    function icsRep(fromIso) {
+        const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Turni 118 San Marino//IT', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+            'X-WR-CALNAME:' + icsEsc('Reperibili 118'), 'X-WR-TIMEZONE:Europe/Rome', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+        const R = repData(), SL = ['0000', '0700', '1300', '2000'], spans = [];
+        const dt = (iso, hm) => iso.replace(/-/g, '') + 'T' + hm + '00';
+        Object.keys(R.days).filter(iso => iso >= fromIso).sort().forEach(iso => R.days[iso].forEach((who, s) => {
+            const a = dt(iso, SL[s]), b = s === 3 ? dt(repDateAdd(iso, 1), '0000') : dt(iso, SL[s + 1]), last = spans[spans.length - 1];
+            if(last && last.e === a && last.who === who) { last.e = b; return; }
+            if(who) spans.push({ who, s: a, e: b });
+        }));
+        spans.forEach(sp => L.push('BEGIN:VEVENT', 'UID:rep-' + sp.s + '-' + calSlug(sp.who) + '@turni118-rep', 'DTSTAMP:20260101T000000Z', 'DTSTART:' + sp.s, 'DTEND:' + sp.e,
+            'SUMMARY:' + icsEsc('Rep. ' + String(repDisplayName(sp.who)).toLowerCase().replace(/(^|[\s'’.-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())), 'END:VEVENT'));
+        return L.join('\r\n') + '\r\nEND:VCALENDAR\r\n';
+    }
     function downloadMyIcs() {
         const me = prefMe(); if(!me) { ccToast('Scegli prima chi sei.', true); return; }
         const from = new Date(); from.setDate(from.getDate() - 7);
@@ -588,6 +603,7 @@
                 <a class="cal-btn" href="${esc(webcal)}"><span class="material-icons-round">phone_iphone</span>iPhone / iPad</a>
                 <button class="cal-btn" onclick="copyMyCalLink()"><span class="material-icons-round">content_copy</span>Copia il link</button>
                 <button class="cal-btn" onclick="downloadMyIcs()"><span class="material-icons-round">download</span>Scarica ora</button>
+                <button class="cal-btn" onclick="closeOptionsModal();setTimeout(() => openSfondoTel('widget'), 260)"><span class="material-icons-round">widgets</span>Widget e sfondo</button>
             </div>
             <small class="cal-help"><b>Google Calendar</b>: dal computer apri calendar.google.com › Altri calendari › + › Da URL e incolla il link copiato. <b>iPhone</b>: tocca il pulsante e conferma “Iscriviti”; se non si apre niente, copia il link e vai in Impostazioni › Calendario › Account › Aggiungi account › Altro › Aggiungi calendario sottoscritto, poi incollalo. “Scarica ora” importa una copia che non si aggiorna.</small></div>`;
     }
@@ -648,7 +664,7 @@
         try { if(typeof auServerRun === 'function') await auServerRun(); } catch(e) { console.warn('Automatiche (motore):', e); }   // richieste automatiche prima di leggere i turni
         const today = new Date(); today.setHours(0, 0, 0, 0);
         const from = new Date(today); from.setDate(from.getDate() - 35);
-        const fromIso = ymd(from), todayIso = ymd(today), horizon = repDateAdd(todayIso, 70);
+        const fromIso = ymd(from), todayIso = ymd(today), horizon = repDateAdd(todayIso, 400);   // 20/12/2026 (Mat): i cambi vanno avvisati sempre, anche lontani (prima solo 70 giorni)
         const R = repData(), people = drivers.filter(d => !d.hidden || d.test);   // TEST riceve gli avvisi come un operatore
         const ics = {}, schedule = {}, labels = {}, repTomorrow = {}, tomorrow = repDateAdd(todayIso, 1);
         people.forEach(d => {
@@ -660,6 +676,7 @@
                 sc[iso] = ev.map(key).join('+'); ev.forEach(x => { labels[key(x)] = x.t ? `${x.label} ${x.t[0]}–${x.t[1]}` : x.label; });
             }
         });
+        try { if(!ics.reperibili) ics.reperibili = icsRep(fromIso); } catch(e) { console.warn('Calendario reperibili:', e); }
         const slotName = ['00–07', '07–13', '13–20', '20–24'];
         people.forEach(d => {
             const mine = []; (R.days[tomorrow] || []).forEach((w, s) => { if(w === d.originalName && s >= 2) mine.push(slotName[s]); });
