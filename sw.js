@@ -5,7 +5,7 @@
 // v7: modalità offline. Il nome della cache è solo di questa app: le app dello stesso sito
 // (ufficiale autisti, infermieri) hanno le loro cache e non si toccano.
 const CACHE_PREFIX = 'prova-autisti-';
-const CACHE_NAME = CACHE_PREFIX + 'v247';
+const CACHE_NAME = CACHE_PREFIX + 'v248';
 const OLD_CACHES = ['turni-autisti-cache-v3', 'turni-autisti-cache-v4', 'turni-autisti-cache-v5', 'turni-autisti-cache-v6'];   // vecchie cache di questa app (la v2 è dell'app ufficiale)
 
 const urlsToCache = [
@@ -80,14 +80,16 @@ self.addEventListener('activate', (event) => {
 function bareKey(url) { const u = new URL(url); u.search = ''; u.hash = ''; return u.href; }
 function storable(res) { return res && (res.ok || res.type === 'opaque'); }
 
-// Prima Internet; senza rete (o se il sito non risponde) la copia sul dispositivo
+// Prima Internet; senza rete (o se il sito risponde con un errore) la copia sul dispositivo; se manca anche quella si riprova una volta
 function networkFirst(event, key) {
-  return fetch(event.request).then((res) => {
+  const copyOf = () => caches.open(CACHE_NAME)
+    .then((c) => c.match(key).then((r) => r || (event.request.mode === 'navigate' ? c.match(new URL('./index.html', self.registration.scope).href) : null)));
+  const fromNet = () => fetch(event.request).then((res) => {
     if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(CACHE_NAME).then((c) => c.put(key, copy)).catch(() => {})); }
     return res;
-  }).catch(() => caches.open(CACHE_NAME)
-    .then((c) => c.match(key).then((r) => r || (event.request.mode === 'navigate' ? c.match(new URL('./index.html', self.registration.scope).href) : null)))
-    .then((r) => r || Response.error()));
+  });
+  const again = (bad) => copyOf().then((r) => r || new Promise((ok) => setTimeout(ok, 700)).then(fromNet).catch(() => bad || Response.error()));
+  return fromNet().then((res) => (res.ok || res.type === 'opaqueredirect' || res.status === 304) ? res : again(res), () => again(null));
 }
 // Prima la copia (icone, librerie con il numero di versione, caratteri); se manca si scarica e si conserva
 function cacheFirst(event) {
