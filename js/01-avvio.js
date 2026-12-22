@@ -17,7 +17,13 @@
     // dimensioni dello schermo in memoria (ruota strumenti): leggerle mentre il calendario cambia obbliga il browser a reimpaginarlo tutto
     var twVP = { w: window.innerWidth, h: window.innerHeight };
     window.addEventListener('resize', () => { twVP.w = window.innerWidth; twVP.h = window.innerHeight; }, { passive: true });
+    // un file js non si è scaricato: gli errori "... is not defined" che seguono sono solo la conseguenza, si registra la causa una volta sola
     function appErrRecord(kind, msg, src, stack) {
+        const miss = window.APP_JS_MISS;
+        if(miss && miss.length) {
+            if(!window.APP_JS_KO || appErrRecord.ko) return;   // si sta riaprendo da sola
+            appErrRecord.ko = true; kind = 'errore'; msg = 'File dell’app non scaricato: ' + miss.join(', '); src = ''; stack = '';
+        }
         try {
             msg = String(msg || '').replace(/^\[\d{4}-\d{2}-\d{2}T[^\]]*\]\s*/, '').slice(0, 300); if(!msg) return;
             const sig = kind + '|' + msg.slice(0, 120); if(APP_ERR.seen.has(sig) || APP_ERR.seen.size >= APP_ERR.max) return; APP_ERR.seen.add(sig);
