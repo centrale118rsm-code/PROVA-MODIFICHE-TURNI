@@ -38,6 +38,29 @@
        Stessa chiave nell'app infermieri: entrare in una vale per tutte e due (l'altra app si vede in sola lettura). */
     (function(){try{if(/[?&]server(=|&|$)/.test(location.search))return;var T='aut',h=document.documentElement,a=null;try{a=JSON.parse(localStorage.getItem('acct118_prova')||'null');}catch(e){}
     if(!a||!a.name||(a.view==='fam'&&a.team!==T)){h.classList.add('acct-need');return;}if(a.view==='fam'){h.classList.add('acct-ro','acct-fam');return;}if(a.team!==T&&a.team!=='all'&&a.name!=='TESTER'&&a.name!=='COORDINATORE'&&!(a.team==='aut'&&a.name==='BARBIERI'))h.classList.add('acct-ro');}catch(e){}})();</script>
+    <script>/* 23/12/2026: se un file js dell'app non si scarica (rete che salta un attimo), l'app partiva a metà
+       ("renderTable is not defined"...). Ora si riapre da sola, al massimo 2 volte; poi mostra il tasto Riprova. */
+    (function(){
+        var K = 'js_riprova', base = new URL('./', location.href).href, miss = window.APP_JS_MISS = [];
+        function bar() {
+            var b = document.createElement('div');
+            b.id = 'js-miss-bar'; b.setAttribute('role', 'alert');
+            b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2147483000;background:#0b2257;color:#fff;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;font:600 15px/1.35 system-ui,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.35)';
+            b.innerHTML = '<span style="flex:1">Connessione debole: una parte dell’app non si è caricata.</span><button type="button" style="border:0;border-radius:10px;padding:10px 16px;background:#fff;color:#0b2257;font:700 15px system-ui,sans-serif">Riprova</button>';
+            b.querySelector('button').onclick = function() { try { sessionStorage.removeItem(K); } catch(e) {} location.reload(); };
+            document.body.appendChild(b);
+        }
+        window.addEventListener('error', function(e) {
+            var t = e.target;
+            if(!t || t.tagName !== 'SCRIPT' || !t.src || t.src.indexOf(base) !== 0 || document.readyState !== 'loading') return;
+            miss.push(t.src.split('/').pop().split('?')[0]);
+            if(miss.length > 1) return;
+            var n = 2; try { n = +sessionStorage.getItem(K) || 0; if(n < 2 && navigator.onLine !== false) sessionStorage.setItem(K, n + 1); } catch(x) { n = 2; }
+            if(n < 2 && navigator.onLine !== false) setTimeout(function() { location.reload(); }, 300 + n * 1500);
+            else { window.APP_JS_KO = true; document.addEventListener('DOMContentLoaded', bar); }
+        }, true);
+        window.addEventListener('load', function() { if(!miss.length) try { sessionStorage.removeItem(K); } catch(e) {} });
+    })();</script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
@@ -1329,7 +1352,7 @@
     </table>
 </div>
 
-<script src="js/01-avvio.js?v=4"></script>
+<script src="js/01-avvio.js?v=5"></script>
 <script src="js/02-autisti.js?v=33"></script>
 <script src="js/03-admin.js?v=7"></script>
 <script src="js/excel-ore-2026.js?v=1"></script>
