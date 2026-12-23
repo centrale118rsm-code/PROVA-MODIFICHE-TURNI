@@ -165,11 +165,60 @@
         return reqs.filter(r => { const T = AU_BY[r.type]; if(!T || !auCellKind(T.k) || !auOn(r.type) || !auEligible(r) || (auDone && auDone[r.id])) return false;
             const s = auSince(r.type); return !s || String(r.timestamp || '') >= s; }).reverse();
     }
+    // 23/12/2026 (Mat, cambio Berardi-Bianchi del 27/12): il portale scriveva prima la richiesta e poi lo
+    // scambio (turno_overrides); se il telefono si chiudeva in mezzo, la richiesta restava "in attesa" per
+    // sempre. Qui lo scambio che manca si scrive di nuovo. Solo app autisti ufficiale: la prova legge gli
+    // stessi turno_overrides e non deve scriverci.
+    const auHasSwap = id => Object.values(asSwaps || {}).some(l => l.some(s => s.rid === id));
+    // documenti dello scambio, uguali a quelli del portale (syncTurnoOverride). null = lo fa il coordinatore
+    function auSwapDocs(r) {
+        if(!r.dateFrom || (r.nightSwap && r.nightSwapKind !== 'swap')) return null;
+        const base = { driverA: r.name, requestId: r.id, kind: r.type, updatedAt: new Date().toISOString() };
+        if(r.shiftMove) return r.type === 'cambio_turno' && /^[MP]$/.test(r.otherShift || '') ? [[r.id, Object.assign(base, { driverB: '', fromShift: r.myShift || '', toShift: r.otherShift, date: r.dateFrom })]] : null;
+        const second = r.nightSwap ? r.otherDate : r.restDateOther;
+        if(!r.swapWith || ((r.nightSwap || r.type === 'cambio_riposo') && !second)) return null;
+        const out = [[r.id, Object.assign({}, base, { driverB: r.swapWith, date: r.dateFrom })]];
+        if(second) out.push([r.id + '_riposo', Object.assign({}, base, { driverB: r.swapWith, date: second })]);
+        return out;
+    }
+    const auSwapMissing = r => !AU_NURSES && !!AU_BY[r.type] && AU_BY[r.type].k === 'swap' && !auHasSwap(r.id) && !!auSwapDocs(r);
+    // nelle caselle ci sono ancora i turni scritti nella richiesta? (no = già scambiati a mano, o cambiati dopo)
+    function auSwapFits(r) {
+        const row = repRowOfDate(r.dateFrom), is = (name, sh) => {
+            const d = auDriverOf(name), c = d && row && finalData[row][d.idx];
+            return !!c && !c.swapped && !auHasAbs(c) && !!sh && auBase(c).toUpperCase() === sh;
+        };
+        return is(r.name, r.myShift) && (!!r.shiftMove || is(r.swapWith, r.otherShift));
+    }
+    // scrive lo scambio solo se manca davvero e la richiesta è ancora valida
+    async function auWriteSwap(r) {
+        const docs = auSwapDocs(r), ref = id => db.collection('turno_overrides').doc(id); if(!docs) return false;
+        return db.runTransaction(async tx => {
+            const q = await tx.get(db.collection(AU_COLL).doc(r.id)), old = await tx.get(ref(r.id));
+            if(old.exists || !q.exists || !auEligible(q.data())) return false;
+            docs.forEach(([id, x]) => tx.set(ref(id), x));
+            return true;
+        });
+    }
+    async function auRepairSwaps(reqs) {
+        if(AU_NURSES || DATA_NS) return 0;
+        const today = ymd(new Date()), late = new Date(Date.now() - 60000).toISOString(); let n = 0;   // un minuto di tempo al portale
+        for(const r of reqs) {
+            // i cambi in due giorni diversi restano al coordinatore: li trova in "Da inserire"
+            if(!auSwapMissing(r) || r.nightSwap || r.type !== 'cambio_turno' || r.restDateOther || r.dateFrom < today) continue;
+            if(!auEligible(r) || !(String(r.timestamp || '') < late) || !auPasses(r.id, r.type, r.timestamp) || !auSwapFits(r)) continue;
+            if(auBlockedTry[r.id] && Date.now() - auBlockedTry[r.id] < 10 * 60000) continue;
+            auBlockedTry[r.id] = Date.now();
+            try { if(await auWriteSwap(r)) n++; } catch(e) { console.warn('Scambio mancante non scritto:', e); }
+        }
+        return n;
+    }
     async function auRun(reqs) {
         if(auRunning || !auCanRun() || !auReady()) return 0;
-        const todo = auTodo(reqs || auReqs); if(!todo.length) return 0;
+        const all = reqs || auReqs, todo = auTodo(all); if(!all.length) return 0;
         auRunning = true; let n = 0;
         try {
+            n += await auRepairSwaps(all);
             for(const r of todo) {
                 if(auBlockedTry[r.id] && Date.now() - auBlockedTry[r.id] < 10 * 60000) continue;   // errore di rete: si riprova fra 10 minuti
                 const res = await auApply(r, 'auto');
@@ -323,7 +372,13 @@
         vibrate();
         const now = new Date().toISOString(), info = { type: r.type, name: r.name || '', what: auWhat(r), period: auPeriod(r), reqAt: String(r.timestamp || '') };
         if(T.k === 'rep' || T.k === 'swap') {
-            try { await auDoneRef().set({ r: { [id]: Object.assign({ how: 'mano', at: now, by: whoAmI() }, info) } }, { merge: true }); ccToast('Inserita nei turni.'); }
+            try {
+                if(auSwapMissing(r)) {   // lo scambio del portale non c'è: senza, "Inserita" non cambierebbe niente
+                    if(DATA_NS) { ccToast('Questo cambio si inserisce dall’app ufficiale.', true); return; }
+                    if(!auSwapFits(r) && !confirm('Nel calendario quel giorno i turni non sono quelli scritti nella richiesta: forse il cambio è già stato fatto a mano.\n\nScambiare lo stesso le caselle?')) return;
+                    await auWriteSwap(r);
+                }
+                await auDoneRef().set({ r: { [id]: Object.assign({ how: 'mano', at: now, by: whoAmI() }, info) } }, { merge: true }); ccToast('Inserita nei turni.'); }
             catch(e) { ccToast('Non riuscito: ' + (e.code || e.message), true); }
             return;
         }
@@ -366,8 +421,9 @@
         if(!SERVER_MODE || !fbReady) return 0;
         auListen();
         for(let i = 0; i < 20 && !(auCfg && auDone); i++) await new Promise(r => setTimeout(r, 500));
-        if(!auCfg || !AU_TYPES.some(T => auCellKind(T.k) && auOn(T.t))) return 0;
-        const q = await db.collection(AU_COLL).orderBy('timestamp', 'desc').limit(30).get();
+        const cells = AU_TYPES.some(T => auCellKind(T.k) && auOn(T.t));
+        if(!auCfg || (!cells && (AU_NURSES || DATA_NS))) return 0;   // app vera degli autisti: si guardano sempre anche gli scambi mancanti
+        const q = await db.collection(AU_COLL).orderBy('timestamp', 'desc').limit(cells ? 30 : 15).get();
         const n = await auRun(q.docs.map(d => Object.assign({ id: d.id }, d.data() || {})));
         if(n) await new Promise(r => setTimeout(r, 4000));   // il calendario si aggiorna prima dei calendari del telefono
         return n;
@@ -389,7 +445,7 @@
         if(!auCfg || !auDone) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Carico le automatiche…</div>`; return; }
         const log = Object.keys(auDone).map(id => Object.assign({ id }, auDone[id])).filter(x => !x.frozen).sort((a, b) => String(b.at).localeCompare(String(a.at)));
         const todo = auReqs.filter(r => AU_BY[r.type] && AU_BY[r.type].k !== 'man' && auEligible(r) && !auIsDone(r.id) && !(auDone[r.id] && auDone[r.id].how === 'no')
-            && !((AU_BY[r.type].k === 'rep' || AU_BY[r.type].k === 'swap') && auPasses(r.id, r.type, r.timestamp)));
+            && !((AU_BY[r.type].k === 'rep' || AU_BY[r.type].k === 'swap') && auPasses(r.id, r.type, r.timestamp) && !(auSwapMissing(r) && r.dateFrom >= ymd(new Date()))));
         const seg = `<div class="cc-toolbar"><div class="cc-seg">${[['regole', 'Cosa passa da solo'], ['fatte', 'Registro (' + log.length + ')'], ['attesa', 'Da inserire (' + todo.length + ')']].map(([k, l]) => `<button class="${auTab === k ? 'active' : ''}" onclick="auTab='${k}';renderCcAuto()">${l}</button>`).join('')}</div></div>`;
         let body = '';
         if(auTab === 'regole') {
