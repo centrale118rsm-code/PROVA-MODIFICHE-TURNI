@@ -1124,7 +1124,7 @@
             return null;
         };
         const base = new Date(iso + 'T12:00:00'), wd = (base.getDay() + 6) % 7;   // 0 = lunedì
-        const at = k => { const dt = new Date(base); dt.setDate(dt.getDate() + k); const r = repRowOfDate(ymd(dt)); return r ? kind(r) : null; };
+        const at = k => { const dt = new Date(base); dt.setDate(dt.getDate() + k); const r = ctxRowOfDate(ymd(dt)); return r ? kind(r) : null; };
         // prima la stessa settimana (lun–dom): basta un m/p/r per essere diurnista
         const week = []; for(let k = -wd; k <= 6 - wd; k++) week.push(at(k));
         if(week.includes('d')) return true;
@@ -1208,14 +1208,17 @@
     }
     function absCycleCode(rowIdx, colIdx) {
         const cellAt = r => (finalData[r] || [])[colIdx] || {}, sub = r => String(cellAt(r).subV || '').trim().toLowerCase();
-        const inBlock = r => r >= 1 && finalData[r] && (ABS_CYCLE[sub(r)] || sub(r) === 'ng' || sub(r) === 'pn' || (r - 1 >= 1 && sub(r - 1) === 'pn' && pnTailFree(cellAt(r))));
+        const inBlock = r => r !== 0 && finalData[r] && (ABS_CYCLE[sub(r)] || sub(r) === 'ng' || sub(r) === 'pn' || (rowBefore(r) !== 0 && sub(rowBefore(r)) === 'pn' && pnTailFree(cellAt(r))));
         if(!finalData[rowIdx] || !ABS_CYCLE[sub(rowIdx)]) return null;
-        let start = rowIdx; while(inBlock(start - 1)) start--;
-        const before = start - 1 >= 1 ? absTurnCode(cellAt(start - 1).v) : '';
+        let start = rowIdx; while(inBlock(rowBefore(start))) start = rowBefore(start);
+        const before = finalData[rowBefore(start)] ? absTurnCode(cellAt(rowBefore(start)).v) : '';
+        // assenza già iniziata prima di dicembre dell'anno prima: si riparte dal punto del ciclo salvato alla chiusura
+        const PI = start === -31 && yearInfo[SHIFT_YEAR - 1], seed = PI && PI.rias && PI.rias.ciclo ? PI.rias.ciclo[finalData[0][colIdx]] : '';
         // un giorno solo tra due giorni da diurnista (es. un recupero isolato): vale una giornata da diurnista
         if(before === 'd' && start === rowIdx && !inBlock(rowIdx + 1) && rowIdx + 1 < finalData.length && absTurnCode(cellAt(rowIdx + 1).v) === 'd') return sub(rowIdx) === 'nl' ? 'F6' : 'D';
         let code = before && before !== 'd' ? before : 'R', flat = false;
-        for(let r = start; r <= rowIdx; r++) {
+        for(let r = start; r <= rowIdx; r = rowAfter(r)) {
+            if(seed && r === start) { code = ABS_CYCLE_NEXT[seed] ? seed : 'R'; continue; }
             const own = absFerieRLeft(r, colIdx) ? '' : absTurnCode(cellAt(r).v);   // 12/12/2026: R rimasto sotto le ferie (dal 2027) non conta
             flat = false;
             if(sub(r) === 'pn') code = 'N';
@@ -1247,9 +1250,9 @@
     function absFifthYear(r) { try { return shiftRowYear(r) >= ABS_FIFTH_FROM; } catch(e) { return true; } }
     function absFifthRest(rowIdx, colIdx) {
         if(rowIdx < 1 || !finalData[rowIdx] || !absFerieSub(rowIdx, colIdx) || !absFifthYear(rowIdx)) return false;
-        let start = rowIdx; while(start - 1 >= 1 && finalData[start - 1] && absFerieSub(start - 1, colIdx)) start--;
+        let start = rowIdx; while(finalData[rowBefore(start)] && absFerieSub(rowBefore(start), colIdx)) start = rowBefore(start);
         let run = 0;
-        for(let r = start; r <= rowIdx; r++) {
+        for(let r = start; r <= rowIdx; r = rowAfter(r)) {
             if(absCellIsR(r, colIdx) && !absFifthYear(r)) { run = 0; continue; }   // 12/12/2026: dal 2027 l'R sotto le ferie non è un riposo
             if(++run === 5) { if(r === rowIdx) return true; run = 0; }
         }
@@ -1296,16 +1299,17 @@
     // Ogni notte vale 11:35: 4:15 prima di mezzanotte e 7:20 il giorno dopo. Se il giorno dopo non
     // c'è lo smonto (S) ma un riposo, una casella vuota o un'altra notte, le 7:20 si contano lo stesso.
     function prevPlainNight(rowIdx, colIdx) {
-        if(rowIdx - 1 < 1) return false;
-        const c = (finalData[rowIdx - 1] || [])[colIdx] || {}, sub = String(c.subV || '').trim().toLowerCase();
+        const p1 = rowBefore(rowIdx), p2 = rowBefore(p1);
+        if(p1 === 0 || !finalData[p1]) return false;
+        const c = finalData[p1][colIdx] || {}, sub = String(c.subV || '').trim().toLowerCase();
         if(sub && SPECIAL_SUBCODES[sub] !== undefined) return false;
         if(c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '') return false;
         let v = String(c.v || '').trim(); const i = v.indexOf('/'); if(i !== -1) v = v.slice(0, i).trim();
         if(v.toUpperCase() !== 'N') return false;
         // 15/12/2026 (Mat, foto Castellani 19-21/10): una N scritta il giorno dopo un M+N è lo smonto di
         // quell'M+N (il calendario la mostra SMONTO), non un'altra notte: il giorno dopo è riposo, niente 7:20.
-        const pp = (finalData[rowIdx - 2] || [])[colIdx];
-        return !(rowIdx - 2 >= 1 && pp && isMN(String(pp.v || '').trim().toUpperCase().replace(/\s+/g, '')));
+        const pp = p2 !== 0 && (finalData[p2] || [])[colIdx];
+        return !(pp && isMN(String(pp.v || '').trim().toUpperCase().replace(/\s+/g, '')));
     }
     function computeDayInfo(rowIdx, colIdx) {
         const info = computeDayInfoBase(rowIdx, colIdx);
@@ -1328,7 +1332,7 @@
     function computeDayInfoAuto(rowIdx, colIdx) {
         const row = finalData[rowIdx]; if(!row) return { minutes:0, code:"", label:"" };
         const info = row[colIdx] || {};
-        const prevRow = finalData[rowIdx-1];
+        const prevRow = finalData[rowBefore(rowIdx)];
         const prevInfo = prevRow ? (prevRow[colIdx] || {}) : null;
         let prevRaw = (prevInfo && prevInfo.v !== undefined && prevInfo.v !== null) ? prevInfo.v.toString().trim().toUpperCase().replace(/\s+/g,'') : "";
         if(isMN(prevRaw)) return { minutes: minutesFromRange(SCHEDULE["SM"]), code:"SM", label:"SMONTO (dopo M+N)" };
@@ -1365,13 +1369,14 @@
     // richiamare computeDayInfo, per intercettare eventuali errori di calcolo.
     function independentDayMinutes(rowIdx, colIdx) {
         const base = independentDayMinutesBase(rowIdx, colIdx);
-        if(rowIdx < 2) return base;
-        const prev = (finalData[rowIdx - 1] || [])[colIdx] || {}, cur = (finalData[rowIdx] || [])[colIdx] || {};
+        const p1 = rowBefore(rowIdx), p2 = rowBefore(p1);
+        if(p1 === 0 || !finalData[p1]) return base;
+        const prev = finalData[p1][colIdx] || {}, cur = (finalData[rowIdx] || [])[colIdx] || {};
         const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), filled = x => x !== undefined && x !== null && x !== "";
         const pv = String(prev.v || "").split('/')[0].trim().toUpperCase(), ps = String(prev.subV || "").trim().toLowerCase();
         if(pv !== "N" || (ps && has(SPECIAL_SUBCODES, ps)) || filled(prev.customMinutes)) return base;
-        const pp = (finalData[rowIdx - 2] || [])[colIdx] || {}, ppv = String(pp.v || "").trim().toUpperCase().replace(/\s+/g, "");
-        if(rowIdx >= 3 && (ppv === "M+N" || ppv === "MN")) return base;   // la N dopo un M+N è lo smonto: niente 7:20 il giorno dopo
+        const pp = (p2 !== 0 && (finalData[p2] || [])[colIdx]) || {}, ppv = String(pp.v || "").trim().toUpperCase().replace(/\s+/g, "");
+        if((ppv === "M+N" || ppv === "MN")) return base;   // la N dopo un M+N è lo smonto: niente 7:20 il giorno dopo
         const cs = String(cur.subV || "").trim().toLowerCase(), cv = String(cur.v || "").split('/')[0].trim(), cu = cv.toUpperCase().replace(/\s+/g, "");
         if((cs && has(SPECIAL_SUBCODES, cs)) || filled(cur.customMinutes) || cu === "S" || cu === "SM") return base;
         if(customCodes[cu] && customCodes[cu].kind === 'abs') return base;
@@ -1384,7 +1389,7 @@
         if(cell.customMinutes !== undefined && cell.customMinutes !== null && cell.customMinutes !== "") {
             return Math.round(Number(cell.customMinutes)*60) || 0;
         }
-        const prevRow = finalData[rowIdx-1]; const prevCell = prevRow ? (prevRow[colIdx]||{}) : {};
+        const prevRow = finalData[rowBefore(rowIdx)]; const prevCell = prevRow ? (prevRow[colIdx]||{}) : {};
         let prevRaw = (prevCell.v||"").toString().trim().toUpperCase().replace(/\s+/g,'');
         if(prevRaw === "M+N" || prevRaw === "MN") return minutesFromRange(SCHEDULE["SM"]);
         if((prevCell.subV||"").toString().trim().toLowerCase() === "pn") {
@@ -1421,8 +1426,83 @@
             for(let i = 1; i < finalData.length; i++) { const mi = MONTH_MAP[finalData[i][0].v]; if(mi === undefined) continue; if(mi < prev) { shiftYearRollRow = i; break; } prev = mi; }
             shiftYearRollFor = finalData;
         }
-        return r >= shiftYearRollRow ? SHIFT_YEAR + 1 : SHIFT_YEAR;
+        return r < 0 ? SHIFT_YEAR - 1 : r >= shiftYearRollRow ? SHIFT_YEAR + 1 : SHIFT_YEAR;
     }
+    // ═══ CAPODANNO: cosa serve dell'anno appena chiuso (24/12/2026, Mat) ═════════════════
+    // Da gennaio i conteggi ripartono da zero, ma la prima settimana, le assenze e la notte a cavallo di capodanno
+    // guardano anche dicembre. yearInfo[anno] = { saldo, rias, dic, closed } degli anni chiusi:
+    //   saldo = saldo ore al 31/12; dic = caselle di dicembre; rias = riassunto dell'anno (yearSummary).
+    // Dicembre dell'anno prima sta in finalData con indici NEGATIVI (-1 = 31 dicembre … -31 = 1° dicembre):
+    // non è nel calendario né nei totali, lo vedono solo i calcoli che guardano indietro con rowBefore().
+    const yearInfo = {}, yearInfoTry = {};
+    function rowBefore(r) { return r === 1 ? -1 : r - 1; }
+    function rowAfter(r) { return r === -1 ? 1 : r + 1; }
+    function ctxRowOfDate(iso) {   // come repRowOfDate, più dicembre dell'anno prima
+        const r = repRowOfDate(iso); if(r) return r;
+        const g = String(iso).startsWith((SHIFT_YEAR - 1) + '-12-') ? +String(iso).slice(8) - 32 : 0;
+        return g && finalData[g] ? g : null;
+    }
+    function attachPrevDecember() {
+        const y = SHIFT_YEAR - 1, I = yearInfo[y], header = finalData[0]; if(!header) return;
+        if(!I) { if(archivedYears.includes(y)) loadYearInfo(y); return; }
+        if(!I.dic) return;
+        for(let g = 1; g <= 31; g++) finalData[g - 32] = [{ v: 'DICEMBRE' }, { v: g }, { v: '' }].concat(header.slice(3).map(n => {
+            const c = I.dic[`${n}__DICEMBRE-${g}`]; return c ? normalizeWrittenAbsence({ v: c.v || '', subV: c.subV || '', customMinutes: c.customMinutes, perm: c.perm, coY: c.coY }) : { v: '', subV: '' }; }));
+    }
+    function loadYearInfo(y) {
+        if(yearInfo[y]) return Promise.resolve(yearInfo[y]);
+        const t = yearInfoTry[y]; if(t && Date.now() - t.at < 30000) return t.p;
+        if(typeof db === 'undefined' || !db || !fbReady) return Promise.resolve(null);
+        const p = cfgRef('anno_' + y).get().then(async doc => {
+            const x = doc.exists ? (doc.data() || {}) : {}, I = { saldo: x.saldoFine || {}, rias: x.rias || null, closed: !!x.closedAt, dic: null };
+            if(I.closed) { const d = await cfgRef(monthDocName(y, 11)).get(); I.dic = d.exists ? (d.data().cells || {}) : null; }
+            yearInfo[y] = I;
+            if(I.closed && !I.rias) yearHeal(y);
+            if(SHIFT_YEAR - 1 === y && (I.dic || Object.keys(I.saldo).length) && typeof refreshAfterRemoteOverrides === 'function') refreshAfterRemoteOverrides();
+            return I;
+        }).catch(e => { console.warn('Dati dell\'anno ' + y + ' non letti:', e && (e.code || e.message)); return null; });
+        yearInfoTry[y] = { at: Date.now(), p };
+        return p;
+    }
+    // Riassunto dell'anno aperto, salvato in anno_AAAA insieme al saldo ore: congedo ordinario usato nell'anno e
+    // spettanza (per le ferie residue), giorni di ferie e periodo in servizio (Storico ferie), turni delle feste.
+    function yearSummary() {
+        const all = buildDaysIndex(), out = { co: {}, ferie: {}, serv: {}, feste: {}, ciclo: {} }, S = sfYearData(SHIFT_YEAR), mk = k => k.replace('-', '');
+        const dec1 = repRowOfDate(SHIFT_YEAR + '-12-01');
+        const fest = iso => { const r = repRowOfDate(iso); return (r && finalData[r]) || []; };
+        const festRows = ['12-24', '12-25', '12-26', '12-31', '01-01'].map(x => fest(SHIFT_YEAR + '-' + x));
+        const code = c => { const sub = String((c && c.subV) || '').trim().toLowerCase(), own = String((c && c.v) || '').split('/')[0].trim(), u = own.toUpperCase().replace(/\s+/g, '');
+            if(sub && SPECIAL_SUBCODES[sub] !== undefined && sub !== 'z') return '·' + sub;
+            if(!own || own === '-') return '';
+            if(isMN(u)) return 'M+N';
+            if(/^[a-z]/.test(own)) return own.charAt(0);
+            return u === 'SM' ? 'S' : u === 'RIPOSO' ? 'R' : ['M', 'P', 'N', 'S', 'R'].includes(u) ? u : ''; };
+        drivers.forEach(d => {
+            if(d.test) return;
+            const n = d.originalName, a = absCountFor(d, all), days = S.days[n] || {}, list = [];
+            out.co[n] = { used: a.allow.co - a.nextF, max: a.max.co };
+            let a0 = null, last = null, lastD = null;
+            const push = () => { if(a0) list.push(mk(a0) + (last !== a0 ? '-' + mk(last) : '') + (days[a0] === 'V' ? 'v' : '')); };
+            Object.keys(days).sort().forEach(k => { const dt = new Date(SHIFT_YEAR, +k.slice(0, 2) - 1, +k.slice(3));
+                if(a0 && days[k] === days[a0] && Math.round((dt - lastD) / 86400000) === 1) { last = k; lastD = dt; return; }
+                push(); a0 = last = k; lastD = dt; });
+            push();
+            if(list.length) out.ferie[n] = list;
+            if(S.span[n]) out.serv[n] = S.span[n].map(mk);
+            const f = festRows.map(r => code(r[d.idx])); if(f.some(Boolean)) out.feste[n] = f;
+            const cy = dec1 ? absCycleCode(dec1, d.idx) : null; if(cy) out.ciclo[n] = cy;
+        });
+        return out;
+    }
+    // quello che si salva alla chiusura dell'anno, oltre al saldo: il riassunto e com'era la squadra
+    function yearCloseExtra() { return { rias: yearSummary(), hiddenNames: drivers.filter(d => d.hidden && !d.test).map(d => d.originalName), order: operatorConfig.order || [] }; }
+    // Ferie dell'anno prima mentre è aperto l'anno nuovo: usate (nell'anno prima + residue messe quest'anno) e rimaste.
+    function coPrevOf(d) {
+        const I = yearInfo[SHIFT_YEAR - 1], c = d && I && I.rias && I.rias.co && I.rias.co[d.originalName]; if(!c) return null;
+        const a = absCountFor(d, buildDaysIndex()), v = a.counts.v || 0, t = absTodayDate(), done = (a.dates.v || []).filter(x => x <= t).length;
+        return { year: SHIFT_YEAR - 1, max: c.max, used: c.used + v, done: c.used + done, v, vDone: done, left: Math.max(0, c.max - c.used - v) };
+    }
+    function coCarryMonths() { return isViewingArchive() ? 0 : CO_CARRY_MONTHS; }   // anno chiuso: le sue ferie di gennaio-marzo sono già diventate residue, un C.O. lì è dell'anno nuovo
     function buildDaysIndex() {
         let list = [];
         for(let r=1; r<finalData.length; r++) {
@@ -1468,6 +1548,7 @@
             return a + (isContractDay(dt) ? weeklyHours * 60 / CONTRACT_WORKDAYS : 0);
         }, 0);
     }
+    function servedPrevYear(driverIdx) { const I = yearInfo[SHIFT_YEAR - 1], n = (finalData[0] || [])[driverIdx]; return !!(I && I.closed && I.rias && I.rias.serv && I.rias.serv[n]); }
     let serviceSpanCache = { data: null, ver: -1, map: {} }, serviceSpanVer = 0;
     function serviceSpan(driverIdx) {
         if(serviceSpanCache.data !== finalData || serviceSpanCache.ver !== serviceSpanVer) serviceSpanCache = { data: finalData, ver: serviceSpanVer, map: {} };
@@ -1475,6 +1556,7 @@
         let first = null, last = null;
         // 15/12/2026 (Mat): anche i mesi dell'anno dopo già in calendario (il conteggio continua nel 2027)
         hsDaysIndex().forEach(dd => { if(computeDayInfo(dd.rowIdx, driverIdx).code) { if(!first) first = dd.date; last = dd.date; } });
+        if(first && servedPrevYear(driverIdx)) first = new Date(SHIFT_YEAR, 0, 1);
         return serviceSpanCache.map[driverIdx] = first ? { first, last } : { first: new Date(8640000000000000), last: new Date(-8640000000000000) };
     }
     function formatHM(totalMinutes) {
@@ -1507,36 +1589,29 @@
     // Il saldo al 31/12 di ogni persona, con i turni messi, si salva da solo nel documento anno_AAAA
     // (campo saldoFine, in minuti): lo aggiornano l'app e il motore a ogni cambio dei turni e di nuovo
     // la chiusura dell'anno a capodanno. Nell'anno dopo il Conteggio orario parte da quel saldo.
-    let hoursCarry = { year: null, by: {} }, hoursCarryLoading = null, saldoFineLast = null;
+    let saldoFineLast = null;
     function yearEndSaldi() {
         const out = {}, end = new Date(SHIFT_YEAR, 11, 31);
         drivers.forEach(d => { if(!d.test) out[d.originalName] = Math.round(computeDriverBalance(d.idx, end)); });
         return out;
     }
     function hoursCarryMinutes(driverIdx) {
-        const y = SHIFT_YEAR - 1, d = getDriverByIdx(driverIdx);
-        if(hoursCarry.year !== y) { loadHoursCarry(y); return 0; }
-        return d && !d.virtual ? (Number(hoursCarry.by[d.originalName]) || 0) : 0;
-    }
-    function loadHoursCarry(y) {
-        if(hoursCarryLoading === y || typeof db === 'undefined' || !db || !fbReady) return;
-        hoursCarryLoading = y;
-        cfgRef('anno_' + y).get().then(doc => {
-            if(SHIFT_YEAR - 1 !== y) return;
-            hoursCarry = { year: y, by: (doc.exists && (doc.data() || {}).saldoFine) || {} };
-            if(Object.keys(hoursCarry.by).length && typeof refreshAfterRemoteOverrides === 'function') refreshAfterRemoteOverrides();
-        }).catch(e => { hoursCarryLoading = null; console.warn('Saldo ore dell\'anno prima non letto:', e); });
+        const y = SHIFT_YEAR - 1, d = getDriverByIdx(driverIdx), I = yearInfo[y];
+        if(!I) { loadYearInfo(y); return 0; }
+        return d && !d.virtual ? (Number(I.saldo[d.originalName]) || 0) : 0;
     }
     function publishSaldoFine() {
         if(!fbReady || !appBooted || isViewingArchive() || !finalData.length || !fbMonthsReady()) return;
         if(dataSourceMode !== 'firebase' || SHIFT_YEAR !== activeYear) return;
-        const y = SHIFT_YEAR, by = yearEndSaldi(), json = stableJson(by);
+        if(archivedYears.includes(SHIFT_YEAR - 1) && !yearInfo[SHIFT_YEAR - 1]) { loadYearInfo(SHIFT_YEAR - 1).then(I => { if(I) publishSaldiSoon(); }); return; }   // senza il saldo dell'anno prima il conto sarebbe sbagliato
+        const y = SHIFT_YEAR, by = yearEndSaldi(), rias = yearSummary(), json = stableJson({ by, rias });
         if(json === saldoFineLast) return;
         cfgRef('anno_' + y).get().then(doc => {
             const x = doc.exists ? (doc.data() || {}) : {};
             saldoFineLast = json;
-            if(x.closedAt || stableJson(x.saldoFine || {}) === json) return;   // anno già chiuso: resta il saldo della chiusura
-            return cfgRef('anno_' + y).set({ year: y, saldoFine: by, saldoFineAt: new Date().toISOString() }, { merge: true });
+            if(x.closedAt || stableJson({ by: x.saldoFine || {}, rias: x.rias || null }) === json) return;   // anno già chiuso: resta il saldo della chiusura
+            const val = { year: y, saldoFine: by, rias, saldoFineAt: new Date().toISOString() };
+            return doc.exists ? cfgRef('anno_' + y).update(val) : cfgRef('anno_' + y).set(val);   // update: il riassunto si riscrive intero (con merge resterebbero le voci tolte)
         }).catch(e => console.warn('Saldo di fine anno non salvato:', e));
     }
 
@@ -1590,6 +1665,7 @@
                 row[i] = normalizeWrittenAbsence(row[i]);
             }
         }
+        attachPrevDecember();
         asApplySwaps();   // autisti: cambi turno approvati dal portale (se attivi nella Bibbia)
     }
     // Assenze scritte per esteso nella casella (es. "gravidanza") invece del codice sotto il

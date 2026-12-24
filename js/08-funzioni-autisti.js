@@ -1191,8 +1191,9 @@
             + kc('m', 'Malattia', sum('m'), 'giorni') + kc('r', 'Recuperi', sum('r'), 'giorni')
             + `<div class="ab-kpi2 today"><small>Assenti oggi</small><b>${absentToday.length}<span> ${absentToday.length === 1 ? 'persona' : 'persone'}</span></b><em>${esc(absentToday.slice(0, 4).join(', ') || 'nessuno')}${absentToday.length > 4 ? '…' : ''}</em></div>`;
         const otherKeys = ABS_OTHER, otherShown = rows.some(r => otherKeys.some(k => r.counts[k])), psShown = rows.some(r => r.hours.ps > 0);
+        const prevShown = year && rows.some(r => coPrevOf(r.d)), prevCell = r => { const p = coPrevOf(r.d); return `<td>${p ? `<span class="ab-pill wide" style="white-space:nowrap;--pc:${typeColor('v')}" title="Ferie ${p.year}: ${p.used} usate su ${p.max}">${p.v ? p.v + ' messe, ' : ''}${p.left} da mettere</span>` : '<span class="ab-dot">·</span>'}</td>`; };
         const headL = `<th class="ab-op">${year ? 'Anno ' + SHIFT_YEAR : mName}</th>`;
-        const head = `<th>Ferie (C.O.)</th><th>Perm. straord.</th><th>Perm. notte</th><th>Perm. legge</th>${psShown ? '<th>Sindacale</th>' : ''}<th>Malattia</th><th>Recuperi</th>${year ? `<th title="Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}">Res. ${SHIFT_YEAR} nel ${SHIFT_YEAR + 1}</th>` : '<th title="Ferie residue fatte in questo mese">Ferie res.</th>'}${otherShown ? '<th>Altre</th>' : ''}<th>Totale</th>`;
+        const head = `<th>Ferie (C.O.)</th><th>Perm. straord.</th><th>Perm. notte</th><th>Perm. legge</th>${psShown ? '<th>Sindacale</th>' : ''}<th>Malattia</th><th>Recuperi</th>${prevShown ? `<th title="Ferie del ${SHIFT_YEAR - 1} messe nel ${SHIFT_YEAR} e ancora da mettere">Residue ${SHIFT_YEAR - 1}</th>` : ''}${year ? `<th title="Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}">Res. ${SHIFT_YEAR} nel ${SHIFT_YEAR + 1}</th>` : '<th title="Ferie residue fatte in questo mese">Ferie res.</th>'}${otherShown ? '<th>Altre</th>' : ''}<th>Totale</th>`;
         const body = rows.map((r, i) => {
             const c = k => r.counts[k] || 0, other = otherKeys.reduce((a, k) => a + c(k), 0), q = year ? absQuota(r) : null;
             return { attrs: `class="${r.isMe ? 'me' : ''}" onclick="absOpenDetail(${r.d.idx})"`,
@@ -1202,11 +1203,11 @@
                     <td>${year ? absMeter3(q.pn) : absPillN(c('pn'), 'pn')}</td>
                     <td>${year ? absMeter3(q.pl) : absPillN(r.hours.pl, 'pl', 'h')}</td>
                     ${psShown ? `<td>${absPillN(r.hours.ps, 'ps', 'h')}</td>` : ''}
-                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td>${year ? `<td>${absPillN(r.nextF || 0, 'v')}</td>` : `<td>${absPillN(c('v'), 'v')}</td>`}
+                    <td>${absPillN(c('m'), 'm')}</td><td>${absPillN(c('r'), 'r')}</td>${prevShown ? prevCell(r) : ''}${year ? `<td>${absPillN(r.nextF || 0, 'v')}</td>` : `<td>${absPillN(c('v'), 'v')}</td>`}
                     ${otherShown ? `<td>${other ? `<span class="ab-pill" style="--pc:#94a3b8" title="${esc(otherKeys.filter(k => c(k)).map(k => ABS_TYPES[k].label + ' ' + c(k)).join(', '))}">${other}</span>` : '<span class="ab-dot">·</span>'}</td>` : ''}
                     <td><span class="ab-tot">${r.total || '·'}</span></td>` };
         });
-        document.getElementById('ab-grid').innerHTML = xgHtml('ab2', headL, head, body, year ? 860 + (psShown ? 70 : 0) + (otherShown ? 60 : 0) : 640);
+        document.getElementById('ab-grid').innerHTML = xgHtml('ab2', headL, head, body, year ? 860 + (prevShown ? 150 : 0) + (psShown ? 70 : 0) + (otherShown ? 60 : 0) : 640);
         const note = document.querySelector('#ab-view-grid .hg-note');
         if(note) note.innerHTML = `${year ? '<span class="ab-leg"><i class="done"></i>già fatti fino a oggi</span><span class="ab-leg"><i class="plan"></i>in programma</span><span class="ab-leg"><i class="free"></i>restano</span><br>' : ''}Ogni anno: ${ABS_ALLOW.co} giorni di congedo ordinario, ${ABS_ALLOW.sp} permessi straordinari, ${ABS_ALLOW.pn} permessi notte (un permesso notte usa anche un permesso straordinario) e ${PERM_HOURLY.pl.max} ore di permesso legge; chi ne ha meno (es. i nuovi assunti) ha le sue spettanze in Area coordinatore › Operatori. Le assenze che cadono su un riposo non contano. Il C.O. dei turnisti segue il ciclo del turno: il 1° giorno di ferie di fila vale un pomeriggio, poi mattina, notte, smonto e il 5° è riposo (non scala). Tocca un nome per il dettaglio.`;
     }
@@ -1215,8 +1216,9 @@
     // "Ferie 2026 da fare nel 2027" = ferie 2026 messe nel 2027 (residue e C.O. di gen-mar), contano nelle ferie 2026.
     function absResHtml(r, Q) {
         if(!r || !Q || !Q.co) return '';
+        const pv = r.d && coPrevOf(r.d), prevHtml = pv && pv.max ? `<div class="ab-res" style="grid-template-columns:1fr"><div style="--pc:${typeColor('v')}"><small>Ferie residue ${pv.year}</small><b>${pv.left ? (pv.left === 1 ? 'ne resta 1' : 'ne restano ' + pv.left) : 'nessuna rimasta'}</b><em>${pv.used} usate su ${pv.max} · ${pv.v} messe nel ${SHIFT_YEAR}, ${pv.vDone} già fatte · non contano nelle ferie ${SHIFT_YEAR}</em></div></div>` : '';
         const nx = r.nextF || 0, left = Math.round((Q.co.max - Q.co.used) * 100) / 100, g = n => n === 1 ? 'giorno' : 'giorni';
-        return `<div class="ab-res" style="grid-template-columns:1fr"><div style="--pc:${typeColor('v')}"><small>Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}</small><b>${nx} ${g(nx)} effettivi</b><em>ferie del ${SHIFT_YEAR} messe nel ${SHIFT_YEAR + 1} (senza i riposi) · contano nelle ferie ${SHIFT_YEAR} · ${left > 0 ? 'ne restano ' + absFmtQ(left, '') + ' da mettere' : left < 0 ? 'oltre di ' + absFmtQ(-left, '') : 'nessuna rimasta'}</em></div></div>`;
+        return prevHtml + `<div class="ab-res" style="grid-template-columns:1fr"><div style="--pc:${typeColor('v')}"><small>Ferie residue anno ${SHIFT_YEAR} programmate nel ${SHIFT_YEAR + 1}</small><b>${nx} ${g(nx)} effettivi</b><em>ferie del ${SHIFT_YEAR} messe nel ${SHIFT_YEAR + 1} (senza i riposi) · contano nelle ferie ${SHIFT_YEAR} · ${left > 0 ? 'ne restano ' + absFmtQ(left, '') + ' da mettere' : left < 0 ? 'oltre di ' + absFmtQ(-left, '') : 'nessuna rimasta'}</em></div></div>`;
     }
     // dettaglio della persona: contatori con fatti/in programma/restano e grafico mese per mese
     function renderAbsDetail() {
@@ -1307,7 +1309,8 @@
     // saltano riposi, smonti e altri festivi; il primo giorno che si trova deve essere ferie/permesso/recupero
     function festLinked(rowIdx, colIdx) {
         return [-1, 1].some(dir => {
-            for(let r = rowIdx + dir, n = 0; n < 4 && r >= 1 && r < finalData.length; r += dir, n++) {
+            const step = r => dir < 0 ? rowBefore(r) : r + 1;
+            for(let r = step(rowIdx), n = 0; n < 4 && r !== 0 && finalData[r]; r = step(r), n++) {
                 const { sub, own } = festCell(r, colIdx);
                 if(FEST_SCELTA.includes(sub)) return true;
                 if(sub === 'ng' || sub === 'nl' || sub === 'x' || (!sub && /^(r|riposo|s|sm)$/i.test(own))) continue;
@@ -1324,7 +1327,7 @@
     }
     // ruolo del giorno: guardando indietro il primo turno scritto (maiuscolo = turnista, minuscolo = diurnista)
     function dayRoleAt(rowIdx, colIdx) {
-        for(let r = rowIdx, n = 0; r >= 1 && n < 45; r--, n++) {
+        for(let r = rowIdx, n = 0; r !== 0 && finalData[r] && n < 45; r = rowBefore(r), n++) {
             const { sub, own } = festCell(r, colIdx); if(sub && SPECIAL_SUBCODES[sub] !== undefined && sub !== 'z') continue;
             const u = own.toUpperCase().replace(/\s+/g, '');
             if(!own || own === '-' || /^x$/i.test(own)) continue;
@@ -1337,7 +1340,7 @@
     function nightWhyNot(rowIdx, colIdx) {
         const { sub } = festCell(rowIdx, colIdx);
         if(!sub || SPECIAL_SUBCODES[sub] === undefined || sub === 'z' || sub === 'pn') return '';
-        if(absCycleCode(rowIdx, colIdx) !== 'N' || dayRoleAt(rowIdx - 1, colIdx) !== 't') return '';
+        if(absCycleCode(rowIdx, colIdx) !== 'N' || dayRoleAt(rowBefore(rowIdx), colIdx) !== 't') return '';
         if(sub === 'ng' || sub === 'nl') return festLinked(rowIdx, colIdx) ? 'scelta' : 'casa';
         return FEST_SCELTA.includes(sub) ? 'scelta' : 'altro';
     }
