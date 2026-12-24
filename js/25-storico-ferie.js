@@ -15,7 +15,7 @@
     //     poi chi ne ha fatte meno in totale nell'anno più vicino. I primi SF_MAX tengono le ferie.
     const SF_MAX = 2, SF_PAD = 0;   // 06/12/2026 (Mat): solo i giorni esatti (le date restano uguali negli anni, cambia solo il giorno della settimana)
     let sfYear = null, sfTab = 'tutti', sfYearsOff = new Set(), sfFocus = null, sfManual = { from: '', to: '', who: null };
-    function sfYears() { const ys = Object.keys(typeof STORICO_FERIE !== 'undefined' ? STORICO_FERIE : {}).map(Number); if(!ys.includes(SHIFT_YEAR)) ys.push(SHIFT_YEAR); return ys.sort((a, b) => a - b); }
+    function sfYears() { const ys = Object.keys(typeof STORICO_FERIE !== 'undefined' ? STORICO_FERIE : {}).map(Number); archivedYears.concat([SHIFT_YEAR]).forEach(y => { if(!ys.includes(y)) ys.push(y); }); return ys.sort((a, b) => a - b); }
     function sfLive(y) { return y === SHIFT_YEAR && typeof finalData !== 'undefined' && finalData.length > 1; }
     function sfMK(m, d) { return String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
     function sfNorm(n) { return String(n || '').toUpperCase().replace(/[^A-Z]+/g, ' ').trim(); }
@@ -39,8 +39,9 @@
             });
             return { days: out, span };
         }
-        if(sfCache[y]) return sfCache[y];
-        const src = STORICO_FERIE[y] || {}, sp = (typeof STORICO_SERVIZIO !== 'undefined' && STORICO_SERVIZIO[y]) || {}, out = {}, span = {};
+        const RI = yearInfo[y] && yearInfo[y].closed && yearInfo[y].rias;   // anno chiuso nell'app: valgono i turni archiviati, non il vecchio Excel
+        if(sfCache[y] && sfCache[y].ri === RI) return sfCache[y];
+        const src = RI ? RI.ferie || {} : STORICO_FERIE[y] || {}, sp = RI ? RI.serv || {} : (typeof STORICO_SERVIZIO !== 'undefined' && STORICO_SERVIZIO[y]) || {}, out = {}, span = {};
         Object.keys(src).forEach(n => {
             const m = {};
             src[n].forEach(r => {
@@ -51,7 +52,7 @@
             out[n] = m;
         });
         Object.keys(sp).forEach(n => span[n] = [sp[n][0].slice(0, 2) + '-' + sp[n][0].slice(2), sp[n][1].slice(0, 2) + '-' + sp[n][1].slice(2)]);
-        return (sfCache[y] = { days: out, span });
+        return (sfCache[y] = { days: out, span, ri: RI });
     }
     // trova nei dati di un anno il nome che corrisponde a un autista dell'app
     function sfKeyFor(data, d) { const want = sfNorm(d.originalName), w1 = want.split(' ')[0]; return Object.keys(data.days).concat(Object.keys(data.span)).find(n => sfNorm(n) === want) || Object.keys(data.span).find(n => sfNorm(n).split(' ')[0] === w1) || Object.keys(data.days).find(n => sfNorm(n).split(' ')[0] === w1) || null; }
@@ -136,6 +137,7 @@
         if(tab === 'diritto') { tab = 'tutti'; focus = null; }   // 07/12/2026: "Chi ha diritto" tolto
         if(!sfUnlocked()) { sfGate(tab, focus); return; }
         vibrate();
+        archivedYears.filter(y => !yearInfo[y]).forEach(y => loadYearInfo(y).then(I => { if(I && document.getElementById('sf-view').classList.contains('open')) sfRender(); }));
         const ys = sfYears();
         if(!sfYear || !ys.includes(sfYear)) sfYear = ys.filter(y => y < (desYear || SHIFT_YEAR + 1)).pop() || ys[ys.length - 1];
         sfTab = tab || sfTab || 'tutti'; sfFocus = focus || null;

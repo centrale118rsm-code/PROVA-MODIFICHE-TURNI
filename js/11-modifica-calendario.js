@@ -284,7 +284,7 @@
             if(/^(M|P|N|S|SM|R|M\+N|MN)$/.test(v.replace(/\s+/g, ''))) return 'R'; return null; };
         const iso = repRowDate(row); if(!iso) return 'R';
         const base = new Date(iso + 'T12:00:00'), wd = (base.getDay() + 6) % 7;
-        const at = k => { const dt = new Date(base); dt.setDate(dt.getDate() + k); const r = repRowOfDate(ymd(dt)); return r ? kind(r) : null; };
+        const at = k => { const dt = new Date(base); dt.setDate(dt.getDate() + k); const r = ctxRowOfDate(ymd(dt)); return r ? kind(r) : null; };
         const pick = (a, b) => { let d = 0, t = 0; for(let k = a; k <= b; k++) { const x = at(k); if(x === 'r') d++; else if(x === 'R') t++; } return d ? 'r' : t ? 'R' : null; };   // come isDiurnoDay: basta un m/p/r nella settimana
         return pick(-wd, 6 - wd) || pick(-wd - 7, -wd - 1) || pick(7 - wd, 13 - wd) || 'R';
     }

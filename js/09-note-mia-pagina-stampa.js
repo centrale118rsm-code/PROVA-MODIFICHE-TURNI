@@ -719,6 +719,7 @@
     function hsSpan(days, idx) {
         let first = null, last = null;
         days.forEach(dd => { if(computeDayInfo(dd.rowIdx, idx).code) { if(!first) first = dd.date; last = dd.date; } });
+        if(first && servedPrevYear(idx)) first = new Date(SHIFT_YEAR, 0, 1);
         return first ? { first, last } : { first: new Date(8640000000000000), last: new Date(-8640000000000000) };
     }
     // 13/12/2026 (Mat): calcolo delle ore di una persona per il Foglio del Conteggio orario, uguale all'Excel
@@ -1179,20 +1180,21 @@
     function publishSaldi() {
         try { publishSaldoFine(); } catch(e) { console.warn(e); }   // anche il motore: saldo ore al 31/12
         if(SERVER_MODE || !fbReady || !appBooted || isViewingArchive() || !finalData.length || !fbMonthsReady()) return;
-        const all = buildDaysIndex(), operatori = {};
+        const all = buildDaysIndex(), operatori = {}, resAll = {};
         drivers.forEach(d => {
             if(d.test) return;
-            const a = absCountFor(d, all);
+            const a = absCountFor(d, all), pv = coPrevOf(d); if(pv) resAll[d.originalName] = { used: pv.used, max: pv.max };   // ferie residue dell'anno prima
             operatori[d.originalName] = { name: d.name, co:{ used:a.allow.co, max:a.max.co }, str:{ used:a.allow.sp, max:a.max.sp }, pn:{ used:a.allow.pn, max:a.max.pn } };
             if(typeof PERM_HOURLY !== 'undefined' && PERM_HOURLY.pl && a.hours) operatori[d.originalName].pl = { used: Math.round((a.hours.pl || 0) * 100) / 100, max: PERM_HOURLY.pl.max };   // ore di permesso legge (03/12: saldi nel portale)
         });
         const json = stableJson({ year: SHIFT_YEAR, operatori });
-        if(json === saldiLast) return;
+        const res = Object.keys(resAll).length ? resAll : null, resJson = stableJson(res);
+        if(json + resJson === saldiLast) return;
         cfgRef('saldi').get().then(doc => {
             const cur = doc.exists ? stableJson({ year: doc.data().year, operatori: doc.data().operatori }) : null;
-            saldiLast = json;
-            if(cur === json) return;
-            return cfgRef('saldi').set({ year: SHIFT_YEAR, operatori, updatedAt: new Date().toISOString() });
+            saldiLast = json + resJson;
+            if(cur === json && stableJson((doc.exists && doc.data().res) || null) === resJson) return;
+            return cfgRef('saldi').set({ year: SHIFT_YEAR, operatori, res, updatedAt: new Date().toISOString() });
         }).catch(e => console.warn('Saldi non pubblicati:', e));
     }
 
@@ -1224,6 +1226,8 @@
             { l: 'Permessi notte', q: Q.pn, c: '#166534' },
             { l: 'Permesso legge', q: Q.pl, c: '#92400e', bar: '#b45309', h: true }
         ];
+        const pv = coPrevOf(d);   // da gennaio: le ferie dell'anno chiuso ancora da fare restano in vista
+        if(pv && (pv.left || pv.v)) rows.splice(1, 0, { l: 'Ferie residue ' + pv.year, q: { used: pv.used, done: pv.done, max: pv.max }, c: '#c2410c', bar: '#f97316' });
         const fmt = (v, h) => h ? permHFmt(v) : String(Math.round(v * 100) / 100);
         const absRow = r => { const q = r.q, left = Math.round((q.max - q.used) * 100) / 100, plan = Math.max(0, Math.round((q.used - q.done) * 100) / 100);
             const pc = v => q.max ? Math.max(0, Math.min(100, v / q.max * 100)) : 0, col = r.bar || r.c;

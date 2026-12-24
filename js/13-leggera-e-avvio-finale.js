@@ -244,7 +244,7 @@
             // C.O. dell'anno messo a gennaio-marzo dell'anno dopo: metà giallo e metà arancio
             // (se viene dalle ferie desiderate dell'anno dopo, conta sull'anno dopo: giallo, "C.O. 2027")
             const nextCO = +info.coY > SHIFT_YEAR ? +info.coY : 0;
-            const prevCO = !nextCO && fmtDateCtx && +fmtDateCtx.slice(0, 4) > SHIFT_YEAR && +fmtDateCtx.slice(5, 7) <= CO_CARRY_MONTHS;
+            const prevCO = !nextCO && fmtDateCtx && +fmtDateCtx.slice(0, 4) > SHIFT_YEAR && +fmtDateCtx.slice(5, 7) <= coCarryMonths();
             // le ferie dell'anno messe nell'anno dopo si vedono solo come FERIE RESIDUE arancioni (richiesta di Mat)
             if(prevCO) return `<div class="cell spec-ferie" title="Ferie residue del ${SHIFT_YEAR}"><div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;">FERIE<br>${'RES. ' + SHIFT_YEAR}${riposoHtml}</div>${repHtml}</div>`;
             return `<div class="cell spec-cong${prevCO ? ' spec-cong-prev' : ''}"${prevCO ? ` title="Congedo ordinario del ${SHIFT_YEAR}"` : nextCO ? ` title="Congedo ordinario del ${nextCO}"` : ''}>
@@ -309,7 +309,7 @@
     // ── openShiftModal ────────────────────────────────────────────────────────
     // Il giorno dopo un M+N è sempre smonto (come lo disegna il calendario), qualunque cosa ci sia scritta.
     function afterMN(rowIndex, colIdx) {
-        const prev = finalData[rowIndex - 1], cell = prev && prev[colIdx];
+        const prev = finalData[rowBefore(rowIndex)], cell = prev && prev[colIdx];
         return !!cell && isMN((cell.v || "").toString());
     }
     // sigla del turno con gli stessi colori della casella del calendario
