@@ -246,7 +246,7 @@
             if (R.blocks && dow(iso) === 1) {
                 owner.forEach(function (id, pos) {
                     if (id === null || CYC[(pos + k) % 5] !== CYC[0]) return;
-                    if (diffDays(iso, turnStart[id]) < 28) return;
+                    if (diffDays(iso, turnStart[id]) < (opts.minBlock || 28)) return;   // minBlock: «Genera turni» (24/12/2026)
                     var q = queue(iso, []); if (!q.length) return;
                     var inId = q[0];
                     lastTurn[id] = addDays(iso, -1); owner[pos] = inId; turnStart[inId] = iso; entered[inId] = iso;

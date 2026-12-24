@@ -1,0 +1,326 @@
+// ═══ MOTORE DI «GENERA TURNI»: copia identica di js/auto/motore.js del Portale Admin (24/12/2026) ═══
+// Una correzione va fatta in tutti e tre i posti: portale, app autisti, app infermieri.
+// Lavora solo in memoria: riceve i turni letti da Firebase e restituisce una PROPOSTA. Non scrive niente.
+// È la stessa creazione dell'Area admin delle app turni (js/26-area-admin.js: bbModel, bbNightFix, bbImprove,
+// bbReport) senza il calendario dell'app: GTEngine (gt-engine.js) fa l'anno, poi si ritoccano le caselle appena
+// create seguendo la classifica delle regole. Regola n. 1: le caselle già scritte non cambiano mai, e qui non
+// c'è nessun modo di spegnerla.
+// Gira in un Worker (worker.js), così il portale resta fluido, e in node per le prove.
+(function() {
+'use strict';
+const GT = typeof GTEngine !== 'undefined' ? GTEngine : typeof self !== 'undefined' && self.GTEngine ? self.GTEngine : typeof require === 'function' ? require('./gt-engine.js') : null;   // nella pagina il motore non serve: gira nel Worker
+
+// ── date ──
+const pad = n => String(n).padStart(2, '0');
+const isoOf = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const dateOf = iso => { const p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2], 12); };
+const addDays = (iso, n) => { const d = dateOf(iso); d.setDate(d.getDate() + n); return isoOf(d); };
+const FIXED_HOL = ['0-1', '0-6', '1-5', '2-25', '3-1', '4-1', '6-28', '7-15', '8-3', '9-1', '10-1', '10-2', '11-8', '11-25', '11-26'];
+const HOL = {};
+function holidaysFor(y) {   // festivi di San Marino, come holidaysFor delle app
+    if(HOL[y]) return HOL[y];
+    const H = {}; FIXED_HOL.forEach(k => H[k] = 1);
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), E = new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12);
+    [0, 1, 60].forEach(n => { const x = new Date(E); x.setDate(x.getDate() + n); H[x.getMonth() + '-' + x.getDate()] = 1; });
+    return HOL[y] = H;
+}
+const isHol = iso => { const d = dateOf(iso); return !!holidaysFor(d.getFullYear())[d.getMonth() + '-' + d.getDate()]; };
+
+// ── caselle ──
+const ABS = { v: 1, r: 1, f: 1, m: 1, p: 1, c: 1, pn: 1, ng: 1, nl: 1, z: 1, gr: 1, e: 1, l: 1, s: 1, a: 1, k: 1, pl: 1, ps: 1 };
+const UP_MIN = { M: 405, P: 445, N: 255, SM: 440, R: 0, 'M+N': 660 };
+const rangeMin = t => { const p = String(t).split('-').map(x => x.trim().split(':').map(Number)); let a = p[0][0] * 60 + p[0][1], b = p[1][0] * 60 + p[1][1]; if(b <= a) b += 1440; return b - a; };
+const subOf = c => String((c && c.subV) || '').trim().toLowerCase();
+const rawOf = c => { let v = String((c && c.v) || '').trim(); const i = v.indexOf('/'); return i < 0 ? v : v.slice(0, i).trim(); };
+const customOf = (S, u) => (S.custom || {})[u];
+// una casella si può riempire solo se è vuota davvero: niente turno, niente assenza, niente segni, niente ore a mano
+const isFree = c => !c || ((!rawOf(c) || rawOf(c) === '-') && !subOf(c) && !(c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '') && !(c.perm && +c.perm.h > 0));
+// '' = vuota, 'ABS' = assenza (o scritta che non è un turno, es. "gravidanza"), altrimenti M P N SM R M+N m p r
+function codeOf(S, c, prev) {
+    if(isFree(c)) return '';
+    if(ABS[subOf(c)]) return 'ABS';
+    const v = rawOf(c); if(!v || v === '-') return 'ABS';
+    if(/^[mpr]$/.test(v)) return v;
+    let u = v.toUpperCase().replace(/\s+/g, ''); if(u === 'S') u = 'SM'; if(u === 'MN') u = 'M+N'; if(u === 'RIPOSO') u = 'R';
+    if(u === 'N' && prev && /^(M\+N|MN)$/.test(rawOf(prev).toUpperCase().replace(/\s+/g, ''))) return 'SM';   // N scritta il giorno dopo un M+N = smonto
+    const cu = customOf(S, u); if(cu) return cu.kind === 'abs' ? 'ABS' : u;
+    return UP_MIN[u] !== undefined ? u : 'ABS';
+}
+const isWorkIn = S => c => ['M', 'P', 'N', 'SM', 'M+N', 'm', 'p'].includes(c) || (!!c && !!customOf(S, c) && customOf(S, c).kind === 'work');
+const isMorn = c => c === 'M' || c === 'm' || c === 'M+N', isAft = c => c === 'P' || c === 'p', isRest = c => c === 'R' || c === 'r', isNight = c => c === 'N' || c === 'M+N';
+
+// orario dei diurnisti di quel giorno (cambia con le date: S.diurni, vedi AUTO_TEAM in regole.js)
+function diurni(S, iso) { let r = S.diurni[0]; S.diurni.forEach(p => { if(iso >= p.from) r = p; }); return { m: rangeMin(r.m), p: rangeMin(r.p) }; }
+
+/* Dati in ingresso (S):
+ *   ops   [{ id, name, contract, in, since }]  in = partecipa (gli altri contano solo per la copertura); since = primo giorno in servizio, '' se da sempre
+ *   cells { iso: { id: { v, subV, customMinutes, perm } } }   tutti i mesi letti
+ *   first, last (iso)  primo e ultimo giorno letti;  from, to (iso)  periodo da creare
+ *   cov { M, P, N }, diurni [{from,m,p}], maxFerie, custom, order [{id,on}] (la classifica, dalla più importante) */
+function prepare(S) {
+    const days = []; for(let d = S.first; d <= S.last; d = addDays(d, 1)) days.push(d);
+    const at = {}; days.forEach((d, i) => at[d] = i);
+    const cell = (id, i) => (S.cells[days[i]] || {})[id];
+    const code = {}; S.ops.forEach(o => code[o.id] = days.map((d, i) => codeOf(S, cell(o.id, i), i ? cell(o.id, i - 1) : null)));
+    return { S, days, at, cell, code, dMin: days.map(d => diurni(S, d)), sun: days.map(d => dateOf(d).getDay() === 0), hol: days.map(isHol), act: S.ops.filter(o => o.in), oth: S.ops.filter(o => !o.in) };
+}
+const isWorkCache = new WeakMap(); const workOf = D => { let f = isWorkCache.get(D.S); if(!f) isWorkCache.set(D.S, f = isWorkIn(D.S)); return f; };
+
+// ── ore di un giorno già scritto, come le conta l'app (senza riporti dell'anno prima) ──
+const CYC_NEXT = { P: 'M', M: 'N', N: 'SM', SM: 'R', R: 'P' }, CYC_ABS = { f: 1, v: 1, r: 1, m: 1, p: 1, c: 1, nl: 1, gr: 1, s: 1, l: 1, a: 1, k: 1, pl: 1 };
+function turnCode(c) { const v = rawOf(c); if(/^[a-z]/.test(v)) return 'd'; let u = v.toUpperCase().replace(/\s+/g, ''); if(u === 'M+N' || u === 'MN') return 'N'; if(u === 'S') u = 'SM'; return CYC_NEXT[u] ? u : ''; }
+function absMin(D, o, i) {
+    const c = D.cell(o.id, i), sb = subOf(c), wd = o.contract * 60 / 6;
+    if(sb === 'pn') return UP_MIN.N;
+    if(CYC_ABS[sb]) {
+        const inB = j => j >= 0 && j < D.days.length && (CYC_ABS[subOf(D.cell(o.id, j))] || ['ng', 'pn'].includes(subOf(D.cell(o.id, j))));
+        let st = i; while(inB(st - 1)) st--;
+        const before = st > 0 ? turnCode(D.cell(o.id, st - 1)) : '';
+        if(before === 'd' && st === i && !inB(i + 1) && i + 1 < D.days.length && turnCode(D.cell(o.id, i + 1)) === 'd') return sb === 'nl' ? wd : D.dMin[i].m;
+        let k = before && before !== 'd' ? before : 'R', flat = false;
+        for(let j = st; j <= i; j++) { const own = turnCode(D.cell(o.id, j)), s = subOf(D.cell(o.id, j)); flat = false;
+            if(s === 'pn') k = 'N'; else if(own && own !== 'd') k = own; else if(j === st && before === 'd' && s === 'nl') flat = true; else k = CYC_NEXT[k]; }
+        return flat ? wd : UP_MIN[k];
+    }
+    if(turnCode(c) === 'R') return 0;
+    return D.sun[i] ? 0 : wd;
+}
+function codeMin(D, i, c) { if(c === 'm' || c === 'p') return D.dMin[i][c]; if(UP_MIN[c] !== undefined) return UP_MIN[c]; const k = customOf(D.S, c); return k && k.kind === 'work' && k.from && k.to ? rangeMin(k.from + '-' + k.to) : 0; }
+function writtenMin(D, o, i) {
+    const c = D.cell(o.id, i); if(!c) return 0;
+    if(c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '') return Math.round(+c.customMinutes * 60) || 0;
+    const k = D.code[o.id][i]; return k === 'ABS' ? absMin(D, o, i) : codeMin(D, i, k);
+}
+
+// ── classifica: le regole che il ritocco sa migliorare, e quelle che si possono solo controllare ──
+const CHECKS = ['copertura', 'riposo-smonto', 'max7', 'mrp', 'dopo-smonto', 'festivo', 'max2', 'accorpati', 'domeniche', 'riposo-extra', 'mn-ultima'];
+const IX = {}; CHECKS.forEach((c, i) => IX[c] = i);
+const ruleOn = (S, id) => { const r = S.order.find(x => x.id === id); return !r || r.on !== false; };
+
+// ── modello: act, days (periodo), hist (14 giorni prima), fin (com'è la proposta), wr (si può scrivere) ──
+function model(D, plan, own) {   // own: le domeniche si contano solo nel periodo (controllo dei turni scritti)
+    const S = D.S, i0 = D.at[S.from], i1 = D.at[S.to], n = i1 - i0 + 1, work = workOf(D);
+    const M = { D, i0, n, act: D.act, cur: {}, fin: {}, wr: {}, hc: {}, base: {}, s0: {}, am: {}, due: {}, work, need: nights(D) };
+    const y0 = D.at[S.from.slice(0, 4) + '-01-01'] || 0;
+    D.act.forEach(o => {
+        const C = D.code[o.id];
+        M.cur[o.id] = C.slice(i0, i1 + 1); M.fin[o.id] = M.cur[o.id].slice(); M.wr[o.id] = M.cur[o.id].map((c, k) => !!plan && !c && isFree(D.cell(o.id, i0 + k)) && !(o.since && D.days[i0 + k] < o.since));
+        M.hc[o.id] = C.slice(Math.max(0, i0 - 14), i0);
+        M.due[o.id] = o.contract * 60 / 7;
+        M.am[o.id] = M.cur[o.id].map((c, k) => c ? writtenMin(D, o, i0 + k) : 0);
+        let b = 0; if(!own) for(let i = y0; i < i0; i++) if(D.sun[i] && !work(C[i])) b++; M.base[o.id] = b;
+        // saldo di partenza: da inizio anno (o dal primo giorno in servizio), al massimo ±14 h
+        let run = 0, on = false; for(let i = y0; i < i0; i++) { if(C[i]) on = true; if(on) run += writtenMin(D, o, i) - M.due[o.id]; } M.s0[o.id] = Math.max(-840, Math.min(840, run));
+    });
+    if(plan) plan.changes.forEach(c => { const k = D.at[c.iso] - i0; if(k >= 0 && k < n && M.wr[c.id][k]) M.fin[c.id][k] = c.v === 'S' ? 'SM' : c.v; });
+    M.sun = D.sun.slice(i0, i1 + 1); M.hol = D.hol.slice(i0, i1 + 1);
+    M.oth = M.sun.map((x, k) => { const t = { m: 0, p: 0, n: 0 }; D.oth.forEach(o => { const c = D.code[o.id][i0 + k]; if(isMorn(c)) t.m++; if(isAft(c)) t.p++; if(isNight(c)) t.n++; }); return t; });
+    M.week = M.sun.map((x, k) => { const d = dateOf(D.days[i0 + k]); return addDays(D.days[i0 + k], -((d.getDay() + 6) % 7)); });
+    M.nf = new Set();
+    return M;
+}
+// notti al giorno: il minimo, o quante se ne fanno più spesso nei 36 giorni prima del periodo (infermieri: 3)
+function nights(D) {
+    const f = {}, i0 = D.at[D.S.from]; for(let i = Math.max(0, i0 - 36); i < i0; i++) { let n = 0; D.S.ops.forEach(o => { if(isNight(D.code[o.id][i])) n++; }); f[n] = (f[n] || 0) + 1; }
+    let mo = 0, best = -1; Object.keys(f).forEach(n => { if(f[n] > best || (f[n] === best && +n > mo)) { best = f[n]; mo = +n; } });
+    return Math.min(5, Math.max(D.S.cov.N || 1, mo));
+}
+const cellMin = (M, id, k) => { const c = M.fin[id][k]; return M.cur[id][k] ? M.am[id][k] : codeMin(M.D, M.i0 + k, c); };
+// saldo ore giorno per giorno; a fine settimana conta quanto esce da ±7 h (a quarti d'ora)
+function saldo(M, id, out) { let run = M.s0[id], pen = 0; for(let k = 0; k < M.n; k++) { run += cellMin(M, id, k) - M.due[id]; if(M.sun[k] || k === M.n - 1) { const o = Math.abs(run) - 420; if(o > 0) pen += Math.ceil(o / 15); if(out) out.push(run); } } return pen; }
+
+// quante volte una persona non rispetta ogni regola; ex = elenco dei casi (id, giorno)
+function person(M, id, ex) {
+    const v = new Array(CHECKS.length).fill(0), H = M.hc[id], F = M.fin[id], S = H.concat(F), o = H.length;
+    const add = (i, k) => { v[i]++; if(ex) (ex[i] = ex[i] || []).push([id, k]); };
+    let streak = 0, mr = 0, af = 0;
+    for(let j = 0; j < S.length; j++) {
+        const c = S[j], k = j - o; streak = M.work(c) ? streak + 1 : 0; mr = isMorn(c) ? mr + 1 : 0; af = isAft(c) ? af + 1 : 0;
+        if(k < 0) continue;
+        const p = S[j - 1] || '', p2 = S[j - 2] || '', n = S[j + 1];
+        if(p === 'SM' && c && !isRest(c) && c !== 'ABS') add(1, k);
+        if(streak > 7) add(2, k);
+        if(c === 'r') { if(isAft(p)) add(3, k); if(n !== undefined && isMorn(n)) add(3, k); if(M.hol[k]) add(5, k); }
+        if(p2 === 'SM' && p === 'R' && (c === 'm' || c === 'p')) add(4, k);
+        if(mr > 2 || af > 2) add(6, k);
+        if(c === 'M+N') add(10, k);
+    }
+    let w = '', b = 0, pr = false;
+    for(let k = 0; k <= M.n; k++) { if(k === M.n || M.week[k] !== w) { if(b > 1) v[7] += b - 1; if(k === M.n) break; w = M.week[k]; b = 0; pr = false; } const r = F[k] === 'r'; if(r && !pr) b++; pr = r; }
+    v[9] = saldo(M, id);
+    return v;
+}
+const sundays = (M, id) => { let n = M.base[id]; for(let k = 0; k < M.n; k++) if(M.sun[k] && !M.work(M.fin[id][k])) n++; return n; };
+function count(M, k) { let m = M.oth[k].m, p = M.oth[k].p, n = M.oth[k].n; M.act.forEach(o => { const c = M.fin[o.id][k]; if(isMorn(c)) m++; if(isAft(c)) p++; if(isNight(c)) n++; }); return { m, p, n }; }
+const cover = (M, k) => { const c = count(M, k), C = M.D.S.cov; return Math.max(0, C.M - c.m) + Math.max(0, C.P - c.p) + Math.max(0, M.need - c.n); };
+const balance = (M, k) => { const c = count(M, k); return (c.m - c.p) * (c.m - c.p); };
+function total(M, C) {
+    const t = new Array(CHECKS.length).fill(0); let s = 0, q = 0;
+    M.act.forEach(o => { const v = C.p[o.id]; for(let i = 0; i < v.length; i++) t[i] += v[i]; const x = C.su[o.id]; s += x; q += x * x; });
+    let cov = 0, bal = 0; for(let k = 0; k < M.n; k++) { cov += C.cov[k]; bal += C.bal[k]; }
+    t[0] = cov; t[8] = Math.round((q - s * s / (M.act.length || 1)) * 10); t.push(bal);   // ultimo: mattine e pomeriggi pari, a parità di tutto
+    return t;
+}
+const makeCache = M => { const C = { p: {}, su: {}, cov: [], bal: [] }; for(let k = 0; k < M.n; k++) { C.cov.push(cover(M, k)); C.bal.push(balance(M, k)); } M.act.forEach(o => { C.p[o.id] = person(M, o.id); C.su[o.id] = sundays(M, o.id); }); return C; };
+const orderOf = S => S.order.filter(x => x.on !== false && IX[x.id] !== undefined).map(x => IX[x.id]);
+function better(a, b, ord) { for(const i of ord) { if(a[i] < b[i]) return true; if(a[i] > b[i]) return false; } const L = CHECKS.length; return a[L] < b[L]; }
+
+// ritocchi: solo mattine, pomeriggi e riposi dei diurnisti appena creati, e solo se la classifica migliora
+function improve(M, ms, tick) {
+    const ord = orderOf(M.D.S); if(!ord.length) return 0;
+    const C = makeCache(M); let best = total(M, C), fixes = 0; const t0 = Date.now(), over = () => Date.now() - t0 > ms;
+    const ok = (id, k) => M.wr[id][k] && /^[mpr]$/.test(M.fin[id][k]), dz = M.act.filter(o => M.wr[o.id].some((w, k) => w && /^[mpr]$/.test(M.fin[o.id][k])));
+    const tryMove = (cells, need) => {
+        const old = cells.map(([i, k]) => M.fin[i][k]); cells.forEach(([i, k, c]) => M.fin[i][k] = c);
+        const ps = [...new Set(cells.map(x => x[0]))], ks = [...new Set(cells.map(x => x[1]))], oP = ps.map(i => C.p[i]), oS = ps.map(i => C.su[i]), oC = ks.map(k => C.cov[k]), oB = ks.map(k => C.bal[k]);
+        ps.forEach(i => { C.p[i] = person(M, i); C.su[i] = sundays(M, i); }); ks.forEach(k => { C.cov[k] = cover(M, k); C.bal[k] = balance(M, k); });
+        const v = total(M, C);
+        if(need === undefined ? better(v, best, ord) : (v[need] < best[need] && !better(best, v, ord))) { best = v; fixes++; return true; }
+        cells.forEach(([i, k], j) => M.fin[i][k] = old[j]); ps.forEach((i, j) => { C.p[i] = oP[j]; C.su[i] = oS[j]; }); ks.forEach((k, j) => { C.cov[k] = oC[j]; C.bal[k] = oB[j]; });
+        return false;
+    };
+    const weeks = {}; for(let k = 0; k < M.n; k++) (weeks[M.week[k]] = weeks[M.week[k]] || []).push(k);
+    const W = Object.values(weeks);
+    for(let pass = 0; pass < 40 && !over(); pass++) {
+        let moved = false;
+        for(const ks of W) {
+            if(over()) break;
+            dz.forEach(a => ks.forEach(k => { const c = M.fin[a.id][k]; if(ok(a.id, k) && c !== 'r' && tryMove([[a.id, k, c === 'm' ? 'p' : 'm']])) moved = true; }));
+            dz.forEach(a => { for(let x = 0; x < ks.length; x++) for(let y = x + 1; y < ks.length; y++) { const k1 = ks[x], k2 = ks[y], F = M.fin[a.id]; if(ok(a.id, k1) && ok(a.id, k2) && F[k1] !== F[k2] && tryMove([[a.id, k1, F[k2]], [a.id, k2, F[k1]]])) moved = true; } });
+            for(let ai = 0; ai < dz.length; ai++) for(let bi = ai + 1; bi < dz.length; bi++) { const a = dz[ai].id, b = dz[bi].id, A = M.fin[a], B = M.fin[b];
+                ks.forEach(k => { if(ok(a, k) && ok(b, k) && A[k] !== B[k] && A[k] !== 'r' && B[k] !== 'r' && tryMove([[a, k, B[k]], [b, k, A[k]]])) moved = true; });
+                for(const k1 of ks) for(const k2 of ks) { if(k1 === k2) continue;
+                    if(ok(a, k1) && ok(b, k1) && ok(a, k2) && ok(b, k2) && A[k1] === 'r' && B[k1] !== 'r' && A[k2] !== 'r' && B[k2] === 'r' && tryMove([[a, k1, B[k1]], [b, k1, 'r'], [a, k2, 'r'], [b, k2, A[k2]]])) moved = true; } }
+        }
+        // buchi: un diurnista a riposo quel giorno viene richiamato, se nessuna regola più importante peggiora
+        if(ord.includes(0)) for(let k = 0; k < M.n && !over(); k++) { if(!C.cov[k]) continue; const c = count(M, k), to = c.m < M.D.S.cov.M ? 'm' : c.p < M.D.S.cov.P ? 'p' : ''; if(!to) continue;
+            for(const a of dz) if(ok(a.id, k) && M.fin[a.id][k] === 'r' && tryMove([[a.id, k, to]], 0)) { moved = true; break; } }
+        // ore: a chi esce da ±7 si aggiunge o si toglie un riposo
+        if(ord.includes(9)) dz.forEach(a => { if(over() || !C.p[a.id][9]) return; const runs = []; saldo(M, a.id, runs); const hi = runs.some(x => x > 420), lo = runs.some(x => x < -420);
+            for(let k = 0; k < M.n; k++) { if(!ok(a.id, k)) continue; const c = M.fin[a.id][k];
+                if(lo && c === 'r') { if(tryMove([[a.id, k, 'p']], 9) || tryMove([[a.id, k, 'm']], 9)) moved = true; } else if(hi && c !== 'r' && !M.sun[k]) { if(tryMove([[a.id, k, 'r']], 9)) moved = true; } } });
+        if(tick) tick(Math.min(1, (Date.now() - t0) / ms));
+        if(!moved) break;
+    }
+    return fixes;
+}
+// notti ancora scoperte: prima chi è di riposo, poi chi è di pomeriggio; mattina + notte solo se non c'è nessun altro, e a turno
+function nightFix(M) {
+    let fixed = 0; const L = M.n, mn = {}, cov = M.D.S.cov;
+    M.act.forEach(o => mn[o.id] = M.fin[o.id].filter(c => c === 'M+N').length);
+    for(let k = 0; k < L; k++) {
+        let guard = 0;
+        while(count(M, k).n < M.need && guard++ < 5) {
+            let best = null; const c0 = count(M, k), c1 = k + 1 < L ? count(M, k + 1) : null;
+            M.act.forEach(o => { const F = M.fin[o.id], W = M.wr[o.id], c = F[k]; if(!W[k] || !/^[mprMPR]$/.test(c)) return;
+                const pv = k > 0 ? F[k - 1] : (M.hc[o.id][M.hc[o.id].length - 1] || ''); if(isNight(pv) || pv === 'SM') return;
+                let extra = 0;
+                if(k + 1 < L) { const nx = F[k + 1]; if(!W[k + 1]) return;
+                    if(/^[mpr]$/.test(nx)) extra = 0; else if(nx === 'R') extra = 3000; else if(nx === 'M' && c1.m > cov.M) extra = 5000; else if(nx === 'P' && c1.p > cov.P) extra = 5000; else return; }
+                if(k + 2 < L && !W[k + 2] && M.work(F[k + 2])) return;   // il giorno dopo lo smonto c'è già un turno scritto: il riposo salterebbe
+                if(/^[pP]$/.test(c) && c0.p <= cov.P) return;
+                if(c === 'R' && !/^[mpr]$/.test(F[k + 1] || 'r')) return;
+                // sette giorni di fila e riposo dopo lo smonto contano più di tutto: chi li romperebbe viene per ultimo
+                let run = 2; for(let j = k - 1; run < 12; j--) { const x = j >= 0 ? F[j] : M.hc[o.id][M.hc[o.id].length + j]; if(!x || !M.work(x)) break; run++; }
+                if(run > 7) extra += 20000; if(k + 2 < L && /^[MPN]/.test(F[k + 2])) extra += 20000;
+                const cost = extra + (/^[rR]$/.test(c) ? 0 : /^[pP]$/.test(c) ? 100 : 1000 + 2000 * mn[o.id]) + F.filter(isNight).length;
+                if(!best || cost < best.cost) best = { id: o.id, cost, c }; });
+            if(!best) break;
+            const F = M.fin[best.id], isM = /^[mM]$/.test(best.c); F[k] = isM ? 'M+N' : 'N'; if(isM) mn[best.id]++;
+            if(k + 1 < L) F[k + 1] = 'SM';
+            if(k + 2 < L && M.wr[best.id][k + 2] && /^[mp]$/.test(F[k + 2])) F[k + 2] = 'r';
+            fixed++;
+        }
+    }
+    return fixed;
+}
+
+// ── GTEngine sull'anno: si prendono solo le caselle che erano vuote nel periodo scelto ──
+function enginePlan(D) {
+    const S = D.S, hist = {}, on = id => ruleOn(S, id);
+    D.days.forEach((iso, i) => { const h = {}; D.act.forEach(o => { const c = D.code[o.id][i]; if(!c) return; h[o.id] = c === 'ABS' ? { v: '', sub: subOf(D.cell(o.id, i)) || 'x' } : { v: c === 'SM' ? 'S' : c, sub: '' }; }); hist[iso] = h; });
+    const rules = { blocks: on('blocchi5'), maxFerie: on('max-ferie'), mBeforeRest: on('mrp'), altMP: on('max2'), eqFest: on('domeniche') || on('festivi-media'), eqOp: on('equita365'), weekendRest: on('weekend'), friRest: on('venerdi'), moveRest: S.order.some(x => x.id === 'riposo-spostato' && x.on), balance: on('riposo-extra'), noFestRest: on('festivo'), sunEq: on('domeniche') };
+    const opts = { turni: 'pmnsr', nights: Math.max(1, Math.min(2, S.cov.N || 1)), covM: S.cov.M, covP: S.cov.P, maxFerie: S.maxFerie, maxRun: 7, lookAhead: true, minBlock: S.minBlock || 21, rules };
+    const ops = D.act.map(o => ({ id: o.id, name: o.name, from: o.since || '' })), planOf = {}, plans = [], swaps = [], issues = [], changes = [];
+    const modelAt = iso => diurni(S, iso).m <= 370 ? '6h' : '7h12';
+    for(let y = +S.from.slice(0, 4); y <= +S.to.slice(0, 4); y++) {
+        const segs = []; for(let d = y + '-01-01'; d <= y + '-12-31'; d = addDays(d, 1)) { const mo = modelAt(d), l = segs[segs.length - 1]; if(!l || l.mo !== mo) segs.push({ mo, a: d, b: d }); else l.b = d; }
+        segs.forEach(sg => { if(sg.b < S.from || sg.a > S.to) return;
+            const P = GT.generate({ year: y, ops, hist, histRep: {}, holidays: holidaysFor(y), opts: Object.assign({}, opts, { model: sg.mo }), extraAbs: [] }); plans.push(P);
+            Object.keys(P.cells).forEach(iso => { if(iso < sg.a || iso > sg.b) return; planOf[iso] = P; const H = hist[iso] = hist[iso] || {};
+                Object.keys(P.cells[iso]).forEach(id => { const c = P.cells[iso][id]; if(c && !c.off && (c.v || c.sub) && !H[id]) H[id] = { v: c.v, sub: c.sub, gen: true }; }); }); });
+    }
+    for(let iso = S.from; iso <= S.to; iso = addDays(iso, 1)) { const P = planOf[iso]; if(!P) continue; const i = D.at[iso];
+        D.act.forEach(o => { const c = P.cells[iso][o.id]; if(!c || c.off || c.sub || !c.v || c.fixed || D.code[o.id][i]) return; changes.push({ iso, id: o.id, v: c.v }); }); }
+    plans.forEach(P => { const inP = x => planOf[x.iso] === P && x.iso >= S.from && x.iso <= S.to;
+        (P.swaps || []).forEach(x => { if(inP(x)) swaps.push({ iso: x.iso, out: x.out, in: x.in }); });
+        (P.issues || []).forEach(x => { if(x.kind !== 'rep' && inP(x)) issues.push({ iso: x.iso, text: x.text }); }); });
+    return { changes, swaps, issues };
+}
+
+// ── rapporto: ogni regola con quanti casi e quali, poi i numeri di ognuno ──
+function report(M, own) {
+    const D = M.D, S = D.S, ex = {}, C = { p: {} }, out = {}, day = k => D.days[M.i0 + k];
+    M.act.forEach(o => C.p[o.id] = person(M, o.id, ex));
+    const put = (id, n, list, txt) => out[id] = { n, ex: list || [], txt: txt || '' };
+    ['riposo-smonto', 'max7', 'mrp', 'dopo-smonto', 'festivo', 'max2', 'mn-ultima'].forEach(id => { const l = (ex[IX[id]] || []).map(([p, k]) => [day(k), p]).sort((a, b) => a[0] < b[0] ? -1 : 1); put(id, l.length, l); });
+    put('accorpati', M.act.reduce((a, o) => a + C.p[o.id][7], 0));
+    const holes = []; for(let k = 0; k < M.n; k++) { const c = count(M, k); [['mattina', S.cov.M - c.m], ['pomeriggio', S.cov.P - c.p], ['notte', M.need - c.n]].forEach(([t, d]) => { if(d > 0) holes.push([day(k), '', (d > 1 ? 'mancano ' + d : 'manca 1') + ' di ' + t]); }); }
+    put('copertura', holes.length, holes);
+    const people = M.act.map(o => { const r = []; saldo(M, o.id, r); const F = M.fin[o.id], x = { id: o.id, nights: 0, sun: sundays(M, o.id), hol: 0, holAv: 0, mn: 0, abs: 0, m: 0, p: 0, rest: 0, end: r.length ? r[r.length - 1] / 60 : 0, out: r.filter(v => Math.abs(v) > 420).length };
+        F.forEach((c, k) => { if(isNight(c)) x.nights++; if(c === 'M+N') x.mn++; if(c === 'ABS') x.abs++; if(isMorn(c)) x.m++; if(isAft(c)) x.p++; if(isRest(c)) x.rest++; if(M.hol[k] && !M.sun[k] && c !== 'ABS') { x.holAv++; if(M.work(c)) x.hol++; } }); return x; });
+    const nm = id => (S.ops.find(o => o.id === id) || {}).name || id, span = (f, u) => { if(!people.length) return ''; const l = people.slice().sort((a, b) => f(a) - f(b)), a = l[0], b = l[l.length - 1]; return `da ${u(f(a))} (${nm(a.id)}) a ${u(f(b))} (${nm(b.id)})`; }, diff = f => people.length ? Math.max(...people.map(f)) - Math.min(...people.map(f)) : 0;
+    const hh = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' h';
+    put('domeniche', diff(x => x.sun) > 2 ? diff(x => x.sun) : 0, [], (diff(x => x.sun) ? span(x => x.sun, x => x) : people.length ? people[0].sun + ' per tutti' : '') + (own ? ' nel periodo' : ' nell’anno'));
+    put('riposo-extra', people.reduce((a, x) => a + x.out, 0), [], 'saldo a fine periodo ' + span(x => x.end, hh));
+    put('equita365', 0, [], 'notti nel periodo ' + span(x => x.nights, x => x));
+    const rate = x => x.holAv ? Math.round(100 * x.hol / x.holAv) : 0; put('festivi-media', 0, [], 'festivi lavorati su quelli in cui era disponibile ' + span(rate, x => x + '%'));
+    // ferie: troppi insieme (la creazione non mette ferie: sono già scritte)
+    const fer = []; for(let k = 0; k < M.n; k++) { const n = S.ops.filter(o => ['f', 'v'].includes(subOf(D.cell(o.id, M.i0 + k)))).length; if(n > S.maxFerie) fer.push([day(k), '', n + ' in ferie']); } put('max-ferie', fer.length, fer);
+    // blocchi da turnista: dal primo all'ultimo giorno di fila in turno (notte o smonto ogni 5 giorni); oltre 40 giorni = 5 settimane e più di 5 giorni
+    const lng = []; M.act.forEach(o => { const seq = D.code[o.id].slice(0, M.i0).concat(M.fin[o.id]); let st = -1, last = -1;
+        const end = () => { if(st >= 0 && last - st + 1 > 40 && last >= M.i0) lng.push([D.days[Math.max(st, 0)], o.id, (last - st + 1) + ' giorni in turno']); };
+        seq.forEach((c, i) => { if(c === 'N' || c === 'SM') { if(st < 0 || i - last > 6) { end(); st = i; } last = i; } }); end(); });
+    put('blocchi5', lng.length, lng);
+    const days = []; for(let k = 0; k < M.n; k++) days.push(count(M, k));
+    return { rules: out, people, days, need: { M: S.cov.M, P: S.cov.P, N: M.need } };
+}
+
+// crea la proposta. S.only: 'turn' = solo turnisti, 'diur' = solo diurnisti, '' = tutto
+function create(S, tick) {
+    const t0 = Date.now(), D = prepare(S), plan = enginePlan(D), M = model(D, plan), before = report(model(D, null));
+    const nf = nightFix(M), fixes = improve(M, S.ms || 12000, tick) + nf, cells = {}; let n = 0;
+    D.act.forEach(o => { const row = {}; M.fin[o.id].forEach((c, k) => { if(!M.wr[o.id][k] || !c || M.cur[o.id][k]) return; row[D.days[M.i0 + k]] = c; n++; }); cells[o.id] = row; });
+    // i casi che c'erano già nei turni scritti si tengono separati da quelli nati con la creazione
+    const after = report(M); Object.keys(after.rules).forEach(id => { const was = new Set(before.rules[id].ex.map(x => x[0] + x[1] + (x[2] || ''))), R = after.rules[id]; R.old = R.ex.filter(x => was.has(x[0] + x[1] + (x[2] || ''))).length; R.ex = R.ex.filter(x => !was.has(x[0] + x[1] + (x[2] || ''))); });
+    return { from: S.from, to: S.to, n, cells, swaps: plan.swaps, issues: plan.issues, fixes, before, after, ms: Date.now() - t0 };
+}
+function check(S) { return { from: S.from, to: S.to, after: report(model(prepare(S), null, true), true) }; }
+// chi partecipa: chi ha turni scritti nelle settimane intorno a oggi, a tempo pieno (il motore conta 36 ore a settimana).
+// Così entrano anche gli operatori aggiunti a mano (l'app li salta) e chi inizia fra poco, dal suo primo giorno.
+function roster(S, today, choice) {
+    const a = addDays(today, -28), b = addDays(today, 28);
+    S.ops.forEach(o => {
+        let n = 0, first = ''; for(let d = S.first; d <= S.last; d = addDays(d, 1)) { if(isFree((S.cells[d] || {})[o.id])) continue; if(!first) first = d; if(d >= a && d <= b) n++; }
+        o.since = first && first > addDays(today, -60) ? first : ''; o.n = n;
+        o.why = o.contract !== 36 ? 'contratto da ' + o.contract + ' ore: si fa a mano' : n < 10 ? 'non ha turni in queste settimane' : '';
+        o.lock = o.contract !== 36 || !first; o.in = o.lock ? false : choice && choice[o.id] !== undefined ? !!choice[o.id] : !o.why;
+    });
+    return S;
+}
+// da dove partire: il primo giorno da domani da cui, per una settimana di fila, manca sempre il turno a qualcuno (da lì i
+// turni sono ancora da fare). Le caselle vuote sparse prima di quel giorno si elencano e basta: di solito sono volute.
+function firstEmpty(S, min) {
+    const act = S.ops.filter(o => o.in), loose = [], miss = d => act.filter(o => !(o.since && d < o.since) && isFree((S.cells[d] || {})[o.id]));
+    for(let d = min; d <= S.last; d = addDays(d, 1)) { const e = miss(d); if(!e.length) continue;
+        let k = 1; while(k < 7 && addDays(d, k) <= S.last && miss(addDays(d, k)).length) k++;
+        if(k === 7 || addDays(d, k) > S.last) return { from: d, loose };
+        e.forEach(o => loose.push([d, o.id])); }
+    return { from: '', loose };
+}
+
+const API = { create, check, roster, firstEmpty, isFree, rawOf, subOf, codeOf, isHol, addDays, isoOf, dateOf, CHECKS };
+if(typeof self !== 'undefined') self.AutoMotore = API;
+if(typeof module !== 'undefined' && module.exports) module.exports = API;
+})();
