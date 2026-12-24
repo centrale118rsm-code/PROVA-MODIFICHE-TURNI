@@ -2,10 +2,9 @@
     function esc(s) { return (s===undefined||s===null?'':String(s)).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
     // ── Registro errori per il pannello admin: gli errori finiscono nella sessione su Firebase (campo "errors").
     // Nessun effetto visibile: si raccolgono e si inviano in silenzio (al massimo 25 diversi per sessione).
-    // Librerie caricate solo quando servono (Excel: import/export e modalità Excel; Chart: grafico del dettaglio ore)
-    const LIBS = { excel: 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js', chart: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js' }, libLoading = {};
+    // Librerie caricate solo quando servono (Chart: grafico del dettaglio ore)
+    const LIBS = { chart: 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js' }, libLoading = {};
     function loadLib(k) {
-        if(k === 'excel' && typeof ExcelJS !== 'undefined') return Promise.resolve();
         if(k === 'chart' && typeof Chart !== 'undefined') return Promise.resolve();
         return libLoading[k] || (libLoading[k] = new Promise((res, rej) => {
             const sc = document.createElement('script'); sc.src = LIBS[k]; sc.async = true;
@@ -40,7 +39,6 @@
             return orig.apply(console, a);
         };
     })();
-    const FILE_NAME = "turni.xlsx?v=" + new Date().getTime();
     const MONTH_MAP = { "GENNAIO":0,"FEBBRAIO":1,"MARZO":2,"APRILE":3,"MAGGIO":4,"GIUGNO":5,"LUGLIO":6,"AGOSTO":7,"SETTEMBRE":8,"OTTOBRE":9,"NOVEMBRE":10,"DICEMBRE":11 };
     const FIXED_HOLIDAYS = {
         "0-1":"CAPODANNO","0-6":"EPIFANIA","1-5":"S. AGATA","2-25":"ARENGO","3-1":"REGGENZA",

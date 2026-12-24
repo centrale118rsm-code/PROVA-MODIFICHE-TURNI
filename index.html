@@ -68,7 +68,7 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,add_task,arrow_downward,arrow_selector_tool,arrow_upward,backup,badge,balance,beach_access,bedtime,bolt,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,dock_to_bottom,done_all,donut_large,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,highlight,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,more_horiz,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,swap_vert,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=99">
+    <link rel="stylesheet" href="css/app.css?v=100">
     <link rel="stylesheet" href="css/chat.css?v=7">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
@@ -295,14 +295,7 @@
         <div class="spl-team">Autisti soccorritori</div>
         <div class="spl-ver" id="splash-ver">Versione 2026.12.24</div>
     </div>
-    <div id="manual-upload">
-        <p style="color:#ef4444;font-weight:bold;font-size:1.1rem;margin-bottom:10px">⚠️ File automatico non trovato</p>
-        <p style="color:var(--text-sec);font-size:0.9rem;margin:0">Carica file Excel (turni.xlsx)</p>
-        <label for="file-input" class="file-label">
-            <span class="material-icons-round">upload_file</span> CARICA FILE (.xlsx)
-        </label>
-        <input type="file" id="file-input" accept=".xlsx">
-    </div>
+    <div id="manual-upload"></div>
 </div>
 
 <div id="shift-modal" onclick="closeShiftModal(event)">
@@ -482,7 +475,7 @@
 
             <div class="admin-tab-panel" id="admin-tab-operatori">
                 <div class="admin-section-label"><span class="material-icons-round" style="font-size:14px">people</span> Nomi Operatori</div>
-                <div style="font-size:0.8rem;color:var(--text-sec);margin-bottom:12px;">Il nome originale arriva dal file Excel. Puoi impostare un nome personalizzato mostrato nell'app: verrà applicato a tutti.</div>
+                <div style="font-size:0.8rem;color:var(--text-sec);margin-bottom:12px;">Puoi impostare un nome personalizzato mostrato nell'app: verrà applicato a tutti.</div>
                 <div id="admin-operators-list"></div>
                 <button class="btn-admin-save" onclick="saveAdminOperators()"><span class="material-icons-round">save</span> SALVA NOMI (per tutti)</button>
             </div>
@@ -650,7 +643,7 @@
                 </div>
                 <div class="ab-kpis" id="ab-kpis"></div>
                 <div class="hg-wrap" id="ab-grid"></div>
-                <p class="hg-note">Ogni anno: 31 giorni di congedo ordinario, 6 permessi straordinari e 2 permessi notte (un permesso notte usa anche un permesso straordinario). Le assenze che cadono su un riposo non contano. Le assenze dei turnisti seguono il ciclo del turno come nel file Excel: dopo il turno del giorno prima si continua con pomeriggio, mattina, notte, smonto e riposo (il riposo vale 0 ore e non scala). Tocca un operatore per il dettaglio.</p>
+                <p class="hg-note">Ogni anno: 31 giorni di congedo ordinario, 6 permessi straordinari e 2 permessi notte (un permesso notte usa anche un permesso straordinario). Le assenze che cadono su un riposo non contano. Le assenze dei turnisti seguono il ciclo del turno: dopo il turno del giorno prima si continua con pomeriggio, mattina, notte, smonto e riposo (il riposo vale 0 ore e non scala). Tocca un operatore per il dettaglio.</p>
             </div>
             <div id="ab-view-detail" style="display:none"></div>
         </div>
@@ -751,7 +744,6 @@
                     <button data-sec="bozza" onclick="ccGo('bozza')"><span class="msym">event_upcoming</span><span>Bozza del mese</span></button>
                     <button data-sec="ferie" onclick="ccGo('ferie')"><span class="msym">beach_access</span><span>Regole ferie</span></button>
                     <button data-sec="coppie" onclick="ccGo('coppie')"><span class="msym">diversity_3</span><span>Chi lavora con chi</span></button>
-                    <button data-sec="importa" onclick="ccGo('importa')"><span class="msym">upload_file</span><span>Importa da Excel</span></button>
                     <button data-sec="dati" onclick="ccGo('dati')"><span class="msym">shield</span><span>Dati e backup</span></button>
                     <button data-sec="impostazioni" onclick="ccGo('impostazioni')"><span class="msym">settings</span><span>Impostazioni</span></button>
                 </div>
@@ -1338,7 +1330,7 @@
             <label>Chi<select id="dl-who" onchange="desLogSet()"></select></label>
             <label class="dl-ck" style="display:none"><input type="checkbox" id="dl-ps" onchange="desLogSet()"> Solo PC Pronto Soccorso</label>
             <span id="dl-count"></span>
-            <button onclick="desLogCsv()" title="Scarica per Excel"><span class="material-icons-round">download</span>Scarica</button>
+            <button onclick="desLogCsv()" title="Scarica l’elenco"><span class="material-icons-round">download</span>Scarica</button>
         </div>
         <div class="dl-body" id="dl-body"></div>
     </div>
@@ -1352,37 +1344,36 @@
     </table>
 </div>
 
-<script src="js/01-avvio.js?v=6"></script>
-<script src="js/02-autisti.js?v=34"></script>
-<script src="js/03-admin.js?v=8"></script>
+<script src="js/01-avvio.js?v=7"></script>
+<script src="js/02-autisti.js?v=35"></script>
+<script src="js/03-admin.js?v=9"></script>
 <script src="js/excel-ore-2026.js?v=2"></script>
-<script src="js/04-preferenze-menu.js?v=51"></script>
-<script src="js/05-regole-opzioni.js?v=20"></script>
+<script src="js/04-preferenze-menu.js?v=52"></script>
+<script src="js/05-regole-opzioni.js?v=21"></script>
 <script src="js/06-ferie-desiderate.js?v=35"></script>
-<script src="js/07-squadra-notifiche-excel.js?v=10"></script>
-<script src="js/08-funzioni-autisti.js?v=34"></script>
-<script src="js/09-note-mia-pagina-stampa.js?v=30"></script>
-<script src="js/10-coordinatore.js?v=24"></script>
-<script src="js/11-modifica-calendario.js?v=12"></script>
-<script src="js/12-reperibilita.js?v=27"></script>
+<script src="js/07-squadra-notifiche-excel.js?v=11"></script>
+<script src="js/08-funzioni-autisti.js?v=35"></script>
+<script src="js/09-note-mia-pagina-stampa.js?v=31"></script>
+<script src="js/10-coordinatore.js?v=25"></script>
+<script src="js/11-modifica-calendario.js?v=13"></script>
+<script src="js/12-reperibilita.js?v=28"></script>
 <script src="js/13-leggera-e-avvio-finale.js?v=20"></script>
 <script src="js/14-equita-nuova.js?v=9"></script>
 <script src="js/15-ritocchi.js?v=4"></script>
 <script src="js/16-chat.js?v=11"></script>
-<script src="js/17-vista-excel.js?v=3"></script>
 <script src="js/18-mi-offro.js?v=18"></script>
 <script src="js/19-gioco.js?v=2"></script>
-<script src="js/20-vista-ancora.js?v=3"></script>
+<script src="js/20-vista-ancora.js?v=4"></script>
 <script src="js/21-avvisi.js?v=7"></script>
 <script src="js/22-automatiche.js?v=10"></script>
 <script src="js/23-attivita.js?v=2"></script>
 <script src="js/24-giorni-evidenziati.js?v=1"></script>
 <script src="js/storico-ferie-dati.js?v=1"></script>
-<script src="js/25-storico-ferie.js?v=12"></script>
+<script src="js/25-storico-ferie.js?v=13"></script>
 <script src="js/27-motore-turni.js?v=5"></script>
-<script src="js/26-area-admin.js?v=12"></script>
+<script src="js/26-area-admin.js?v=13"></script>
 <script src="js/storico-feste-dati.js?v=1"></script>
-<script src="js/28-regole-feste.js?v=2"></script>
+<script src="js/28-regole-feste.js?v=3"></script>
 <script src="js/29-derby.js?v=3"></script>
 <script src="js/30-saldo-settimana.js?v=4"></script>
 <script src="js/31-sfondo-telefono.js?v=7"></script>
@@ -1399,7 +1390,7 @@
     </div>
     <div class="gd-body" id="gd-body"><div class="gd-wrap" id="gd-wrap"></div></div>
 </div>
-<script src="js/guida.js?v=18"></script>
+<script src="js/guida.js?v=19"></script>
 <!-- ══════════════ ESEMPIO RICHIESTE (solo nelle app PROVA) ══════════════
      Linguetta rossa sotto quella blu delle Richieste: apre una copia di esempio del
      portale Richieste (cartella richieste-esempio). Legge i dati veri ma tutto quello che

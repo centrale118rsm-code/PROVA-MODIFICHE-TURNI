@@ -464,10 +464,9 @@
     // SICUREZZA DEI DATI — salvataggi per singola casella, conferma, bozza, storico,
     // istantanee, backup, anni e passaggio definitivo a Firebase
     // ═══════════════════════════════════════════════════════════════════════
-    // Origine dei turni: 'excel' = turni.xlsx + modifiche (manualOverrides nel documento
-    // impostazioni); 'firebase' = i turni vivono solo su Firestore, un documento per mese
-    // ("turni_AAAA-MM", mappa cells) e l'Excel non viene più letto.
-    let dataSourceMode = 'excel', activeYear = 2026, archivedYears = [];
+    // I turni vivono solo su Firebase: un documento per mese ("turni_AAAA-MM", mappa cells).
+    const dataSourceMode = 'firebase';
+    let activeYear = 2026, archivedYears = [];
     let bootMode = null, appBooted = false;
     let configReadyResolve = null, configReadyDone = false;
     const configReady = new Promise(r => { configReadyResolve = r; });
@@ -640,8 +639,7 @@
         updateCoordToolbarState(); ccUpdateNavCounts(); ccRefreshIfOpen(); renderTableHead();
         if(res === 'queued') ccToast(navigator.onLine === false ? 'Senza rete: salvato sul dispositivo, verrà inviato appena torna la connessione.' : 'Connessione lenta: il salvataggio è partito e arriverà a breve (te lo confermo appena arriva).');
         else {
-            const n = 0;   // il promemoria "riporta su Excel" non serve più
-            ccToast(n ? `Salvato. Ricorda di riportare ${n} ${n===1?'modifica':'modifiche'} su Excel.` : 'Salvato: le modifiche sono visibili a tutti.');
+            ccToast('Salvato: le modifiche sono visibili a tutti.');
         }
         logInvalidateToday(); maybeDailySnapshot(); publishSaldiSoon();
         return true;
@@ -649,7 +647,7 @@
     function markLastSave() { try { localStorage.setItem('coord_last_save_' + DATA_NS, new Date().toISOString()); } catch(e) {} }
 
     // ── Bozza sul dispositivo: le modifiche non ancora salvate sopravvivono a chiusure e ricariche ──
-    function draftKey() { return 'coord_draft_v1_' + DATA_NS + (dataSourceMode === 'firebase' ? activeYear : 'excel'); }
+    function draftKey() { return 'coord_draft_v1_' + DATA_NS + activeYear; }
     let draftTimer = null;
     function draftSaveSoon() { clearTimeout(draftTimer); draftTimer = setTimeout(draftSaveNow, 600); }
     function draftSaveNow() {
@@ -691,7 +689,7 @@
         const content = {
             app:'turni-autisti', version:1, ns: DATA_NS, createdAt: new Date().toISOString(), createdBy: whoAmI(),
             mode: dataSourceMode, activeYear,
-            settings: { operatorConfig, nameOverrides, coordinatorName: coordinatorName || null, excelSyncedMarks },
+            settings: { operatorConfig, nameOverrides, coordinatorName: coordinatorName || null },
             reperibilita: { turni: repTurniSaved, cessioni: repRawCessioni }
         };
         const saved = JSON.parse(JSON.stringify(coordEditBaseline || {}));   // solo ciò che è confermato dal server
@@ -803,7 +801,7 @@
         if(!content || content.app !== 'turni-autisti') { ccToast('File non valido: non è un backup dei turni autisti.', true); return; }
         if(isViewingArchive()) { ccToast('Torna all’anno attivo prima di ripristinare.', true); return; }
         if(content.mode !== dataSourceMode || (content.mode === 'firebase' && +content.activeYear !== activeYear)) {
-            ccToast(`Questa copia è di un’altra situazione (${content.mode === 'firebase' ? 'Firebase ' + content.activeYear : 'Excel'}): non la ripristino per non mescolare i dati.`, true); return;
+            ccToast(`Questa copia è ${content.mode === 'firebase' ? 'del ' + content.activeYear : 'di quando i turni non si facevano ancora nell’app'}: non la ripristino per non mescolare i dati.`, true); return;
         }
         const when = new Date(content.createdAt).toLocaleString('it-IT');
         const ok = await ccConfirm('Ripristinare questa copia?', `Turni e reperibilità tornano com’erano il ${when}. Tutto ciò che è stato salvato dopo verrà sostituito (prima faccio comunque una copia di adesso, recuperabile).`, 'Ripristina', 'solid-danger');
@@ -812,12 +810,8 @@
             ccToast('Copia di sicurezza di adesso…');
             await takeSnapshot('prima-del-ripristino');
             const batch = db.batch(), now = new Date().toISOString();
-            if(content.mode === 'firebase') {
-                for(let m = 0; m < 12; m++) { const id = String(m + 1).padStart(2, '0'); batch.set(cfgRef(monthDocName(activeYear, m)), { cells: (content.turni || {})[id] || {}, updatedAt: now, restoredFrom: content.createdAt }); }
-                Object.keys(content.turniNext || {}).forEach(ym => { const [y, mm] = ym.split('-').map(Number); batch.set(cfgRef(monthDocName(y, mm - 1)), { cells: content.turniNext[ym], updatedAt: now, restoredFrom: content.createdAt }); });
-            } else {
-                batch.update(cfgRef('settings'), { manualOverrides: (content.settings || {}).manualOverrides || {}, excelSyncedMarks: (content.settings || {}).excelSyncedMarks || {} });
-            }
+            for(let m = 0; m < 12; m++) { const id = String(m + 1).padStart(2, '0'); batch.set(cfgRef(monthDocName(activeYear, m)), { cells: (content.turni || {})[id] || {}, updatedAt: now, restoredFrom: content.createdAt }); }
+            Object.keys(content.turniNext || {}).forEach(ym => { const [y, mm] = ym.split('-').map(Number); batch.set(cfgRef(monthDocName(y, mm - 1)), { cells: content.turniNext[ym], updatedAt: now, restoredFrom: content.createdAt }); });
             if(content.settings && content.settings.operatorConfig) batch.update(cfgRef('settings'), { operatorConfig: content.settings.operatorConfig, nameOverrides: content.settings.nameOverrides || {} });
             if(content.reperibilita) batch.set(repDocRef(), { turni: content.reperibilita.turni || {}, cessioni: content.reperibilita.cessioni || {}, updatedAt: now });
             addLogWrite(batch, [], 'Ripristino della copia del ' + when + (label ? ' (' + label + ')' : ''));
@@ -941,7 +935,7 @@
         const el = document.getElementById('sep-hist'); if(!el || el.dataset.key !== key) return;
         const rows = [];
         list.forEach(e => (e.items || []).forEach(it => { if(it.k === 'cell' && it.key === key) rows.push({ e, it }); }));
-        const val = v => v ? (describeOverrideValue(v) || '—') : 'come da Excel';
+        const val = v => v ? (describeOverrideValue(v) || '—') : 'com’era';
         el.innerHTML = rows.length ? rows.slice(0, 12).map(({ e, it }) => `<div class="sep-hist-row"><b>${esc(new Date(e.t).toLocaleString('it-IT', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }))}</b> · ${esc(String(e.who || '').split(' \u00b7 ')[0])}<br><span>${esc(val(it.prev))} → ${esc(val(it.next))}</span></div>`).join('')
             : `<small class="sep-hist-none">Nessun cambio salvato negli ultimi 30 giorni.</small>`;
     }
@@ -986,7 +980,7 @@
     }
     let monthUnsubs = [];
     // Ultimo salvataggio dei turni (il più recente "updatedAt" dei mesi): in modalità "solo app"
-    // è la data mostrata sotto il titolo e toccando il logo, al posto del caricamento di turni.xlsx.
+    // è la data mostrata sotto il titolo e toccando il logo.
     let fbLastSaveAt = null;
     function fbNoteSaveAt(doc) {
         const u = doc.exists ? doc.data().updatedAt : null; if(!u || typeof u !== 'string') return;
@@ -1053,55 +1047,6 @@
         appBooted = true;
         await hideLoader(splashMinTime);
     }
-    // Passaggio definitivo: i turni del calendario (Excel + modifiche) vengono copiati su Firebase,
-    // un documento per mese; le reperibilità "/R" dell'Excel diventano reperibilità dell'app.
-    async function ccMigrateToFirebase(skipConfirm) {
-        if(dataSourceMode === 'firebase') return;
-        if(netBlockWrite()) return;
-        if(pendingChangesCount()) { ccToast('Prima salva o scarta le modifiche in sospeso.', true); return; }
-        if(!excelParsedData.length || !finalData.length) { ccToast('Turni non ancora caricati: riprova tra poco.', true); return; }
-        const year = SHIFT_YEAR;
-        const ok = skipConfirm || await ccConfirm(`Passare definitivamente a Firebase?`,
-            `I turni del ${year} visibili ora a calendario vengono copiati su Firebase, mese per mese. Da quel momento l’app non legge più turni.xlsx: ogni turno si assegna solo da qui. Prima faccio una copia di sicurezza. Fallo solo quando l’Excel caricato è quello giusto.`,
-            'Copia e passa a Firebase', 'solid-danger');
-        if(!ok) return;
-        try {
-            ccToast('Copia di sicurezza…');
-            await takeSnapshot('prima-del-passaggio-a-firebase');
-            const header = finalData[0], months = {}, nextMonths = {};
-            let n = 0, nNext = 0;
-            for(let r = 1; r < finalData.length; r++) {
-                const ry = shiftRowYear(r);
-                if(ry !== year && ry !== year + 1) continue;
-                const mName = finalData[r][0].v, dNum = parseInt(finalData[r][1].v), mi = MONTH_MAP[mName];
-                if(mi === undefined || isNaN(dNum)) continue;
-                for(let i = 3; i < header.length; i++) {
-                    const c = finalData[r][i] || {};
-                    let v = (c.v || '').toString().trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
-                    const sv = (c.subV || '').toString().trim();
-                    const hasMin = c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '';
-                    if(!v && !sv && !hasMin) continue;
-                    const val = { v, subV: sv }; if(hasMin) val.customMinutes = c.customMinutes;
-                    // i mesi dell'anno dopo (es. gennaio in fondo all'Excel) vanno già nel documento di quell'anno
-                    if(ry === year) { (months[mi] = months[mi] || {})[overrideKey(header[i], mName, dNum)] = val; n++; }
-                    else { (nextMonths[mi] = nextMonths[mi] || {})[overrideKey(header[i], mName, dNum)] = val; nNext++; }
-                }
-            }
-            const excelTit = repExcelMap(), repTurni = {};
-            Object.keys(excelTit).forEach(d => { if((d.startsWith(year + '-') || d.startsWith((year + 1) + '-')) && !repHas(repTurniSaved, d)) repTurni[d] = excelTit[d]; });
-            const baseNames = (excelParsedData[0] || []).slice(3);
-            const batch = db.batch(), now = new Date().toISOString();
-            for(let m = 0; m < 12; m++) batch.set(cfgRef(monthDocName(year, m)), { cells: months[m] || {}, updatedAt: now, source: 'excel' });
-            Object.keys(nextMonths).forEach(m => batch.set(cfgRef(monthDocName(year + 1, +m)), { cells: nextMonths[m], updatedAt: now, source: 'excel' }));
-            if(Object.keys(repTurni).length) batch.set(repDocRef(), { turni: repTurni, cessioni: asExcelCessioni(repTurni), updatedAt: now }, { merge:true });
-            batch.set(cfgRef('settings'), { dataSource: 'firebase', activeYear: year, archivedYears: [], operatorConfig: Object.assign({}, operatorConfig, { baseNames }), migratedAt: now, autoSoloAppAt: now }, { merge:true });   // set: sull'ufficiale "settings" può non esistere ancora
-            addLogWrite(batch, [], `Passaggio a Firebase: ${n} turni del ${year}${nNext ? ` e ${nNext} del ${year + 1}` : ''} copiati dal file Excel`);
-            await batch.commit();
-            sessionStorage.setItem('fb_mode_reloaded', '1');
-            ccToast(`Fatto: ${n} turni copiati. Riapro l’app…`);
-            setTimeout(() => location.reload(), 1200);
-        } catch(e) { console.error('Migrazione non riuscita:', e); ccToast('Passaggio non riuscito: ' + (e.code || e.message) + '. Nulla è stato cambiato.', true); }
-    }
     // Anno nuovo: l'anno attivo viene chiuso (sola lettura, con la sua squadra e le ore di contratto)
     // e si apre il successivo, vuoto, con la stessa squadra.
     async function ccStartNewYear(skipConfirm) {
@@ -1133,8 +1078,6 @@
     // ── Capodanno: l'anno nuovo si apre da solo ──────────────────────────────
     // Al primo avvio dopo il 31 dicembre (o allo scoccare della mezzanotte con l'app aperta) l'anno
     // finito si chiude e resta consultabile in sola lettura da menu › Calendario › Anni passati.
-    // Se l'app legge ancora turni.xlsx, prima i turni (anno finito e anno nuovo) vengono copiati su
-    // Firebase, dove vivono gli anni archiviati; dopo il ricaricamento si chiude l'anno.
     let autoYearBusy = false, autoYearTimer = null;
     // 24/12/2026: un telefono con la data sbagliata non deve chiudere l'anno prima del tempo: si controlla la data del sito.
     // Senza risposta (o senza data) ci si fida dell'orologio, come prima.
@@ -1147,44 +1090,22 @@
     }
     async function autoYearRollover() {
         if(SERVER_MODE || autoYearBusy || !fbReady || !appBooted || isViewingArchive()) return;   // il capodanno lo fanno solo le app vere, non il motore
-        if(new Date().getFullYear() <= (dataSourceMode === 'firebase' ? activeYear : SHIFT_YEAR)) return;
+        if(new Date().getFullYear() <= activeYear) return;
         if(coordEditModeActive || pendingChangesCount() || !fbMonthsReady()) return;   // si riprova al prossimo controllo
         autoYearBusy = true;
         try {
             if(!(await newYearClockOk())) return;
             const doc = await cfgRef('settings').get(), st = doc.exists ? doc.data() : {};
-            const fbMode = st.dataSource === 'firebase';
             // un altro dispositivo l'ha appena fatto: basta ricaricare
-            if(fbMode !== (dataSourceMode === 'firebase') || (fbMode && +st.activeYear !== activeYear)) { location.reload(); return; }
-            if(fbMode) await ccStartNewYear(true); else await ccMigrateToFirebase(true);
+            if(st.activeYear && +st.activeYear !== activeYear) { location.reload(); return; }
+            await ccStartNewYear(true);
         } catch(e) { console.error('Cambio anno automatico non riuscito:', e); }
         finally { autoYearBusy = false; }
     }
-    // ── Passaggio automatico a "Solo dall'app" (deciso da Mat il 03/12/2026) ──────────────
-    // Da quel giorno i turni autisti si fanno solo nell'app. Il primo dispositivo che apre l'app
-    // ancora in modalità Excel, con il file e le impostazioni caricati, copia su Firebase i turni
-    // visibili a calendario (turni.xlsx + correzioni) con lo stesso passaggio del pulsante
-    // "Copia il file Excel nell'app", copia di sicurezza compresa. Succede una volta sola:
-    // "autoSoloAppAt" nelle impostazioni lo segna, e se poi si torna a Excel di proposito resta così.
-    let autoSoloBusy = false;
-    async function autoSoloApp() {
-        if(SERVER_MODE || autoSoloBusy || !fbReady || !appBooted || bootMode !== 'excel' || dataSourceMode === 'firebase' || isViewingArchive()) return;
-        if(coordEditModeActive || pendingChangesCount() || !excelParsedData.length || !finalData.length) return;   // si riprova al prossimo controllo
-        autoSoloBusy = true;
-        try {
-            const doc = await cfgRef('settings').get({ source: 'server' });
-            const st = doc.exists ? (doc.data() || {}) : {};   // documento mancante (prima apertura dell'ufficiale): si crea col passaggio
-            if(st.dataSource === 'firebase') { location.reload(); return; }   // l'ha appena fatto un altro dispositivo
-            if(st.autoSoloAppAt) return;
-            await ccMigrateToFirebase(true);
-        } catch(e) { console.error('Passaggio automatico a solo app non riuscito:', e); }
-        finally { autoSoloBusy = false; }
-    }
     function startAutoYearWatch() {
         if(autoYearTimer) return;
-        setTimeout(autoSoloApp, 5000);
         setTimeout(autoYearRollover, 8000);
-        autoYearTimer = setInterval(() => { autoSoloApp(); autoYearRollover(); }, 10 * 60000);
+        autoYearTimer = setInterval(autoYearRollover, 10 * 60000);
     }
 
     // ── Consultazione degli anni passati (per tutti, sola lettura) ──────────
@@ -1312,7 +1233,6 @@
             else { ccb.style.display = 'none'; ccb.innerHTML = ''; }
         }
         document.querySelectorAll('#cc-nav button[data-sec="modifica"], #cc-nav button[data-sec="operatori"]').forEach(b => b.style.display = isViewingArchive() ? 'none' : '');
-        const rb = document.querySelector('#cc-nav button[data-sec="riportare"]'); if(rb) rb.style.display = dataSourceMode === 'firebase' ? 'none' : '';
     }
     async function openYearPicker() {
         const m = document.getElementById('menu-dropdown'); if(m && m.style.display === 'flex') toggleMenu();
@@ -1349,23 +1269,14 @@
                     <button class="cc-btn danger" onclick="pickBackupFile()"><span class="msym">upload</span>Ripristina da file…</button>
                 </div>
             </div></div>
-            <div class="cc-panel"><div class="cc-panel-head"><h3>Importa da Excel</h3></div><div class="cc-panel-body">
-                <p class="cc-note" style="margin-bottom:12px">Il file principale porta anche le ore esatte di ferie, permessi e malattie (il turno che l’autista avrebbe fatto), così il conteggio orario è uguale a quello dell’Excel. Il file piccolo è quello che finora si caricava su GitHub per aggiornare l’app.</p>
-                <div class="cc-inline-form">
-                    <button class="cc-btn primary" onclick="importPickMain()"><span class="msym">upload_file</span>File principale (Autisti 2026.xlsm)</button>
-                    <button class="cc-btn" onclick="importPickSmall()"><span class="msym">upload_file</span>File piccolo (turni.xlsx)</button>
-                </div>
-                ${absImportInfoHtml()}
-            </div></div>
             <div class="cc-panel"><div class="cc-panel-head"><h3>Copie automatiche</h3><span class="cc-hint">una al giorno (ultime 14) e una a settimana (ultime 12)</span></div><div class="cc-panel-body" id="dat-snaps"><p class="cc-note">Carico…</p></div></div>
             <div class="cc-panel"><div class="cc-panel-head"><h3>Storico dei cambi</h3></div><div class="cc-panel-body"><p class="cc-note" style="margin-bottom:12px">Chi ha cambiato cosa e quando, fino a 3 mesi indietro, con la ricerca per autista e il pulsante Annulla.</p><button class="cc-btn" onclick="ccGo('storico')"><span class="msym">history</span>Apri lo storico dei cambi</button></div></div>
-            <div class="cc-panel"><div class="cc-panel-head"><h3>Origine dei turni e anni</h3></div><div class="cc-panel-body">
-                ${ccSourcePanelHtml()}
-                ${dataSourceMode === 'firebase' ? `<div style="margin-top:14px"><div class="cc-inline-form">
+            <div class="cc-panel"><div class="cc-panel-head"><h3>Anni</h3></div><div class="cc-panel-body">
+                ${dataSourceMode === 'firebase' ? `<div><div class="cc-inline-form">
                         ${archivedYears.length ? `<button class="cc-btn" onclick="openYearPicker()"><span class="msym">history</span>Consulta un anno passato</button>` : ''}
                         <button class="cc-btn danger" ${isViewingArchive() ? 'disabled' : ''} onclick="ccStartNewYear()"><span class="msym">event_upcoming</span>Chiudi il ${activeYear} e apri il ${activeYear + 1}</button>
                     </div></div>` : ''}
-                <p class="cc-note" style="margin-top:12px">A capodanno l’anno nuovo si apre da solo, al primo avvio dell’app dopo il 31 dicembre: il ${dataSourceMode === 'firebase' ? activeYear : SHIFT_YEAR} si chiude e resta consultabile in sola lettura da menu › Calendario › Anni passati${dataSourceMode === 'firebase' ? '' : ' (prima i turni vengono copiati su Firebase, perché gli anni archiviati vivono lì)'}. Prima viene fatta una copia di sicurezza.</p>
+                <p class="cc-note" style="margin-top:12px">A capodanno l’anno nuovo si apre da solo, al primo avvio dell’app dopo il 31 dicembre: il ${dataSourceMode === 'firebase' ? activeYear : SHIFT_YEAR} si chiude e resta consultabile in sola lettura da menu › Calendario › Anni passati. Prima viene fatta una copia di sicurezza.</p>
             </div></div>`;
         maybeDailySnapshot();
         // copie e storico si caricano dopo, senza bloccare la pagina
@@ -1389,7 +1300,6 @@
     let coordSwapMode = false, coordSwapFirst = null;
     let twExpanded = false, twPos = null, twHover = null;
     let ccDialogResolver = null, ccToastTimer = null;
-    let ccSyncCache = [];                        // ultima lista mostrata in "Da riportare"
 
     const ABS_SHORT = { v:'FER', r:'REC', f:'CO', m:'MAL', p:'PER', c:'STU', pn:'PN', ng:'NG', nl:'NL', z:'SC', gr:'GR', e:'ASP', l:'LUT', s:'SPO', a:'MAT', k:'DIS', pl:'PL', ps:'PS' };
     const SHIFT_NAMES = { M:'Mattina', P:'Pomeriggio', N:'Notte', SM:'Smonto', R:'Riposo', m:'Mattina diurno', p:'Pomeriggio diurno', r:'Riposo diurno', 'M+N':'Mattina + notte' };
@@ -1556,8 +1466,6 @@
         setTimeout(() => document.getElementById('cc-pw').focus(), 60);
     }
     function showConsoleApp(section) {
-        // "Importa da Excel" serve solo quando i turni vivono su Firebase: col file Excel la voce resta nascosta
-        try { const ib = document.querySelector('#cc-app [data-sec="importa"]'); if(ib) ib.style.display = dataSourceMode === 'firebase' ? '' : 'none'; } catch(e) {}
         document.getElementById('cc-login').classList.remove('show');
         document.getElementById('cc-app').classList.add('show');
         ccGo(section || 'panoramica');
@@ -1587,7 +1495,6 @@
         panoramica:   { title:'Panoramica', sub:'Chi è in turno, ore da tenere d\u2019occhio e cose da fare.' },
         modifica:     { title:'Modifica turni', sub:'Le modifiche le vedi solo tu finché non premi Salva.' },
         bozza:        { title:'Bozza del mese', sub:'Prepara in automatico i turni di un mese seguendo la rotazione, da rivedere prima di salvare.' },
-        importa:      { title:'Importa da Excel', sub:'Porta nell’app i turni aggiornati dal file Excel, controllando prima cosa cambia.' },
         operatori:    { title:'Operatori', sub:'Chi c’è nel calendario. Tocca un nome per ore, spettanze, ordine e nome.' },
         ore:          { title:'Conteggio ore', sub:'Ore lavorate rispetto al contratto (5 giorni, 36 h), per settimana, mese e anno.' },
         automatiche:  { title:'Richieste', sub:'Le richieste dei colleghi: quelle da inserire a mano e quelle già passate, che puoi annullare.' },
@@ -1596,14 +1503,13 @@
         coppie:       { title:'Chi lavora con chi', sub:'Quanti turni ognuno ha fatto insieme a ogni collega, per distribuire le coppie in modo equo.' },
         reperibilita: { title:'Reperibilità', sub:'Le ore di ognuno, giorno per giorno, per l’ufficio personale.' },
         ferie:        { title:'Regole ferie e permessi', sub:'Quante persone in ferie insieme, assenze incompatibili e periodi bloccati: gli operatori vedono i periodi consigliati.' },
-        riportare:    { title:'Da riportare su Excel', sub:'Modifiche fatte nell\u2019app che vanno inserite anche nel file turni.xlsx.' },
         storico:      { title:'Storico dei cambi', sub:'Chi ha cambiato cosa e quando: turni, reperibilità e impostazioni, con la possibilità di annullare.' },
         dati:         { title:'Dati e backup', sub:'Protezione dei turni: backup, copie automatiche, anni e origine dei dati.' },
         impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
     };
     // 24/12/2026 (Mat): area coordinatore più snella. Nel menu del coordinatore restano otto voci;
     // le sezioni qui sotto servono solo a chi gestisce l'app e si aprono con l'Area admin.
-    const CC_ADMIN_SECS = ['bozza', 'ferie', 'coppie', 'importa', 'dati', 'impostazioni'];
+    const CC_ADMIN_SECS = ['bozza', 'ferie', 'coppie', 'dati', 'impostazioni'];
     const CC_SAME_NAV = { messaggi: 'note', offerte: 'reperibilita' };   // due schede sotto la stessa voce del menu
     const CC_TABS = { note: [['note', 'Note'], ['messaggi', 'Messaggi all’apertura']], reperibilita: [['offerte', 'Cedute'], ['reperibilita', 'Ore del mese']] };
     function ccTabsHtml(section) {
@@ -1617,7 +1523,6 @@
         if(!CC_SECTIONS[section]) section = 'panoramica';
         if(CC_ADMIN_SECS.includes(section) && !adm2Ok()) { adm2After = section; section = 'panoramica'; setTimeout(() => adm2Open('altro'), 60); }   // serve l'Area admin
         if(section !== 'messaggi') cmDraft = null;
-        if(section === 'riportare' && dataSourceMode === 'firebase') section = 'panoramica';
         if(['modifica','operatori'].includes(section) && isViewingArchive()) section = 'panoramica';
         if(section !== 'ferie') frDraft = null;
         ccSection = section;
@@ -1632,8 +1537,8 @@
     }
     function ccRenderSection() {
         const main = document.getElementById('cc-main'); if(!main) return;
-        if(!finalData.length) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Sto caricando il file dei turni…</div>`; return; }
-        ({ panoramica:renderCcOverview, modifica:renderCcEdit, bozza:renderCcDraft, importa:renderCcImport, operatori:renderCcOperators, ore:renderCcHours, reperibilita:renderCcReperibilita, automatiche:renderCcAuto, coppie:renderCcPairs, note:renderCcNotes, messaggi:renderCcMessages, ferie:renderCcFerie, riportare:renderCcSync, storico:renderCcHistory, dati:renderCcData, impostazioni:renderCcSettings })[ccSection]();
+        if(!finalData.length) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Sto caricando i turni…</div>`; return; }
+        ({ panoramica:renderCcOverview, modifica:renderCcEdit, bozza:renderCcDraft, operatori:renderCcOperators, ore:renderCcHours, reperibilita:renderCcReperibilita, automatiche:renderCcAuto, coppie:renderCcPairs, note:renderCcNotes, messaggi:renderCcMessages, ferie:renderCcFerie, storico:renderCcHistory, dati:renderCcData, impostazioni:renderCcSettings })[ccSection]();
         ccUpdateNavCounts();
     }
     function ccRefreshIfOpen() {
@@ -1705,7 +1610,7 @@
     }
 
     // ── Modalità offline: senza rete l'app mostra l'ultimo calendario scaricato, in sola lettura ──
-    // La pagina, le librerie e l'Excel li tiene il service worker (sw.js); turni e impostazioni
+    // La pagina, e le librerie le tiene il service worker (sw.js); turni e impostazioni
     // li tiene Firestore sul dispositivo. Quando torna la rete Firestore si riallinea da solo.
     // Senza rete i salvataggi dei turni non partono (niente scritture in coda): restano "da salvare".
     const NET_SYNC_KEY = 'net_last_sync_' + DATA_NS;
@@ -1861,11 +1766,10 @@
         else hoursList = `<ul class="cc-list">${debt.map(balRow).join('')}${cred.map(balRow).join('')}</ul>`;
 
         // cose da fare
-        const pending = pendingChangesCount(), toSync = 0;
+        const pending = pendingChangesCount();
         const hiddenOps = drivers.filter(d => d.hidden && !d.test);
         const todo = [];
         if(pending) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">edit_note</span><span class="cc-grow">${pending} ${pending===1?'modifica non salvata':'modifiche non salvate'}<small>Visibili solo su questo dispositivo finché non salvi.</small></span><button class="cc-btn sm primary" onclick="coordConfirmChanges()">Salva</button></li>`);
-        if(toSync && dataSourceMode !== 'firebase') todo.push(`<li><span class="msym" style="color:var(--cc-accent)">task_alt</span><span class="cc-grow">${toSync} ${toSync===1?'modifica da riportare':'modifiche da riportare'} su Excel</span><button class="cc-link" onclick="ccGo('riportare')">Apri elenco</button></li>`);
         const chkN = isViewingArchive() ? 0 : chkOpenCount(), reqN = auTodo().length;
         if(chkN) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">fact_check</span><span class="cc-grow">${chkN} ${chkN===1?'casella da controllare':'caselle da controllare'}<small>Qualcosa nei turni o nei conteggi non torna.</small></span><button class="cc-btn sm" onclick="chkOpen()">Guarda</button></li>`);
         if(reqN) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">task_alt</span><span class="cc-grow">${reqN} ${reqN===1?'richiesta da inserire':'richieste da inserire'}</span><button class="cc-btn sm" onclick="auTab='attesa';ccGo('automatiche')">Apri</button></li>`);
@@ -1952,7 +1856,7 @@
         const overAll = drivers.filter(d => !d.hidden).map(d => ({ d, ov: absOverList(d) })).filter(x => x.ov.length);
         const overHtml = overAll.length ? `<div class="cc-check warn" style="margin-bottom:12px"><span class="msym">warning</span><div><b>Già oltre le spettanze del ${SHIFT_YEAR}:</b> ${overAll.map(x => `${esc(x.d.name)} (${esc(x.ov.join(', '))})`).join(' · ')}. Da sistemare in calendario: finché sono oltre non si possono aggiungere altri giorni dello stesso tipo.</div></div>` : '';
         const removedHtml = removed.length ? `
-            <div class="cc-panel" style="margin-top:18px"><div class="cc-panel-head"><h3>Rimossi dal calendario</h3><span class="cc-hint">Restano nel file Excel: puoi ripristinarli quando vuoi.</span></div>
+            <div class="cc-panel" style="margin-top:18px"><div class="cc-panel-head"><h3>Rimossi dal calendario</h3><span class="cc-hint">Puoi ripristinarli quando vuoi.</span></div>
                 <ul class="cc-list">${removed.map(o => `<li><span class="cc-grow">${esc(nameOverrides[o] || o)}</span><button class="cc-btn sm" onclick="ccOpRestore('${encodeURIComponent(o)}')"><span class="msym">undo</span>Ripristina</button></li>`).join('')}</ul></div>` : '';
         main.innerHTML = `
             ${overHtml}
@@ -2054,7 +1958,7 @@
     function ccOpRename(i) {
         const orig = ccOpRows[i]; const box = document.getElementById('cc-op-name-' + i); if(!orig || !box) return;
         const cur = nameOverrides[orig] || orig;
-        box.innerHTML = `<input class="cc-input" maxlength="40" value="${esc(cur)}" aria-label="Nuovo nome"><small>Invio per salvare, Esc per annullare. Vuoto = nome del file Excel.</small>`;
+        box.innerHTML = `<input class="cc-input" maxlength="40" value="${esc(cur)}" aria-label="Nuovo nome"><small>Invio per salvare, Esc per annullare. Vuoto = nome originale.</small>`;
         const inp = box.querySelector('input'); inp.focus(); inp.select();
         let done = false;
         const finish = save => {
@@ -2081,7 +1985,7 @@
             operatorConfig.order = operatorConfig.order.filter(o => o !== orig);
             rebuildDataFromExcel();
         } else {
-            const ok = await ccConfirm(`Rimuovere ${name} dal calendario?`, 'La colonna non sarà più mostrata a nessuno. Il file Excel non viene toccato e potrai ripristinarlo dalla lista in fondo a questa pagina.', 'Rimuovi', 'solid-danger');
+            const ok = await ccConfirm(`Rimuovere ${name} dal calendario?`, 'La colonna non sarà più mostrata a nessuno. I suoi turni restano salvati e potrai ripristinarlo dalla lista in fondo a questa pagina.', 'Rimuovi', 'solid-danger');
             if(!ok) return;
             operatorConfig.removed[orig] = true;
         }
@@ -2295,104 +2199,12 @@
             ${check}
             <div class="cc-legend">
                 <span>Contratto su 5 giorni: ore settimanali \u00f7 5 per ogni giorno dal luned\u00ec al venerd\u00ec (36 h = 7 h 12 al giorno); sabato e domenica non maturano ore. Dal 5 ottobre 2026 i diurnisti fanno 6 h al giorno, dal luned\u00ec al sabato: le loro assenze valgono 6 h.</span>
-                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) dei turnisti valgono le ore del turno che coprono, seguendo il ciclo pomeriggio, mattina, notte, smonto, riposo come nel file Excel (il riposo vale 0). Il permesso legge vale le ore scritte (di solito 6), il festivo non goduto 6 h; per i diurnisti una giornata da diurnista.</span>
+                <span>Le assenze giustificate (ferie, recupero, congedo, malattia, permessi, festivi, gravidanza\u2026) dei turnisti valgono le ore del turno che coprono, seguendo il ciclo pomeriggio, mattina, notte, smonto, riposo (il riposo vale 0). Il permesso legge vale le ore scritte (di solito 6), il festivo non goduto 6 h; per i diurnisti una giornata da diurnista.</span>
                 <span>Le ore settimanali di ciascuno si cambiano in Operatori.</span>
             </div>`;
         if(ccHoursQuery) ccHoursSearch(ccHoursQuery);
-        document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn" onclick="ccExportHours()"><span class="msym">download</span>Esporta Excel</button>`;
-    }
-    async function ccExportHours() {
-        try { await loadLib('excel'); } catch(e) {}
-        if(typeof ExcelJS === 'undefined') { ccToast('Esportazione non disponibile: libreria Excel non caricata.', true); return; }
-        const M = computeHoursMatrix();
-        const wb = new ExcelJS.Workbook();
-        const ws = wb.addWorksheet(ccHoursPeriod === 'settimana' ? 'Settimana' : ccHoursPeriod === 'mese' ? 'Mese' : 'Anno');
-        ws.addRow([`Conteggio ore \u2014 ${M.label}`]); ws.getRow(1).font = { bold:true, size:13 };
-        ws.addRow(['Ore in formato decimale (es. 7,5 = 7 ore e 30 minuti)']); ws.getRow(2).font = { italic:true, color:{ argb:'FF5C6776' } };
-        ws.addRow([]);
-        const head = ['Operatore', 'Ore/sett.'].concat(M.units.map(u => `${u.label} ${u.sub}`)).concat(['Lavorate', 'Contratto', 'Differenza', 'Saldo ad oggi', 'Giorni di assenza']);
-        const hr = ws.addRow(head); hr.font = { bold:true }; hr.fill = { type:'pattern', pattern:'solid', fgColor:{ argb:'FFE7EAEE' } };
-        const h2 = m => Math.round(m / 60 * 100) / 100;
-        M.rows.forEach(r => {
-            const vals = [r.d.name, r.ch];
-            r.cells.forEach(c => { if(ccHoursPeriod === 'settimana') vals.push(c.empty ? '' : (c.min ? h2(c.min) : (c.meta && c.meta.short) || '')); else vals.push(c.empty ? '' : h2(c.min)); });
-            vals.push(h2(r.total), h2(r.target), h2(r.diff), h2(r.balance), r.absDays);
-            ws.addRow(vals);
-        });
-        ws.columns.forEach((col, i) => { col.width = i === 0 ? 24 : 12; if(i > 0) col.numFmt = '0.00'; });
-        ws.views = [{ state:'frozen', xSplit:1, ySplit:4 }];
-        const buf = await wb.xlsx.writeBuffer();
-        const blob = new Blob([buf], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        const a = document.createElement('a');
-        const tag = ccHoursPeriod === 'settimana' ? ymd(getWeekRange(ccHoursAnchor).start) : ccHoursPeriod === 'mese' ? MONTH_NAMES_IT[ccHoursMonth] : SHIFT_YEAR;
-        a.href = URL.createObjectURL(blob); a.download = `conteggio-ore-${ccHoursPeriod}-${tag}.xlsx`;
-        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        ccToast('File Excel scaricato');
     }
 
-    // ═══ DA RIPORTARE SU EXCEL ════════════════════════════════════════════
-    function computePendingExcelSyncList() {
-        let list = [];
-        if(!rawFinalData.length) return list;
-        Object.keys(manualOverrides).forEach(key => {
-            const idx2 = key.indexOf('__'); if(idx2 === -1) return;
-            const orig = key.substring(0, idx2); const dateStr = key.substring(idx2 + 2);
-            const d = drivers.find(dr => (dr.originalName || dr.name) === orig);
-            if(!d) return; // operatore rimosso o eliminato
-            const overrideVal = manualOverrides[key];
-            const rawDisplay = describeRawExcelValue(orig, dateStr);
-            const newDisplay = describeOverrideValue(overrideVal);
-            if(rawDisplay === newDisplay) return;
-            if(excelSyncedMarks[key] === JSON.stringify(overrideVal)) return;
-            const ds = dateStr.split('@')[0]; const k = ds.lastIndexOf('-'); const mName = ds.substring(0, k); const dNum = parseInt(ds.substring(k + 1));
-            list.push({ key, driverName: d.name, virtual: d.virtual, dateLabel: dateStr, monthIdx: MONTH_MAP[mName] ?? 99, day: dNum, oldDisplay: rawDisplay, newDisplay });
-        });
-        list.sort((a,b) => (a.monthIdx - b.monthIdx) || (a.day - b.day) || a.driverName.localeCompare(b.driverName));
-        return list;
-    }
-    function renderCoordSyncList() { ccUpdateNavCounts(); if(ccSection === 'riportare') ccRefreshIfOpen(); }
-    function renderCcSync() {
-        const main = document.getElementById('cc-main');
-        const list = computePendingExcelSyncList();
-        if(!list.length) {
-            main.innerHTML = `<div class="cc-panel"><div class="cc-empty"><span class="msym">task_alt</span>Il file Excel è allineato: nessuna modifica da riportare.</div></div>`;
-            return;
-        }
-        const pretty = it => { if(it.monthIdx > 11) return it.dateLabel; const dt = new Date(SHIFT_YEAR, it.monthIdx, it.day); return dt.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'long' }); };
-        main.innerHTML = `
-            <div class="cc-table-wrap"><table class="cc-table">
-                <thead><tr><th>Giorno</th><th>Operatore</th><th>Nel file Excel</th><th>Nell\u2019app</th><th class="r">Riportato</th></tr></thead>
-                <tbody>${list.map((it, i) => `<tr>
-                    <td>${esc(pretty(it))}</td>
-                    <td class="cc-opname">${esc(it.driverName)}</td>
-                    <td style="color:var(--cc-muted)">${it.virtual ? 'operatore non presente nel file' : esc(it.oldDisplay || '\u2014')}</td>
-                    <td><b style="font-weight:500">${esc(it.newDisplay || '\u2014')}</b></td>
-                    <td class="r"><button class="cc-btn sm" onclick="confirmSyncItemDone(${i})"><span class="msym">check</span>Fatto</button></td>
-                </tr>`).join('')}</tbody>
-            </table></div>
-            <p class="cc-note" style="margin-top:10px">Premi Fatto dopo aver inserito la modifica nel file turni.xlsx. Se il turno cambia di nuovo, la voce ricompare.</p>`;
-        ccSyncCache = list;
-        document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn" onclick="confirmAllSyncDone()"><span class="msym">done_all</span>Segna tutto come riportato</button>`;
-    }
-    function confirmSyncItemDone(i) {
-        const it = ccSyncCache[i]; if(!it) return;
-        vibrate();
-        excelSyncedMarks[it.key] = JSON.stringify(manualOverrides[it.key] || null);
-        persistSyncMarks([it.key]); renderCcSync(); ccUpdateNavCounts();
-    }
-    async function confirmAllSyncDone() {
-        const list = computePendingExcelSyncList(); if(!list.length) return;
-        const ok = await ccConfirm(`Segnare ${list.length} modifiche come riportate?`, 'Fallo solo se le hai già inserite tutte nel file Excel.', 'Segna tutte');
-        if(!ok) return;
-        list.forEach(it => { excelSyncedMarks[it.key] = JSON.stringify(manualOverrides[it.key] || null); });
-        persistSyncMarks(list.map(it => it.key)); renderCcSync(); ccUpdateNavCounts(); ccToast('Elenco svuotato');
-    }
-    // "Riportato su Excel": si scrivono solo le voci toccate, senza riscrivere tutto l'elenco
-    function persistSyncMarks(keys) {
-        if(!fbReady || !keys.length) return Promise.resolve();
-        const marks = {}; keys.forEach(k => { marks[k] = excelSyncedMarks[k]; });
-        return cfgRef('settings').set({ excelSyncedMarks: marks }, { merge:true }).catch(e => { console.error('Errore salvataggio segni Excel:', e); ccToast('Salvataggio non riuscito: controlla la connessione.', true); });
-    }
 
     // ═══ IMPOSTAZIONI ═════════════════════════════════════════════════════
     function renderCcSettings() {

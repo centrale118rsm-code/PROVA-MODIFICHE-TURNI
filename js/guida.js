@@ -657,7 +657,7 @@
     }
     function coordListHtml() {
         try { if(typeof CC_SECTIONS !== 'object') return ''; } catch(e) { return ''; }
-        return `<div class="gd-leg" style="grid-template-columns:1fr">${Object.keys(CC_SECTIONS).filter(k => k !== 'riportare' && !CC_ADMIN_SECS.includes(k) && !CC_SAME_NAV[k]).map(k => `<div style="display:block"><b>${E(CC_SECTIONS[k].title)}</b> <small>· ${E(CC_SECTIONS[k].sub)}</small></div>`).join('')}</div>`;
+        return `<div class="gd-leg" style="grid-template-columns:1fr">${Object.keys(CC_SECTIONS).filter(k => !CC_ADMIN_SECS.includes(k) && !CC_SAME_NAV[k]).map(k => `<div style="display:block"><b>${E(CC_SECTIONS[k].title)}</b> <small>· ${E(CC_SECTIONS[k].sub)}</small></div>`).join('')}</div>`;
     }
     function adminListHtml() {
         try { if(typeof ADM_TABS !== 'object') return ''; } catch(e) { return ''; }
