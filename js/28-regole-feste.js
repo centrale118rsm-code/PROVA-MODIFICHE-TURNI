@@ -19,7 +19,7 @@
     // [24, 25, 26, 31 dicembre, 1 gennaio] dell'anno y per la persona d
     function fsYear(y, d, rows) {
         const live = k => { const r = rows[k]; return r === undefined ? null : fsCode(r, d.idx); };
-        const S = (typeof STORICO_FESTE !== 'undefined' && STORICO_FESTE[y]) || null, k = fsKey(S, d), old = k ? S[k] : null;
+        const RI = yearInfo[y] && yearInfo[y].closed && yearInfo[y].rias, S = (RI && RI.feste) || (typeof STORICO_FESTE !== 'undefined' && STORICO_FESTE[y]) || null, k = fsKey(S, d), old = k ? S[k] : null;
         const out = ['12-24', '12-25', '12-26', '12-31', '01-01'].map((md, i) => { const v = live(y + '-' + md); return v !== null && (v || !old) ? v : (old ? old[i] || '' : null); });
         return out.every(v => v === null) ? null : out.map(v => v || '');
     }

@@ -90,9 +90,10 @@
     // Le residue desiderate già importate (barrate) sono già fra le usate: si rimettono nel conto.
     // Se l'anno prima non è quello aperto nei turni il conto non si sa: nessun limite (null).
     function desResidueMax(d, y) {
-        y = y || desYear; if(!d || y - 1 !== SHIFT_YEAR || typeof absCountFor !== 'function' || !finalData.length) return null;
+        y = y || desYear; if(!d || (y - 1 !== SHIFT_YEAR && y !== SHIFT_YEAR) || typeof absCountFor !== 'function' || !finalData.length) return null;
         try {
-            const a = absCountFor(d, buildDaysIndex()), days = desDaysOf(d), ok = desOkOf(d);
+            const left = desResidueLeft(d, y); if(left == null) return null;
+            const days = desDaysOf(d), ok = desOkOf(d);
             // 12/12/2026 (Mat): si rimettono nel conto anche le residue desiderate che il coordinatore ha messo nei turni
             // a mano (senza importarle, quindi non barrate): sono già fra le usate. Prima il massimo veniva troppo basso
             // (es. 11/4 in rosso) per chi aveva residue chieste e già nei turni.
@@ -100,25 +101,27 @@
             let shw = null; const desShownNotS = k => { try { shw = shw || desResolveShow(d, y); return !!shw[k] && shw[k].t !== 'S'; } catch(e) { return false; } };
             const rr = desResolve(days, y), back = Object.keys(rr).filter(k => rr[k].t === 'S' && !desIsHol(k, y) && (ok[k] || rIn.has(k) || desShownNotS(k))).length;
             // 15/12/2026 (Mat, Berardi «ti restano 8»): le residue desiderate che nei turni sono altro (riposo del ciclo, si vedono R) non consumano residue: conta solo ciò che si vede
-            return Math.max(0, a.max.co - a.allow.co + back);
+            return Math.max(0, left + back);
         } catch(e) { return null; }
     }
     // 12/12/2026: residue ancora da usare (spettanza C.O. meno le ferie già usate nei turni), null se non si sa
     function desResidueLeft(d, y) {
-        y = y || desYear; if(!d || y - 1 !== SHIFT_YEAR || typeof absCountFor !== 'function' || !finalData.length) return null;
+        y = y || desYear; if(!d || typeof absCountFor !== 'function' || !finalData.length) return null;
+        if(y === SHIFT_YEAR) { try { const p = coPrevOf(d); return p ? p.left : null; } catch(e) { return null; } }   // anno già aperto: quelle rimaste dall'anno chiuso
+        if(y - 1 !== SHIFT_YEAR) return null;
         try { const a = absCountFor(d, buildDaysIndex()); return Math.max(0, a.max.co - a.allow.co); } catch(e) { return null; }
     }
     // 07/12/2026 (Mat, Bedetti): giorni dell'anno delle desiderate che nei turni sono già ferie
     // residue dell'anno aperto (sub v, o C.O. gen-mar senza coY), contati come nel conteggio assenze.
     function desResInShifts(d, y) {
         const out = new Set(); y = y || desYear;
-        if(!d || y - 1 !== SHIFT_YEAR || !finalData.length || typeof absRestDay !== 'function') return out;
+        if(!d || !finalData.length || typeof absRestDay !== 'function' || !(y - 1 === SHIFT_YEAR || (y === SHIFT_YEAR && coPrevOf(d)))) return out;
         for(let r = 1; r < finalData.length; r++) {
             if(shiftRowYear(r) !== y) continue;
             const cell = finalData[r][d.idx] || {}, sub = String(cell.subV || '').trim().toLowerCase(), m = MONTH_MAP[finalData[r][0].v];
             let v = String(cell.v || '').trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
             if(+cell.coY > SHIFT_YEAR || absRestDay(r, d.idx) || (!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v))) continue;
-            if(sub === 'v' || (sub === 'f' && m < CO_CARRY_MONTHS)) out.add(String(m + 1).padStart(2, '0') + '-' + String(parseInt(finalData[r][1].v)).padStart(2, '0'));
+            if(sub === 'v' || (sub === 'f' && y > SHIFT_YEAR && m < coCarryMonths())) out.add(String(m + 1).padStart(2, '0') + '-' + String(parseInt(finalData[r][1].v)).padStart(2, '0'));
         }
         return out;
     }
@@ -157,7 +160,7 @@
         const r = repRowOfDate(y + '-' + key); if(!r || shiftRowYear(r) !== y) return false;
         const c = (finalData[r] || [])[d.idx] || {}, sub = String(c.subV || '').trim().toLowerCase();
         if(sub === 'v') return String(c.v || '').trim().toUpperCase() === 'R' && y < ABS_FIFTH_FROM ? 'R' : true;
-        if(!(sub === 'f' && y === SHIFT_YEAR + 1 && +key.slice(0, 2) <= CO_CARRY_MONTHS && !(+c.coY > SHIFT_YEAR))) return false;
+        if(!(sub === 'f' && y === SHIFT_YEAR + 1 && +key.slice(0, 2) <= coCarryMonths() && !(+c.coY > SHIFT_YEAR))) return false;
         return String(c.v || '').trim().toUpperCase() === 'R' && y < ABS_FIFTH_FROM ? 'R' : true;
     }
     // riposo nei turni (R/r senza assenza) di quella persona in quel giorno

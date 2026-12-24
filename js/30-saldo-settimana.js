@@ -8,7 +8,7 @@ let wkSalTimer = null;   // dopo una modifica si ricalcola tutto il saldo (cambi
 function wkSalSoon() { clearTimeout(wkSalTimer); wkSalTimer = setTimeout(() => { wkSalTimer = null; wkSalPaint(true); }, 200); }
 const WK_SAL_TURNO = 7 * 60;   // un turno: oltre ±7 h di saldo si segnala un riposo in più o in meno
 function wkSalData(fresh) {
-    const key = [serviceSpanVer, hoursCarry && hoursCarry.year, drivers.length, SHIFT_YEAR].join('|');
+    const key = [serviceSpanVer, !!yearInfo[SHIFT_YEAR - 1], drivers.length, SHIFT_YEAR].join('|');
     if(!fresh && wkSalCache.key === key && wkSalCache.data === finalData) return wkSalCache.by;
     const all = hsDaysIndex(), by = {};
     drivers.forEach(d => {
