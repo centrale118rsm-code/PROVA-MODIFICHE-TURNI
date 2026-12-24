@@ -146,7 +146,7 @@
     // ═══ CASELLE PERSONALIZZATE ══════════════════════════════════════════
     // Il coordinatore crea nuove caselle (Impostazioni › Caselle personalizzate): sigla, testo,
     // colori e tipo. Si mettono nel calendario dalla ruota come un turno (la sigla va nel campo
-    // del turno, quindi si possono scrivere anche nell'Excel). Documento impostazioni:
+    // del turno). Documento impostazioni:
     // customCodes: { SIGLA: { label, bg, fg, kind: 'work' | 'abs' | 'off', from, to } }
     var customCodes = {};
     const CUSTOM_RESERVED = ['M','P','N','S','SM','R','MN','M+N','MAT','POM','NOTT','RIP','SMONTO','MATTINA','POMERIGGIO','NOTTE','RIPOSO','STR'];
@@ -181,7 +181,7 @@
         const keys = Object.keys(customCodes).sort();
         const kindTxt = c => c.kind === 'work' ? `turno ${c.from || '?'}–${c.to || '?'}` : c.kind === 'abs' ? 'assenza giustificata' : 'solo scritta, non conta ore';
         return `<div class="cc-panel"><div class="cc-panel-head"><h3>Caselle personalizzate</h3><span class="cc-hint">nuove caselle per il calendario</span></div><div class="cc-panel-body">
-            <p class="cc-note" style="margin-bottom:12px">Crea una casella con la sua sigla, il testo e i colori: compare nella ruota della modifica turni e si può scrivere anche nell’Excel con la stessa sigla. Nel testo, la barra verticale | manda a capo.</p>
+            <p class="cc-note" style="margin-bottom:12px">Crea una casella con la sua sigla, il testo e i colori: compare nella ruota della modifica turni. Nel testo, la barra verticale | manda a capo.</p>
             ${keys.length ? `<ul class="cc-list">${keys.map(k => { const c = customCodes[k]; return `<li><span class="cc-code" style="--sw:var(--cc-${customSlug(k)}-bg);--sf:var(--cc-${customSlug(k)}-fg)">${esc(k)}</span><span class="cc-grow">${esc((c.label || k).replace(/\|/g, ' '))}<small>${esc(kindTxt(c))}</small></span><button class="cc-btn ghost" onclick="ccCustomEdit('${esc(k)}')" title="Modifica"><span class="msym">edit</span></button><button class="cc-btn ghost" onclick="ccCustomDelete('${esc(k)}')" title="Elimina"><span class="msym">delete</span></button></li>`; }).join('')}</ul>` : '<p class="cc-note">Nessuna casella personalizzata.</p>'}
             <div class="cc-inline-form" style="margin-top:14px">
                 <label class="cc-field" style="max-width:110px">Sigla<input type="text" id="cust-code" class="cc-input" maxlength="6" placeholder="CORSO" oninput="this.value=this.value.toUpperCase();ccCustomPreview()"></label>
@@ -311,7 +311,7 @@
             <div class="opt-block"><div class="opt-txt"><span>All’apertura mostra</span><small>La schermata con cui parte l’app.</small></div>
                 ${seg('startPage', [['calendario', 'Calendario', 'view_agenda'], ['me', 'La mia pagina', 'person']])}</div>
             <div class="opt-block"><div class="opt-txt"><span>Come vedere il calendario</span><small>Tabella: come sempre. Compatta: caselle piccole con la sigla. Giorni: una scheda per giorno, comoda sul telefono. Excel: come il file Autisti 2026.</small></div>
-                ${seg('calView', [['normale', 'Tabella', 'table_chart'], ['compatta', 'Compatta', 'view_compact'], ['giorni', 'Giorni', 'view_day'], ['excel', 'Excel', 'grid_on']])}</div>
+                ${seg('calView', [['normale', 'Tabella', 'table_chart'], ['compatta', 'Compatta', 'view_compact'], ['giorni', 'Giorni', 'view_day']])}</div>
             ${sw('startToday', 'Parti dal giorno di oggi', 'All’apertura il calendario scorre fino a oggi.')}
             <div class="option-item"><div class="opt-txt"><span>Colleghi visibili</span><small>${nSel ? `Ne vedi ${nSel} su ${drivers.filter(d => !d.hidden).length}` : 'Vedi tutti i colleghi'}</small></div>
                 <button class="btn-change-identity" onclick="closeOptionsModal();setTimeout(() => toggleDriverFilterDropdown(), 240)"><span class="material-icons-round" style="font-size:16px">groups</span> SCEGLI</button></div>`)}
@@ -561,7 +561,7 @@
     }
     function ddSegHtml() {
         const cur = (prefs && prefs.calView) || 'normale';
-        return CAL_VIEWS.map(([v, l, ic]) => `<button class="${cur === v ? 'on' : ''}" onclick="calViewSet('${v}')"><span class="material-icons-round">${ic}</span>${v === 'giorni' ? 'Giorni' : v === 'excel' ? 'Excel' : l}</button>`).join('');
+        return CAL_VIEWS.map(([v, l, ic]) => `<button class="${cur === v ? 'on' : ''}" onclick="calViewSet('${v}')"><span class="material-icons-round">${ic}</span>${v === 'giorni' ? 'Giorni' : l}</button>`).join('');
     }
     function ddRender() {
         const box = document.getElementById('dd-body'); if(!box) return;

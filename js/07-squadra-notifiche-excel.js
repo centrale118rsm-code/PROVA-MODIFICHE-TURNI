@@ -118,36 +118,11 @@
     // Nel riepilogo del turno (tocco su una casella) compaiono anche gli autisti in turno quel
     // giorno, con le stesse schede dei colleghi. Si legge il file dell'app autisti in uso
     // (solo lettura). Nell'app autisti lo script di conversione cambia OTHER_TEAM con gli infermieri.
-    var OTHER_TEAM = { title: 'Infermieri in turno', icon: 'medical_services', url: 'https://centrale118rsm-code.github.io/Turni-Infermieri-2026/' + 'infermieri' + '.xlsx', parse: raw => parseHorizontalLayout(raw) };
+    var OTHER_TEAM = { title: 'Infermieri in turno', icon: 'medical_services' };
     var otherTeam = null, otherTeamLoading = null;
-    // File autisti: riga 1 mesi ("GENNAIO . 1"), riga 2 giorni, per ogni autista riga turni + riga
-    // assenze sotto; righe 29-32 reperibilità, poi la legenda (esclusa dai nomi).
-    function parseAutistiLayout(raw) {
-        const skip = /CONGEDO|MALATTIA|RESIDUE|P\.S\.|RECUPERO|PERM\.|ASPETTATIVA|FEST\.|DISTACCO|1>7|P\/PN/;
-        const val = c => c && c.v !== undefined && c.v !== null ? c.v : '';
-        const header = ['MESE', 'GIORNO', 'NOME'], people = [];
-        for(let r = 3; r < raw.length; r++) {
-            if(!raw[r] || (r >= 29 && r <= 32)) continue;
-            const t = typeof val(raw[r][1]) === 'string' ? val(raw[r][1]).trim() : '';
-            if(t.length <= 2 || skip.test(t.toUpperCase())) continue;
-            const nx = raw[r + 1] && raw[r + 1][1];
-            people.push({ idx: r, sub: (!nx || String(val(nx)).trim() === '') ? r + 1 : null }); header.push(t.toUpperCase());
-        }
-        const out = [header], rowM = raw[1] || [], rowD = raw[2] || []; let month = '';
-        for(let c = 2; c < rowD.length; c++) {
-            const mt = val(rowM[c]); if(typeof mt === 'string' && mt.trim()) { const up = mt.toUpperCase(), p = Object.keys(MONTH_MAP).find(m => up.includes(m)); if(p) month = p; }
-            const dn = parseInt(val(rowD[c])); if(!month || isNaN(dn) || dn < 1) continue;
-            const line = [{ v: month }, { v: dn }, { v: '' }];
-            people.forEach(p => line.push({ v: val(raw[p.idx] && raw[p.idx][c]), subV: p.sub && raw[p.sub] ? val(raw[p.sub][c]) : '' }));
-            out.push(line);
-        }
-        return out;
-    }
     // ── Infermieri in turno: dai dati veri dell'app infermieri (sola lettura) ──
-    // L'app infermieri non usa più il file infermieri.xlsx (fermo dal 2 ottobre): i turni stanno
-    // sul suo Firebase, un documento per mese ("prova_turni_AAAA-MM" in infermieri26_config).
-    // Qui si leggono e basta, con un collegamento a parte; se non si riesce si torna al file Excel
-    // con sopra le modifiche fatte nell'app (quando l'app infermieri è ancora in modalità Excel).
+    // I turni infermieri stanno sul loro Firebase, un documento per mese ("prova_turni_AAAA-MM" in
+    // infermieri26_config). Qui si leggono e basta, con un collegamento a parte.
     const INF_FB_CONFIG = {
         apiKey: "AIzaSyDCycpsVJus8Mwd-AqaPORZIrFUIyo00VQ",
         authDomain: "creazione-turni-118.firebaseapp.com",
@@ -194,7 +169,6 @@
         const db = await infFbDb();
         const sDoc = await infFbDoc(db, 'settings'); if(!sDoc.exists) return null;
         const st = sDoc.data() || {}, oc = st.operatorConfig || {};
-        if(st.dataSource !== 'firebase') return { excel: true, overrides: st.manualOverrides || {} };
         const year = SHIFT_YEAR, removed = oc.removed || {};
         const names = (Array.isArray(oc.baseNames) ? oc.baseNames : []).concat((Array.isArray(oc.added) ? oc.added : []).map(o => o && o.name))
             .filter(n => n && !removed[n] && !['TEST', 'TESTER', 'COORDINATORE'].includes(String(n).trim().toUpperCase()));
@@ -207,28 +181,14 @@
         nextDocs.forEach(d => { if(!d || !d.exists) return; const src = d.data().cells || {}, cells = {}; Object.keys(src).forEach(k => { cells[k.includes('@') ? k : k + '@' + (year + 1)] = src[k]; }); infApplyCells(grid, cells, year); });
         return { grid };
     }
-    async function infLoadFromExcel(overrides) {
-        const r = await fetch(OTHER_TEAM.url + '?v=' + Date.now()); if(!r.ok) return null;
-        await loadLib('excel');
-        const wb = new ExcelJS.Workbook(); await wb.xlsx.load(await r.arrayBuffer());
-        const ws = wb.getWorksheet('Foglio2') || wb.worksheets[0], raw = [];
-        ws.eachRow({ includeEmpty: true }, (row, rn) => { const rd = []; row.eachCell({ includeEmpty: true }, (cell, cn) => { let v = cell.value; if(typeof v === 'object' && v !== null) v = v.result || (v.richText && v.richText[0] && v.richText[0].text) || ''; rd[cn] = { v }; }); raw[rn] = rd; });
-        const grid = OTHER_TEAM.parse(raw);
-        return overrides ? infApplyCells(grid, overrides, SHIFT_YEAR) : grid;
-    }
     const OTHER_TEAM_TTL = 60 * 60000;   // dopo un'ora si rilegge (05/12: era 10 min, 25 letture ogni volta sul Firebase infermieri, piano gratuito)
     let otherTeamAt = 0;
     function loadOtherTeam() {
         if(otherTeamLoading && Date.now() - otherTeamAt < OTHER_TEAM_TTL) return otherTeamLoading;
         otherTeamAt = Date.now();
         otherTeamLoading = (async () => {
-            let fb = null;
-            try { fb = await infLoadFromFirebase(); }
-            catch(e) { console.log('Turni infermieri da Firebase non disponibili, uso il file:', e.message); }
-            try {
-                if(fb && fb.grid) otherTeam = fb.grid;
-                else otherTeam = await infLoadFromExcel(fb && fb.overrides) || otherTeam;
-            } catch(e) { console.log('Turni dell’altra squadra non disponibili:', e.message); }
+            try { const fb = await infLoadFromFirebase(); if(fb && fb.grid) otherTeam = fb.grid; }
+            catch(e) { console.log('Turni dell’altra squadra non disponibili:', e.message); }
         })();
         return otherTeamLoading;
     }
@@ -725,275 +685,6 @@
         await cfgRef('push').update(upd).catch(() => {}); return ids.length;
     }
 
-    // ═══ IMPORTA DA EXCEL (periodo di passaggio) ═══════════════════════════
-    // Finché il coordinatore prepara i turni su Excel: il file si confronta con i turni dell'app
-    // e le differenze diventano modifiche in sospeso nel calendario (da controllare, poi Salva).
-    // Le persone dell'app che mancano nel file e gli straordinari inseriti nell'app non si toccano.
-    const IMPORT_OFFICIAL = { label: 'il file dell’app autisti ufficiale', url: 'https://centrale118rsm-code.github.io/Turni-Autisti-2026-Rsm/' + 'turni' + '.xlsx' };
-    let importLast = null, importSel = {};
-    function importReadRaw(ws) {
-        const raw = [];
-        ws.eachRow({ includeEmpty: true }, (row, rn) => {
-            const line = [];
-            row.eachCell({ includeEmpty: true }, (cell, cn) => { let v = cell.value; if(typeof v === 'object' && v !== null) v = v.result || v.richText?.[0]?.text || ''; line[cn] = { v }; });
-            raw[rn] = line;
-        });
-        return raw;
-    }
-    // Righe del file nel formato del calendario + anno del primo mese + titolari di reperibilità.
-    // autisti: formato del file autisti (le reperibilità a fasce non si importano)
-    function importParseRaw(raw) {
-        const keep = asRepFasce;
-        try {
-            const rows = asParseWorkbook(raw);
-            let year = parseInt(asCellV((raw[2] || [])[1])) || activeYear, last = -1;
-            rows.slice(1).forEach(row => { const mi = MONTH_MAP[row[0].v]; if(mi === undefined) return; if(mi < last) year++; last = mi; row.year = year; });
-            return { rows, rep: {} };
-        } finally { asRepFasce = keep; }
-    }
-    function importParseRawInf(raw) {
-        const rows = parseHorizontalLayout(raw), yearTxt = (raw[1] || []).map(c => String((c && c.v) || '')).join(' ').match(/\b(20\d\d)\b/);
-        const baseYear = yearTxt ? +yearTxt[1] : activeYear, header = rows[0], rep = {};
-        let year = baseYear, last = -1;
-        rows.slice(1).forEach(row => {
-            const mi = MONTH_MAP[row[0].v]; if(mi === undefined) return;
-            if(mi < last) year++; last = mi; row.year = year;
-            for(let c = 3; c < row.length; c++) { const x = row[c] || {}; if([x.v, x.subV, x.supV].some(v => isRepStr((v || '').toString()))) { rep[ymd(new Date(year, mi, parseInt(row[1].v)))] = header[c]; break; } }
-        });
-        return { rows, rep };
-    }
-    function importCellVal(x) {
-        let v = (x && x.v !== undefined && x.v !== null ? x.v : '').toString().trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
-        const subV = (x && x.subV !== undefined && x.subV !== null ? x.subV : '').toString().trim();
-        return { v, subV };
-    }
-    function importAnalyze(parsed, fileName) {
-        const { rows, rep } = parsed, header = rows[0].slice(3);
-        const byNorm = {}; drivers.forEach(d => { byNorm[normalizeNameForMatch(d.originalName)] = d; byNorm[normalizeNameForMatch(d.name)] = d; });
-        const map = header.map(n => byNorm[normalizeNameForMatch(n)] || null);
-        const unknown = header.filter((n, i) => !map[i]);
-        const missing = drivers.filter(d => !d.hidden && !map.includes(d)).map(d => d.name);
-        const months = {}, otherYears = new Set(), today = ymd(new Date());
-        const M = mi => months[mi] = months[mi] || { mi, cells: [], rep: [], people: new Set(), days: 0 };
-        rows.slice(1).forEach(row => {
-            const mi = MONTH_MAP[row[0].v], dn = parseInt(row[1].v); if(mi === undefined || isNaN(dn)) return;
-            const nextY = row.year === activeYear + 1 && mi < NEXT_YEAR_MONTHS, gi = nextY ? 12 + mi : mi;   // gi: 12+ = mesi dell'anno dopo
-            if(row.year !== activeYear && !nextY) { otherYears.add(MONTH_NAMES_IT[mi] + ' ' + row.year); return; }
-            M(gi).days++;
-            map.forEach((d, i) => {
-                if(!d) return;
-                const key = overrideKey(d.originalName, row[0].v, dn, row.year), cur = manualOverrides[key] || null, x = importCellVal(row[i + 3]);
-                const cv = cur ? (cur.v || '').toString().trim() : '', cs = cur ? (cur.subV || '').toString().trim() : '';
-                if(cv === x.v && cs === x.subV) return;
-                const hasMin = cur && cur.customMinutes !== undefined && cur.customMinutes !== null && cur.customMinutes !== '';
-                let next = (x.v || x.subV) ? { v: x.v, subV: x.subV } : null;
-                if(hasMin) next = Object.assign(next || { v: '', subV: '' }, { customMinutes: cur.customMinutes });   // lo straordinario resta
-                if(cur && cur.perm && next && next.v && !x.subV) next.perm = cur.perm;   // anche il permesso a ore dentro il turno
-                months[gi].cells.push({ key, next, prev: cur, name: d.name, dn, iso: ymd(new Date(row.year, mi, dn)) });
-                months[gi].people.add(d.name);
-            });
-        });
-        const R = repData();
-        Object.keys(rep).forEach(iso => {
-            const [y, m] = iso.split('-').map(Number); if(y !== activeYear && !(y === activeYear + 1 && m - 1 < NEXT_YEAR_MONTHS)) return;
-            const d = byNorm[normalizeNameForMatch(rep[iso])]; if(!d) return;
-            if((R.tit[iso] || '') === d.originalName) return;
-            M(y === activeYear ? m - 1 : 12 + m - 1).rep.push({ iso, orig: d.originalName, name: d.name, prev: R.tit[iso] ? (drivers.find(x => x.originalName === R.tit[iso]) || { name: R.tit[iso] }).name : '' });
-        });
-        const curMonth = today.startsWith(activeYear + '-') ? new Date().getMonth() : (activeYear > new Date().getFullYear() ? -1 : 12);
-        importSel = {};
-        Object.values(months).forEach(m => { importSel[m.mi] = (m.cells.length + m.rep.length) > 0 && m.mi >= curMonth; });
-        importLast = { fileName, at: new Date(), months, unknown, missing, otherYears: [...otherYears], hasRep: Object.keys(rep).length > 0 };
-    }
-    async function importLoadBuffer(buf, fileName) {
-        const el = document.getElementById('imp-status'); if(el) el.innerHTML = '<p class="cc-note">Leggo il file…</p>';
-        try {
-            await loadLib('excel');
-            const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
-            importAnalyze(importParseRaw(importReadRaw(wb.worksheets[0])), fileName);
-        } catch(e) { console.error(e); importLast = null; ccToast('File non leggibile: ' + (e.message || e), true); }
-        renderCcImport();
-    }
-    function importPickFile() {
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx';
-        inp.onchange = () => { const f = inp.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => importLoadBuffer(r.result, f.name); r.readAsArrayBuffer(f); };
-        inp.click();
-    }
-    async function importFromOfficial() {
-        try {
-            const r = await fetch(IMPORT_OFFICIAL.url + '?t=' + Date.now(), { cache: 'no-store' }); if(!r.ok) throw new Error('HTTP ' + r.status);
-            const lm = r.headers.get('last-modified');
-            await importLoadBuffer(await r.arrayBuffer(), IMPORT_OFFICIAL.label + (lm ? ' (caricato il ' + new Date(lm).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ')' : ''));
-        } catch(e) { ccToast('Non riesco a scaricare il file: ' + (e.message || e), true); }
-    }
-    function importApply() {
-        if(!importLast) return;
-        if(isViewingArchive()) { ccToast('Anno archiviato: non si può modificare.', true); return; }
-        if(pendingChangesCount()) { ccToast('Prima salva o annulla le modifiche in sospeso.', true); return; }
-        const ms = Object.values(importLast.months).filter(m => importSel[m.mi]);
-        const cells = ms.flatMap(m => m.cells), reps = ms.flatMap(m => m.rep);
-        if(!cells.length && !reps.length) { ccToast('Nessun mese scelto con differenze.', true); return; }
-        if(!coordEditModeActive) toggleCoordEditMode(true);
-        const entries = [], keys = [], repDates = [];
-        cells.forEach(c => { const prev = setOverride(c.key, c.next); entries.push({ key: c.key, prev, next: c.next }); keys.push(c.key); });
-        reps.forEach(r => { const en = repChange('rep', r.iso, r.orig); entries.push(en); repDates.push(...repDatesOfKey('rep', r.iso)); });
-        pushUndo({ entries }); afterCoordChange(keys, repDates);
-        const n = cells.length + reps.length;
-        importLast = null; closeCoordConsole();
-        ccToast(`Dal file Excel: ${cells.length} caselle${reps.length ? ` e ${reps.length} reperibilità` : ''} nel calendario. Controlla (sono evidenziate), poi Salva o Annulla.`);
-        return n;
-    }
-    // ═══ FILE EXCEL PRINCIPALE (Autisti 2026.xlsm) ══════════════════════════
-    // Dal file principale si leggono: i turni dal foglio CARTELLINO (stesso contenuto del file
-    // piccolo turni.xlsx, spostato di 3 colonne) e le ore delle assenze dal foglio CONTEGGI ORARI
-    // (per ogni autista: codice assenza, turno, ore lavorate, ore di assenza). Le ore delle assenze si
-    // salvano subito (documento prova_ore_assenze) e il conteggio orario dell'app le usa al minuto;
-    // i turni passano dal solito confronto di "Importa da Excel" prima di finire nel calendario.
-    function xlCellVal(v) {
-        if(v && typeof v === 'object' && !(v instanceof Date)) v = v.result !== undefined ? v.result : (v.richText ? v.richText.map(t => t.text).join('') : (v.text || ''));
-        return v === undefined || v === null ? '' : v;
-    }
-    function xlMinutes(v) {
-        v = xlCellVal(v);
-        if(v instanceof Date) return Math.round(((v.getTime() / 60000) % 1440 + 1440) % 1440);
-        if(typeof v === 'number') return Math.round(v * 1440);
-        const m = String(v).trim().match(/^(-?)(\d{1,2}):(\d{2})/); if(!m) return null;
-        return (m[1] ? -1 : 1) * (+m[2] * 60 + +m[3]);
-    }
-    function mainParseWorkbook(wb) {
-        const ct = wb.getWorksheet('CONTEGGI ORARI'), car = wb.getWorksheet('CARTELLINO'), tur = wb.getWorksheet('TURNI');
-        if(!ct || !car) throw new Error('non è il file principale: mancano i fogli CONTEGGI ORARI o CARTELLINO');
-        const year = parseInt(xlCellVal(tur && tur.getCell('A4').value)) || activeYear;
-        // ore delle assenze: riga 2 = nomi (uno ogni 6 colonne), dalla riga 6 un giorno per riga
-        const people = [];
-        for(let c = 1; c <= 60; c++) {
-            const n = String(xlCellVal(ct.getCell(2, c).value)).trim(); if(!n || n.length < 3) continue;
-            const d = drivers.find(x => normalizeNameForMatch(x.originalName) === normalizeNameForMatch(n) || normalizeNameForMatch(x.name) === normalizeNameForMatch(n))
-                || drivers.find(x => normalizeNameForMatch(x.originalName).startsWith(normalizeNameForMatch(n).replace(/\.$/, '').slice(0, 7)));
-            if(d && !people.some(p => p.d === d)) people.push({ c, d });
-        }
-        const min = {}, cod = {}, start = { year, by: {} }; let y = year, month = -1, nAbs = 0;
-        // saldo di partenza: H3 = riporto dell'anno prima; righe 3-5 = ultimi giorni dell'anno prima (ore F + G)
-        people.forEach(p => {
-            const carry = xlMinutes(ct.getCell(3, p.c + 4).value);
-            let prev = 0; for(let r = 3; r <= 5; r++) [2, 3].forEach(k => { const m = xlMinutes(ct.getCell(r, p.c + k).value); if(m > 0) prev += m; });
-            start.by[p.d.originalName] = { carry: carry || 0, prev };
-        });
-        for(let r = 6; r <= ct.rowCount; r++) {
-            const mTxt = String(xlCellVal(ct.getCell(r, 1).value)).toUpperCase();
-            const mk = Object.keys(MONTH_MAP).find(m => mTxt.includes(m));
-            if(mk !== undefined) { const mi = MONTH_MAP[mk]; if(mi < month) y++; month = mi; }
-            const dn = parseInt(xlCellVal(ct.getCell(r, 2).value)); if(month < 0 || isNaN(dn) || dn < 1 || dn > 31) continue;
-            const iso = ymd(new Date(y, month, dn));
-            people.forEach(p => {
-                const code = String(xlCellVal(ct.getCell(r, p.c).value)).trim();
-                if(!code || code === '0') return;
-                const m = xlMinutes(ct.getCell(r, p.c + 3).value); if(m === null) return;
-                min[iso + '|' + p.d.originalName] = m; cod[iso + '|' + p.d.originalName] = code; nAbs++;
-            });
-        }
-        // turni: CARTELLINO righe 1-28, colonne spostate di 3 rispetto al file piccolo; i nomi stanno in colonna A
-        const raw = [];
-        for(let r = 1; r <= 28; r++) {
-            const line = [];
-            const nc = car.getCell(r, 1);   // nome unito su due righe: vale solo la prima
-            line[1] = { v: nc.isMerged && nc.master && nc.master.address !== nc.address ? '' : xlCellVal(nc.value) };
-            for(let c = 2; c <= car.columnCount - 3; c++) line[c] = { v: xlCellVal(car.getCell(r, c + 3).value) };
-            raw[r] = line;
-        }
-        raw[2][1] = { v: year };
-        return { raw, min, cod, start, nAbs, people: people.length };
-    }
-    async function importMainBuffer(buf, fileName) {
-        ccToast('Leggo il file principale… (qualche secondo)');
-        try {
-            await loadLib('excel');
-            const wb = new ExcelJS.Workbook(); await wb.xlsx.load(buf);
-            const res = mainParseWorkbook(wb);
-            if(!res.people) throw new Error('nel foglio CONTEGGI ORARI non trovo gli autisti dell’app');
-            absMinImported = res.min; absCodImported = res.cod; hoursStartImported = res.start; refreshAfterRemoteOverrides();
-            if(fbReady) await cfgRef('ore_assenze').set({ min: res.min, cod: res.cod, start: res.start, fileName, importedAt: new Date().toISOString(), by: whoAmI() });
-            if(dataSourceMode === 'firebase') {
-                importAnalyze(importParseRaw(res.raw), fileName);
-                ccGo('importa');
-                ccToast(`Ore di ${res.nAbs} assenze prese dal file principale. Controlla qui sotto i turni che cambiano, poi Porta nel calendario.`);
-            } else {
-                ccToast(`Ore di ${res.nAbs} assenze prese dal file principale: il conteggio orario ora le usa al minuto. I turni restano quelli di turni.xlsx.`);
-                ccRefreshIfOpen();
-            }
-        } catch(e) { console.error(e); ccToast('File principale non leggibile: ' + (e.message || e), true); }
-    }
-    function importPickMain() {
-        const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsm,.xlsx';
-        inp.onchange = () => { const f = inp.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => importMainBuffer(r.result, f.name); r.readAsArrayBuffer(f); };
-        inp.click();
-    }
-    function importPickSmall() {
-        if(dataSourceMode !== 'firebase') { ccToast('L’app legge già turni.xlsx da sola: per aggiornarla basta caricare il file nuovo su GitHub. Il caricamento da qui serve dopo il passaggio a Firebase.', true); return; }
-        ccGo('importa'); importPickFile();
-    }
-    function absImportInfoHtml() {
-        const H = hoursStartImported, n = Object.keys(absMinImported || {}).length;
-        return `<p class="cc-note" style="margin-top:10px">Ore delle assenze: l’app le calcola seguendo il ciclo del turno P › M › N › S › R. Se hai caricato il file principale, nei giorni in cui il file ha la stessa assenza con le ore scritte valgono le ore del file (così il conteggio è uguale all’Excel); dove il file è rimasto indietro vale il calcolo dell’app. Dal file si prende anche il saldo di partenza dell’anno (riporto dell’anno prima e ultimi giorni di dicembre nella prima settimana). Ore scritte a mano diverse (es. doppi turni): «Ore a mano» in Modifica turni.${H && H.year ? `<br><b>Caricato:</b> saldo di partenza ${H.year} e ore di ${n} assenze.` : '<br><b>File principale non ancora caricato:</b> il saldo parte da zero il 1° gennaio.'}</p>`;
-    }
-    function renderCcImport() {
-        const main = document.getElementById('cc-main'); if(!main) return;
-        const mName = m => MONTH_NAMES_IT[m % 12].charAt(0).toUpperCase() + MONTH_NAMES_IT[m % 12].slice(1) + (m >= 12 ? ' ' + (activeYear + 1) : '');
-        if(dataSourceMode !== 'firebase') {
-            main.innerHTML = `<div class="cc-panel"><div class="cc-panel-body"><p class="cc-note">L’app legge ancora i turni direttamente da ${esc(FILE_NAME.split("?")[0])}: basta aggiornare quel file. L’importazione serve dopo il passaggio a Firebase (Dati e backup).</p></div></div>`;
-            return;
-        }
-        const L = importLast;
-        let body = '';
-        if(L) {
-            const list = Object.values(L.months).sort((a, b) => a.mi - b.mi);
-            const tot = list.reduce((a, m) => a + (importSel[m.mi] ? m.cells.length + m.rep.length : 0), 0);
-            const fmtD = iso => new Date(iso + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
-            const cellTxt = x => x ? [x.v, x.subV ? '(' + x.subV + ')' : ''].filter(Boolean).join(' ') || '—' : '—';
-            const warn = [];
-            if(L.unknown.length) warn.push(`<li><span class="msym" style="color:var(--cc-warn)">person_off</span><span class="cc-grow"><b style="font-weight:600">Nel file ma non nell’app: ${esc(L.unknown.join(', '))}</b><small>Queste righe non vengono importate. Se è un nuovo collega aggiungilo prima in Operatori.</small></span></li>`);
-            if(L.missing.length) warn.push(`<li><span class="msym" style="color:var(--cc-muted)">person_search</span><span class="cc-grow"><b style="font-weight:600">Nell’app ma non nel file: ${esc(L.missing.join(', '))}</b><small>I loro turni nell’app restano come sono.</small></span></li>`);
-            if(L.otherYears.length) warn.push(`<li><span class="msym" style="color:var(--cc-muted)">event_busy</span><span class="cc-grow"><b style="font-weight:600">Mesi di un altro anno: ${esc(L.otherYears.join(', '))}</b><small>Non importati: l’anno attivo è il ${activeYear}. Si importano dopo aver aperto il nuovo anno.</small></span></li>`);
-            body = `
-            <div class="cc-panel"><div class="cc-panel-head"><h3>Cosa cambia</h3><span class="cc-hint">${esc(L.fileName)}</span></div><div class="cc-panel-body">
-                ${list.length ? `<div class="cc-table-wrap"><table class="cc-table imp-table"><thead><tr><th></th><th>Mese</th><th>Caselle diverse</th><th>Persone</th>${L.hasRep ? '<th>Reperibilità</th>' : ''}</tr></thead><tbody>
-                ${list.map(m => { const n = m.cells.length + m.rep.length; return `<tr class="${n ? '' : 'imp-same'}"><td><input type="checkbox" ${importSel[m.mi] ? 'checked' : ''} ${n ? '' : 'disabled'} onchange="importSel[${m.mi}]=this.checked;renderCcImport()"></td>
-                    <td><b>${mName(m.mi)}</b>${m.mi < new Date().getMonth() && activeYear === new Date().getFullYear() ? ' <small>passato</small>' : ''}</td>
-                    <td>${m.cells.length || '<small>uguale</small>'}</td><td>${m.people.size ? `<small>${esc([...m.people].slice(0, 6).join(', '))}${m.people.size > 6 ? ` e altri ${m.people.size - 6}` : ''}</small>` : ''}</td>${L.hasRep ? `<td>${m.rep.length || '<small>uguale</small>'}</td>` : ''}</tr>`; }).join('')}
-                </tbody></table></div>` : '<p class="cc-note">Nel file non ci sono giorni del ' + activeYear + '.</p>'}
-                ${list.filter(m => importSel[m.mi] && (m.cells.length || m.rep.length)).map(m => `<details class="imp-det"><summary>Dettaglio di ${mName(m.mi).toLowerCase()} (${m.cells.length + m.rep.length})</summary><ul>
-                    ${m.cells.slice().sort((a, b) => a.dn - b.dn || a.name.localeCompare(b.name)).slice(0, 150).map(c => `<li><span>${fmtD(c.iso)}</span> <b>${esc(c.name)}</b> ${esc(cellTxt(c.prev))} → <b>${esc(cellTxt(c.next))}</b></li>`).join('')}
-                    ${m.cells.length > 150 ? `<li><small>… e altre ${m.cells.length - 150}</small></li>` : ''}
-                    ${m.rep.map(r => `<li><span>${fmtD(r.iso)}</span> reperibile: ${esc(r.prev || '—')} → <b>${esc(r.name)}</b></li>`).join('')}
-                </ul></details>`).join('')}
-                ${warn.length ? `<ul class="cc-list" style="margin-top:12px">${warn.join('')}</ul>` : ''}
-                <div class="cc-inline-form" style="margin-top:14px">
-                    <button class="cc-btn primary" ${tot ? '' : 'disabled'} onclick="importApply()"><span class="msym">move_down</span>Porta nel calendario (${tot})</button>
-                    <button class="cc-btn" onclick="importLast=null;renderCcImport()">Chiudi</button>
-                </div>
-                <p class="cc-note" style="margin-top:10px">Le differenze diventano modifiche in sospeso, evidenziate nel calendario: controlli, correggi se serve e poi <b>Salva</b> (oppure Annulla). Prima del salvataggio non cambia niente per nessuno.</p>
-            </div></div>`;
-        }
-        main.innerHTML = `
-            <div class="cc-panel"><div class="cc-panel-head"><h3>Carica il file</h3></div><div class="cc-panel-body">
-                <p class="cc-note" style="margin-bottom:12px">Finché prepari i turni su Excel, caricalo qui ogni volta che lo aggiorni: l’app lo confronta con i turni che ha e ti mostra mese per mese cosa cambia, prima di salvare.</p>
-                <div class="cc-inline-form">
-                    <button class="cc-btn primary" onclick="importPickFile()"><span class="msym">upload_file</span>Scegli il file Excel…</button>
-                    <button class="cc-btn" onclick="importFromOfficial()"><span class="msym">cloud_download</span>Prendi ${esc(IMPORT_OFFICIAL.label)}</button>
-                </div>
-                <div id="imp-status"></div>
-            </div></div>
-            ${body}
-            <div class="cc-panel"><div class="cc-panel-head"><h3>Per lasciare Excel</h3></div><div class="cc-panel-body">
-                <ol class="imp-steps">
-                    <li>Per qualche settimana prepara i turni come sempre su Excel e importali qui dopo ogni modifica: tutti li vedono nell’app.</li>
-                    <li>Le piccole correzioni (cambi, assenze, reperibilità) falle direttamente in <b>Modifica turni</b>, senza passare dall’Excel.</li>
-                    <li>Il mese nuovo preparalo con <b>Bozza del mese</b>, poi sistemalo in Modifica turni.</li>
-                    <li>Quando il mese dopo lo prepari tutto qui, l’Excel non serve più: per la bacheca c’è la stampa PDF del mese.</li>
-                </ol>
-                <p class="cc-note">Attenzione: importando un mese, le modifiche fatte nell’app su quel mese vengono riportate a com’è il file (le vedi nel dettaglio prima). Per questo, nel mese in cui passi all’app, non importare più quel mese.</p>
-            </div></div>`;
-    }
 
     // ═══ VISTA COMPATTA (solo in Modifica turni) ═══════════════════════════
     // Caselle piccole con il colore e la sigla del turno e la sola scritta REP (niente orari né

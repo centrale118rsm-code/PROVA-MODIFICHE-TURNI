@@ -85,7 +85,6 @@
                 if([x.v, x.subV, x.supV].some(v => isRepStr((v || '').toString()))) { out[ymd(new Date(shiftRowYear(r), mi, dn))] = header[c]; break; }
             }
         }
-        if(TEAM_AS) Object.keys(asRepFasce).forEach(d => { const n = asRepFasce[d][2]; if(n && !out[d]) out[d] = repToOrig(asNorm(n)); });
         repExcelCache = out; repExcelFor = rawFinalData;
         return out;
     }
@@ -101,12 +100,6 @@
         const days = {};
         const put = (date, slot, name) => { (days[date] = days[date] || ['', '', '', ''])[slot] = name; };
         Object.keys(tit).forEach(x => { const t = tit[x], n = repDateAdd(x, 1); put(x, 2, t); put(x, 3, t); put(n, 0, t); put(n, 1, t); });
-        // autisti: le fasce scritte nell'Excel valgono dove il titolare non è stato cambiato nell'app
-        if(TEAM_AS) Object.keys(asRepFasce).forEach(date => asRepFasce[date].forEach((nm, s) => {
-            const turn = s >= 2 ? date : repDateAdd(date, -1);
-            if(repHas(repTurniSaved, turn) || repHas(repTurniEdits, turn)) return;
-            const who = repToOrig(asNorm(nm)); if(who) put(date, s, who);
-        }));
         Object.keys(ces).forEach(k => {
             const i = k.lastIndexOf('_'), date = k.slice(0, i), slot = +k.slice(i + 1), who = repToOrig(ces[k].newDriver);
             if(who && slot >= 0 && slot < 4) put(date, slot, who);
