@@ -229,7 +229,7 @@
             { id:'app', icon:'tune', label:'Opzioni App', desc:'Opzioni, guida, aggiorna, esci', color: MN_COLORS.imp, children: [
                 { id:'opts', icon:'settings', label:'Opzioni', desc:'Le tue preferenze: aspetto, calendario, notifiche', color: MN_COLORS.imp, run: () => openOptionsModal() },
                 { id:'guida', icon:'menu_book', label:'Guida', desc:'Come si usa l’app e l’area Richieste', color:'#0ea5e9', run: () => openGuide() },
-                { id:'regole', icon:'gavel', label:'Come si fanno i turni', desc:'Le regole dei turni, in ordine di importanza', color:'#b45309', run: () => openRegole() },   // 13/12/2026 (Mat)
+                ...(isCoordLoggedIn() && !adm2Ok() ? [] : [{ id:'regole', icon:'gavel', label:'Come si fanno i turni', desc:'Le regole dei turni, in ordine di importanza', color:'#b45309', run: () => openRegole() }]),   // 13/12/2026 (Mat) · 24/12/2026: il coordinatore non vede le regole
                 { id:'share', icon:'share', label:'Condividi l’app con un collega', desc:'Mandala su WhatsApp a chi non ce l’ha', color:'#16a34a', stay:true, run: () => shareAppWhatsApp() },
                 ...(ACCT_ENABLED && famCanUse() ? [{ id:'fam', icon:'family_restroom', label:'Condividi con un familiare', desc:'Il tuo codice fisso da dare al parente: vedrà solo i tuoi turni', color:'#16a34a', run: () => famOpen() }] : []),
                 { id:'riserv', icon:'lock', label:'Area coordinatore', desc:'Con la password del coordinatore', color: MN_COLORS.coord, run: () => openAdminLoginModal() },
