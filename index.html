@@ -72,7 +72,7 @@
     <link rel="stylesheet" href="css/chat.css?v=7">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
-    <link rel="stylesheet" href="css/modifica.css?v=7">
+    <link rel="stylesheet" href="css/modifica.css?v=8">
 </head>
 <body>
 <div id="acct-gate" role="dialog" aria-modal="true" aria-label="Accesso">
@@ -735,24 +735,23 @@
         <aside class="cc-side">
             <div class="cc-brand"><span class="cc-brand-mark">A.S.</span><div><b>Coordinamento</b><small>Autisti 2026</small></div></div>
             <nav class="cc-nav" id="cc-nav" aria-label="Sezioni">
-                <div class="cc-nav-group">Turni</div>
-                <button data-sec="panoramica" onclick="ccGo('panoramica')"><span class="msym">space_dashboard</span><span>Panoramica</span></button>
-                <button data-sec="modifica" onclick="ccGo('modifica')"><span class="msym">edit_calendar</span><span>Modifica turni</span><span class="cc-count" id="cc-count-pending"></span></button>
-                <button data-sec="controlli" onclick="chkOpen()"><span class="msym">fact_check</span><span>Da controllare</span><span class="cc-count" id="cc-count-chk"></span></button>
-                <button data-sec="bozza" onclick="ccGo('bozza')"><span class="msym">event_upcoming</span><span>Bozza del mese</span></button>
-                <div class="cc-nav-group">Persone</div>
-                <button data-sec="operatori" onclick="ccGo('operatori')"><span class="msym">group</span><span>Operatori</span></button>
-                <button data-sec="ore" onclick="ccGo('ore')"><span class="msym">schedule</span><span>Conteggio ore</span></button>
-                <button data-sec="ferie" onclick="ccGo('ferie')"><span class="msym">beach_access</span><span>Regole ferie</span></button>
-                <button data-sec="reperibilita" onclick="ccGo('reperibilita')"><span class="msym">phone_in_talk</span><span>Reperibilità</span></button>
-                <button data-sec="automatiche" onclick="ccGo('automatiche')"><span class="msym">bolt</span><span>Automatiche</span></button>
+                <div class="cc-nav-group">Ogni giorno</div>
+                <button data-sec="panoramica" onclick="ccGo('panoramica')"><span class="msym">space_dashboard</span><span>Panoramica</span><span class="cc-count" id="cc-count-chk"></span></button>
+                <button data-sec="modifica" onclick="ccNavEdit()"><span class="msym">edit_calendar</span><span>Modifica turni</span><span class="cc-count" id="cc-count-pending"></span></button>
+                <button data-sec="automatiche" onclick="ccGo('automatiche')"><span class="msym">task_alt</span><span>Richieste</span><span class="cc-count" id="cc-count-req"></span></button>
                 <button data-sec="note" onclick="ccGo('note')"><span class="msym">sticky_note_2</span><span>Note</span><span class="cc-count" id="cc-count-note"></span></button>
-                <button class="cc-nav-more" id="cc-nav-more" onclick="ccNavMore()" aria-expanded="false"><span class="msym">expand_more</span><span>Altro</span></button>
-                <div class="cc-nav-extra" id="cc-nav-extra">
-                    <button data-sec="messaggi" onclick="ccGo('messaggi')"><span class="msym">campaign</span><span>Messaggi all’apertura</span></button>
+                <div class="cc-nav-group">Quando serve</div>
+                <button data-sec="reperibilita" onclick="ccNavRep()"><span class="msym">phone_in_talk</span><span>Reperibilità</span><span class="cc-count" id="cc-count-offerte"></span></button>
+                <button data-sec="ore" onclick="ccGo('ore')"><span class="msym">schedule</span><span>Conteggio ore</span></button>
+                <button data-sec="operatori" onclick="ccGo('operatori')"><span class="msym">group</span><span>Operatori</span></button>
+                <button data-sec="storico" onclick="ccGo('storico')"><span class="msym">history</span><span>Storico cambi</span></button>
+                <!-- 24/12/2026 (Mat): il coordinatore vede solo le otto voci qui sopra. Queste compaiono solo con l'Area admin aperta (body.adm2-on). -->
+                <button class="cc-nav-more cc-adm-only" id="cc-nav-more" onclick="ccNavMore()" aria-expanded="false"><span class="msym">expand_more</span><span>Strumenti admin</span></button>
+                <div class="cc-nav-extra cc-adm-only" id="cc-nav-extra">
+                    <button data-sec="bozza" onclick="ccGo('bozza')"><span class="msym">event_upcoming</span><span>Bozza del mese</span></button>
+                    <button data-sec="ferie" onclick="ccGo('ferie')"><span class="msym">beach_access</span><span>Regole ferie</span></button>
                     <button data-sec="coppie" onclick="ccGo('coppie')"><span class="msym">diversity_3</span><span>Chi lavora con chi</span></button>
                     <button data-sec="importa" onclick="ccGo('importa')"><span class="msym">upload_file</span><span>Importa da Excel</span></button>
-                    <button data-sec="storico" onclick="ccGo('storico')"><span class="msym">history</span><span>Storico dei cambi</span></button>
                     <button data-sec="dati" onclick="ccGo('dati')"><span class="msym">shield</span><span>Dati e backup</span></button>
                     <button data-sec="impostazioni" onclick="ccGo('impostazioni')"><span class="msym">settings</span><span>Impostazioni</span></button>
                 </div>
@@ -769,6 +768,7 @@
                 <button class="cc-icon-btn" onclick="closeCoordConsole()" title="Chiudi e torna al calendario" aria-label="Chiudi"><span class="msym">close</span></button>
             </div>
             <div class="cc-archive-banner" id="cc-archive-banner" style="display:none"></div>
+            <div class="cc-tabs" id="cc-tabs"></div>
             <main class="cc-main" id="cc-main"></main>
         </section>
     </div>
@@ -1354,15 +1354,15 @@
 
 <script src="js/01-avvio.js?v=5"></script>
 <script src="js/02-autisti.js?v=33"></script>
-<script src="js/03-admin.js?v=7"></script>
+<script src="js/03-admin.js?v=8"></script>
 <script src="js/excel-ore-2026.js?v=2"></script>
-<script src="js/04-preferenze-menu.js?v=50"></script>
-<script src="js/05-regole-opzioni.js?v=19"></script>
+<script src="js/04-preferenze-menu.js?v=51"></script>
+<script src="js/05-regole-opzioni.js?v=20"></script>
 <script src="js/06-ferie-desiderate.js?v=35"></script>
 <script src="js/07-squadra-notifiche-excel.js?v=10"></script>
 <script src="js/08-funzioni-autisti.js?v=34"></script>
 <script src="js/09-note-mia-pagina-stampa.js?v=30"></script>
-<script src="js/10-coordinatore.js?v=23"></script>
+<script src="js/10-coordinatore.js?v=24"></script>
 <script src="js/11-modifica-calendario.js?v=12"></script>
 <script src="js/12-reperibilita.js?v=26"></script>
 <script src="js/13-leggera-e-avvio-finale.js?v=20"></script>
@@ -1370,17 +1370,17 @@
 <script src="js/15-ritocchi.js?v=4"></script>
 <script src="js/16-chat.js?v=11"></script>
 <script src="js/17-vista-excel.js?v=3"></script>
-<script src="js/18-mi-offro.js?v=17"></script>
+<script src="js/18-mi-offro.js?v=18"></script>
 <script src="js/19-gioco.js?v=2"></script>
 <script src="js/20-vista-ancora.js?v=3"></script>
 <script src="js/21-avvisi.js?v=7"></script>
-<script src="js/22-automatiche.js?v=9"></script>
+<script src="js/22-automatiche.js?v=10"></script>
 <script src="js/23-attivita.js?v=2"></script>
 <script src="js/24-giorni-evidenziati.js?v=1"></script>
 <script src="js/storico-ferie-dati.js?v=1"></script>
 <script src="js/25-storico-ferie.js?v=12"></script>
 <script src="js/27-motore-turni.js?v=5"></script>
-<script src="js/26-area-admin.js?v=11"></script>
+<script src="js/26-area-admin.js?v=12"></script>
 <script src="js/storico-feste-dati.js?v=1"></script>
 <script src="js/28-regole-feste.js?v=2"></script>
 <script src="js/29-derby.js?v=3"></script>
@@ -1399,7 +1399,7 @@
     </div>
     <div class="gd-body" id="gd-body"><div class="gd-wrap" id="gd-wrap"></div></div>
 </div>
-<script src="js/guida.js?v=17"></script>
+<script src="js/guida.js?v=18"></script>
 <!-- ══════════════ ESEMPIO RICHIESTE (solo nelle app PROVA) ══════════════
      Linguetta rossa sotto quella blu delle Richieste: apre una copia di esempio del
      portale Richieste (cartella richieste-esempio). Legge i dati veri ma tutto quello che

@@ -124,10 +124,12 @@
         const el = document.getElementById('adm2-pw'), v = el ? el.value.trim() : '';
         if(await pwMatch(v, ADM2_PW_H)) {
             adm2Unlock();   // l'admin può fare tutto quello che fa il coordinatore
-            vibrate(); bbListen(); adm2Render();
+            vibrate(); bbListen();
+            if(adm2After) { const s = adm2After; adm2Close(); openCoordConsole(s); } else adm2Render();
         } else { const e = document.getElementById('adm2-err'); if(e) e.textContent = 'Password non corretta.'; if(el) el.select(); }
     }
-    function adm2Logout() { try { sessionStorage.removeItem(ADM2_KEY); } catch(e) {} adm2Render(); }
+    let adm2After = '';   // sezione da aprire dopo la password (chi arriva da un collegamento)
+    function adm2Logout() { try { sessionStorage.removeItem(ADM2_KEY); } catch(e) {} if(CC_ADMIN_SECS.includes(ccSection)) ccSection = 'panoramica'; ccAdminUi(); adm2Render(); }
 
     // ── finestra ──
     function adm2Open(tab) {
@@ -147,7 +149,7 @@
         w.classList.remove('min'); w.classList.add('open');
         bbListen(); adm2Render(); setTimeout(() => { const p = document.getElementById('adm2-pw'); if(p) p.focus(); }, 80);
     }
-    function adm2Close() { const w = document.getElementById('adm2-win'); if(w) w.classList.remove('open'); }
+    function adm2Close() { adm2After = ''; const w = document.getElementById('adm2-win'); if(w) w.classList.remove('open'); }
     function adm2Min() { vibrate(); const w = document.getElementById('adm2-win'); if(!w) return; w.classList.toggle('min'); document.getElementById('adm2-min-ic').textContent = w.classList.contains('min') ? 'expand_less' : 'remove'; }
     function adm2Size() { vibrate(); const w = document.getElementById('adm2-win'); if(!w) return; w.classList.remove('min'); w.classList.toggle('big'); document.getElementById('adm2-size-ic').textContent = w.classList.contains('big') ? 'close_fullscreen' : 'open_in_full'; }
     function adm2Drag(w) {   // sul computer si sposta tenendo premuta la barra del titolo
@@ -196,7 +198,7 @@
             ${bbDoc && bbDoc.updatedAt ? `<p class="adm2-note">Ultima modifica ${esc(new Date(bbDoc.updatedAt).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}${bbDoc.by ? ' · ' + esc(String(bbDoc.by).split(' · ')[0]) : ''}</p>` : ''}`;
     }
 
-    // ── Richieste automatiche (le stesse di Area coordinatore › Automatiche) ──
+    // ── Richieste automatiche (le stesse di Area coordinatore › Richieste) ──
     function adm2HtmlAuto() {
         if(typeof auListen === 'function') { auListen(); }
         if(typeof AU_TYPES === 'undefined' || !auCfg) return `<div class="cc-empty"><span class="msym">hourglass_top</span>Carico le automatiche…</div>`;
@@ -206,7 +208,7 @@
                 <div class="bb-act">${T.k === 'man' ? '<span class="bb-st">sempre a mano</span>' : `<label class="cc-switch"><input type="checkbox" ${on ? 'checked' : ''} onchange="adm2AuToggle('${T.t}',this.checked)"><span></span></label>`}</div></div>`; }).join('');
         return `<p class="adm2-note">Cosa può passare da solo nei turni e cosa no. Ogni volta che una richiesta passa da sola arriva la conferma al coordinatore, che può annullarla.</p>
             ${grp('rep', 'Reperibilità e cambi')}${grp('abs', 'Ferie e permessi')}${grp('man', 'Sempre a mano')}
-            <div class="adm2-row"><button class="cc-btn" onclick="adm2Close();openCoordConsole('automatiche')"><span class="msym">history</span>Registro e richieste da inserire</button></div>`;
+            <div class="adm2-row"><button class="cc-btn" onclick="adm2Close();openCoordConsole('automatiche')"><span class="msym">history</span>Richieste da inserire e già passate</button></div>`;
     }
     async function adm2AuToggle(t, on) { await auToggle(t, on); adm2RenderSoon(); }
     if(typeof auAfterChange === 'function') { const _auAC = auAfterChange; auAfterChange = function() { _auAC.apply(this, arguments); if(adm2Tab === 'auto') adm2RenderSoon(); }; }
@@ -262,7 +264,10 @@
 
     function adm2HtmlAltro() {
         return `<div class="bb-row"><span class="material-icons-round bb-ic">admin_panel_settings</span><div class="bb-t"><b>Pannello admin</b><small>Il pannello di sempre: accessi, errori, consumi, persone, copie, aspetto e testi.</small></div><div class="bb-act"><button class="cc-btn sm primary" onclick="adm2Close();openAdminPanel()">Apri</button></div></div>
-            <div class="bb-row"><span class="material-icons-round bb-ic">space_dashboard</span><div class="bb-t"><b>Area coordinatore</b><small>Modifica turni, bozza del mese, operatori, ore e tutto il resto.</small></div><div class="bb-act"><button class="cc-btn sm" onclick="adm2Close();openCoordConsole()">Apri</button></div></div>
+            <div class="bb-grp" style="--lc:var(--primary)"><span class="material-icons-round">build</span>Strumenti<small>quelli tolti dal menu del coordinatore</small></div>
+            ${CC_ADMIN_SECS.map(k => `<div class="bb-row"><span class="material-icons-round bb-ic">${{ bozza: 'event_note', ferie: 'beach_access', coppie: 'diversity_3', importa: 'upload_file', dati: 'shield', impostazioni: 'settings' }[k]}</span><div class="bb-t"><b>${esc(CC_SECTIONS[k].title)}</b><small>${esc(CC_SECTIONS[k].sub)}</small></div><div class="bb-act"><button class="cc-btn sm" onclick="adm2Close();openCoordConsole('${k}')">Apri</button></div></div>`).join('')}
+            <div class="bb-grp" style="--lc:var(--primary)"><span class="material-icons-round">open_in_new</span>Vai a</div>
+            <div class="bb-row"><span class="material-icons-round bb-ic">space_dashboard</span><div class="bb-t"><b>Area coordinatore</b><small>Panoramica, richieste, note, reperibilità, ore, operatori e storico.</small></div><div class="bb-act"><button class="cc-btn sm" onclick="adm2Close();openCoordConsole()">Apri</button></div></div>
             <div class="bb-row"><span class="material-icons-round bb-ic">open_in_new</span><div class="bb-t"><b>Portale Admin 118</b><small>Lo stesso elenco della Bibbia e le stesse richieste automatiche, per tutte e due le squadre.</small></div><div class="bb-act"><a class="cc-btn sm" href="https://centrale118rsm-code.github.io/Gestionale-Turni-118-rsm/" target="_blank" rel="noopener">Apri</a></div></div>
             <div class="adm2-row"><button class="cc-btn ghost" onclick="adm2Logout()"><span class="msym">logout</span>Esci dall’area admin</button></div>`;
     }
@@ -640,7 +645,7 @@
             return _cl.apply(this, arguments); }; }
     function adm2NavInject() {
         const nav = document.getElementById('cc-nav'); if(!nav || nav.querySelector('[data-sec="adm2"]')) return;
-        const b = document.createElement('button'); b.dataset.sec = 'adm2'; b.innerHTML = '<span class="msym">admin_panel_settings</span><span>Area admin</span>'; b.onclick = () => adm2Open();
+        const b = document.createElement('button'); b.dataset.sec = 'adm2'; b.className = 'cc-adm-only'; b.innerHTML = '<span class="material-icons-round">admin_panel_settings</span><span>Area admin</span>'; b.onclick = () => adm2Open();
         const more = document.getElementById('cc-nav-more'); nav.insertBefore(b, more || null);
     }
     if(typeof menuTree === 'function') {
@@ -706,7 +711,7 @@
         .bb-liv button.on { background:var(--lc); border-color:var(--lc); color:#fff; }
         .bb-liv .bb-del { margin-left:auto; border:0; padding:0 4px; } .bb-liv .bb-del .material-icons-round { font-size:17px; }
         .bb-act { display:flex; flex-direction:column; align-items:center; gap:4px; flex:none; }
-        .bb-act > button { border:0; background:var(--bg, #f1f5f9); width:30px; height:26px; border-radius:7px; display:grid; place-items:center; cursor:pointer; color:var(--text-main, #0f172a); }
+        .bb-act > button:not(.cc-btn) { border:0; background:var(--bg, #f1f5f9); width:30px; height:26px; border-radius:7px; display:grid; place-items:center; cursor:pointer; color:var(--text-main, #0f172a); }
         .bb-act > button:disabled { opacity:.3; cursor:default; } .bb-act > button .material-icons-round { font-size:17px; }
         @media (max-width:700px) { .adm2-win, .adm2-win.big { right:0 !important; left:0 !important; bottom:0 !important; top:auto !important; width:100%; max-width:100%; height:58vh; border-radius:16px 16px 0 0; } .adm2-win.big { height:90vh; } }
         body.dark-mode .adm2-head { background:#020617; }

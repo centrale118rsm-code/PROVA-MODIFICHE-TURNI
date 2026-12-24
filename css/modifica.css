@@ -220,3 +220,32 @@ body.tw-docked.coord-edit-mode .container { padding-bottom: 170px; }
   .hg-table .hg-name .hg-mtot { display: block; font-weight: 800; margin-top: 2px; }
   .hg-table .hg-name .hg-mtot.neg { color: #dc2626; } .hg-table .hg-name .hg-mtot.pos { color: #16a34a; }
 }
+
+/* 24/12/2026 (Mat): area coordinatore più snella. Otto voci; quelle da admin solo con l'Area admin aperta */
+body:not(.adm2-on) .cc-adm-only { display: none !important; }
+.cc-nav button > .material-icons-round { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; }
+.cc-tabs { padding: 16px 28px 0; }
+.cc-tabs:empty { display: none; }
+.cc-tabs + .cc-main { padding-top: 16px; }
+.cc-op-add > summary { cursor: pointer; }
+.cc-op-list + .cc-note { margin-bottom: 16px; }
+.cc-op-row { grid-template-columns: 32px 30px minmax(0,1fr) auto 40px; grid-template-areas: "grip pos name vis tog" "x x more more more"; row-gap: 0; }
+.cc-op-grip { grid-area: grip; } .cc-op-pos { grid-area: pos; } .cc-op-vis { grid-area: vis; } .cc-op-tog { grid-area: tog; }
+.cc-op-name { grid-area: name; cursor: pointer; }
+.cc-op-more { grid-area: more; display: none; align-items: flex-end; gap: 10px 22px; flex-wrap: wrap; padding: 4px 0 14px; }
+.cc-op-row.open .cc-op-more { display: flex; }
+.cc-op-more .cc-op-actions { margin-left: auto; }
+@media (max-width:760px) {
+  .cc-tabs { padding: 14px 14px 0; }
+  #coord-console .cc-side { align-items: stretch; }
+  #coord-console .cc-brand { display: none; }
+  #coord-console .cc-nav { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; padding: 14px 8px 8px; overflow: visible; }
+  #coord-console .cc-nav button { height: 54px; padding: 5px 2px; flex-direction: column; justify-content: center; gap: 3px; border-radius: 12px; font-size: 11px; line-height: 1.1; text-align: center; }
+  #coord-console .cc-nav button .msym, #coord-console .cc-nav button > .material-icons-round { width: 26px; height: 26px; background: transparent; }
+  #coord-console .cc-nav .cc-count { position: absolute; top: 4px; right: 6px; margin: 0; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; }
+  #coord-console .cc-nav button { position: relative; }
+  .cc-op-row { grid-template-columns: 32px minmax(0,1fr) auto 40px; grid-template-areas: "grip name vis tog" "x more more more"; padding: 6px 10px; row-gap: 0; }
+  .cc-op-vis > span { display: none; }
+  .cc-op-vis .cc-until input { width: 122px; }
+  .cc-op-row.is-hidden { grid-template-areas: "grip name name tog" "x vis vis vis" "x more more more"; }
+}
