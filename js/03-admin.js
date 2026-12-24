@@ -424,8 +424,8 @@
             can:['Tutto quello che vede l’Ospite', 'Riceve le nuove richieste del portale', 'Vede tutte le note e può cancellarle', 'Le sue note escono come “Centrale Operativa 118”'],
             cant:['Non ha una colonna nel calendario', 'Non modifica i turni senza la password dell’Area coordinatore'] },
         coord: { name:'Coordinatore', icon:'workspace_premium', color:'#d97706', how:'È il coordinatore designato. Per modificare entra nell’Area coordinatore con la sua password: l’accesso dura finché l’app resta aperta.',
-            can:['Modifica turni e reperibilità, bozza del mese, importa da Excel', 'Gestisce le richieste del portale e le inserisce nei turni', 'Spettanze di ferie e permessi per operatore', 'Messaggi all’apertura, note, storico dei cambi con Annulla', 'Copie di sicurezza e ripristino, chiusura e apertura dell’anno', 'Riceve le notifiche delle nuove richieste (se le ha attive)'],
-            cant:['Non apre questo pannello senza la password admin'] }
+            can:['Modifica turni e reperibilità', 'Gestisce le richieste del portale e le inserisce nei turni', 'Spettanze di ferie e permessi per operatore', 'Messaggi all’apertura, note, storico dei cambi con Annulla', 'Riceve le notifiche delle nuove richieste (se le ha attive)'],
+            cant:['Non apre questo pannello senza la password admin', 'Bozza del mese, regole ferie, importa da Excel, copie e impostazioni: si aprono dall’Area admin'] }
     };
     const admExtraRoles = () => [
         { name:'Riceve le richieste', icon:'mark_email_unread', color:'#7c3aed', how:'Nomi fissi nell’app: ' + (typeof AS_OPERATORI !== 'undefined' ? AS_OPERATORI.join(', ') : '—') + '.',
@@ -586,7 +586,7 @@
                 ${admKpi('pending_actions', pend.length, 'Da gestire', pend.length ? 'la più vecchia ' + admAgo(Math.min(...pend.map(r => admMs(r.timestamp)))) : 'nessuna', pend.length ? 'warn' : 'ok')}
                 ${admKpi('inbox', all.length, 'Ricevute', 'ultime ' + all.length, 'info')}
                 ${admKpi('event_available', all.filter(r => r.insertedInShifts).length, 'Inserite nei turni', '', 'ok')}
-                ${admKpi('bolt', all.filter(r => admAutoDone(r)).length, 'Passate in automatico', 'Area coordinatore › Automatiche', 'info')}
+                ${admKpi('bolt', all.filter(r => admAutoDone(r)).length, 'Passate in automatico', 'Area coordinatore › Richieste', 'info')}
             </div>
             <div class="adm-toolbar"><div class="adm-seg">${[['gestire', 'Da gestire'], ['inserite', 'Inserite'], ['tutte', 'Tutte']].map(([k, l]) => `<button class="${admReqFilter === k ? 'on' : ''}" onclick="admReqSet('${k}')">${l}</button>`).join('')}</div>
                 <button class="adm-btn sm" onclick="closeAdminPanel();setTimeout(()=>openCoordConsole('panoramica'),300)"><span class="material-icons-round">open_in_new</span>Gestisci nell’Area coordinatore</button></div>

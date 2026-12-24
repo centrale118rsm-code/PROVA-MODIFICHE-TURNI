@@ -1408,6 +1408,7 @@
     try { localStorage.removeItem(COORD_SESSION_KEY); } catch(e) {}   // vecchio accesso "permanente"
     function coordSessionSet(on) {
         try { if(on) sessionStorage.setItem(COORD_SESSION_KEY, coordToken('coord-ok-v2')); else sessionStorage.removeItem(COORD_SESSION_KEY); } catch(e) {}
+        if(!on && typeof adm2Logout === 'function') adm2Logout();   // chi esce da coordinatore chiude anche l'Area admin
         updateCoordExitBtn();
         if(opNotesVer) notesAfterChange();   // le note degli operatori si vedono solo da coordinatore
     }
@@ -1584,32 +1585,46 @@
     }
     const CC_SECTIONS = {
         panoramica:   { title:'Panoramica', sub:'Chi è in turno, ore da tenere d\u2019occhio e cose da fare.' },
-        modifica:     { title:'Modifica turni', sub:'Modifica il calendario con la ruota strumenti.' },
+        modifica:     { title:'Modifica turni', sub:'Le modifiche le vedi solo tu finché non premi Salva.' },
         bozza:        { title:'Bozza del mese', sub:'Prepara in automatico i turni di un mese seguendo la rotazione, da rivedere prima di salvare.' },
         importa:      { title:'Importa da Excel', sub:'Porta nell’app i turni aggiornati dal file Excel, controllando prima cosa cambia.' },
-        operatori:    { title:'Operatori', sub:'Aggiungi, rimuovi, riordina le colonne o nascondi temporaneamente un operatore.' },
+        operatori:    { title:'Operatori', sub:'Chi c’è nel calendario. Tocca un nome per ore, spettanze, ordine e nome.' },
         ore:          { title:'Conteggio ore', sub:'Ore lavorate rispetto al contratto (5 giorni, 36 h), per settimana, mese e anno.' },
-        automatiche:  { title:'Richieste automatiche', sub:'Scegli quali richieste dei colleghi entrano da sole nei turni: ogni volta ti arriva la conferma e puoi annullarla.' },
-        note:         { title:'Note', sub:'Note degli operatori per te (richieste e preferenze per un giorno) e note che mandi tu a un collega o a tutti.' },
-        messaggi:     { title:'Messaggi all’apertura', sub:'Messaggi che tutti vedono quando aprono l’app, per i giorni scelti e per i secondi che decidi.' },
+        automatiche:  { title:'Richieste', sub:'Le richieste dei colleghi: quelle da inserire a mano e quelle già passate, che puoi annullare.' },
+        note:         { title:'Note e messaggi', sub:'Note degli operatori per te (richieste e preferenze per un giorno) e note che mandi tu a un collega o a tutti.' },
+        messaggi:     { title:'Note e messaggi', sub:'Messaggi che tutti vedono quando aprono l’app, per i giorni scelti e per i secondi che decidi.' },
         coppie:       { title:'Chi lavora con chi', sub:'Quanti turni ognuno ha fatto insieme a ogni collega, per distribuire le coppie in modo equo.' },
-        reperibilita: { title:'Report reperibilità', sub:'Ore di reperibilità di ogni operatore, giorno per giorno, per l’ufficio personale.' },
+        reperibilita: { title:'Reperibilità', sub:'Le ore di ognuno, giorno per giorno, per l’ufficio personale.' },
         ferie:        { title:'Regole ferie e permessi', sub:'Quante persone in ferie insieme, assenze incompatibili e periodi bloccati: gli operatori vedono i periodi consigliati.' },
         riportare:    { title:'Da riportare su Excel', sub:'Modifiche fatte nell\u2019app che vanno inserite anche nel file turni.xlsx.' },
         storico:      { title:'Storico dei cambi', sub:'Chi ha cambiato cosa e quando: turni, reperibilità e impostazioni, con la possibilità di annullare.' },
         dati:         { title:'Dati e backup', sub:'Protezione dei turni: backup, copie automatiche, anni e origine dei dati.' },
         impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
     };
+    // 24/12/2026 (Mat): area coordinatore più snella. Nel menu del coordinatore restano otto voci;
+    // le sezioni qui sotto servono solo a chi gestisce l'app e si aprono con l'Area admin.
+    const CC_ADMIN_SECS = ['bozza', 'ferie', 'coppie', 'importa', 'dati', 'impostazioni'];
+    const CC_SAME_NAV = { messaggi: 'note', offerte: 'reperibilita' };   // due schede sotto la stessa voce del menu
+    const CC_TABS = { note: [['note', 'Note'], ['messaggi', 'Messaggi all’apertura']], reperibilita: [['offerte', 'Cedute'], ['reperibilita', 'Ore del mese']] };
+    function ccTabsHtml(section) {
+        const T = CC_TABS[CC_SAME_NAV[section] || section]; if(!T) return '';
+        return `<div class="cc-seg">${T.map(([k, l]) => `<button class="${k === section ? 'active' : ''}" onclick="ccGo('${k}')">${l}</button>`).join('')}</div>`;
+    }
+    // "Modifica turni" apre subito il calendario; se si sta già modificando mostra la pagina con Salva e Scarta
+    function ccNavEdit() { vibrate(); coordEditModeActive ? ccGo('modifica') : enterCoordEdit(); }
+    function ccNavRep() { ccGo(moCercaKeys().length ? 'offerte' : 'reperibilita'); }
     function ccGo(section) {
         if(!CC_SECTIONS[section]) section = 'panoramica';
+        if(CC_ADMIN_SECS.includes(section) && !adm2Ok()) { adm2After = section; section = 'panoramica'; setTimeout(() => adm2Open('altro'), 60); }   // serve l'Area admin
         if(section !== 'messaggi') cmDraft = null;
         if(section === 'riportare' && dataSourceMode === 'firebase') section = 'panoramica';
         if(['modifica','operatori'].includes(section) && isViewingArchive()) section = 'panoramica';
         if(section !== 'ferie') frDraft = null;
         ccSection = section;
-        document.querySelectorAll('#cc-nav button').forEach(b => b.classList.toggle('active', b.dataset.sec === section));
+        document.querySelectorAll('#cc-nav button').forEach(b => b.classList.toggle('active', b.dataset.sec === (CC_SAME_NAV[section] || section)));
         document.getElementById('cc-title').textContent = CC_SECTIONS[section].title;
         document.getElementById('cc-sub').textContent = CC_SECTIONS[section].sub;
+        document.getElementById('cc-tabs').innerHTML = ccTabsHtml(section);
         document.getElementById('cc-top-actions').innerHTML = '';
         const main = document.getElementById('cc-main');
         main.scrollTop = 0;
@@ -1629,11 +1644,14 @@
         if(a && a.closest && a.closest('#cc-main') && ['INPUT','SELECT','TEXTAREA'].includes(a.tagName)) return; // non disturbare chi sta scrivendo
         ccRenderSection();
     }
+    function ccAdminUi() { document.body.classList.toggle('adm2-on', typeof adm2Ok === 'function' && adm2Ok()); }
     let chkCountTimer = null;
     function ccUpdateNavCounts() {
         updateYearUi();
         const s = document.getElementById('cc-count-sync'); if(s) { const n = 0; s.textContent = n ? n : ''; }
         const p = document.getElementById('cc-count-pending'); if(p) { const n = pendingChangesCount(); p.textContent = n ? n : ''; }
+        const rq = document.getElementById('cc-count-req'); if(rq) { const n = auTodo().length; rq.textContent = n ? n : ''; }
+        ccAdminUi();
         if(document.getElementById('cc-count-chk')) { clearTimeout(chkCountTimer); chkCountTimer = setTimeout(() => { const run = () => { const k = document.getElementById('cc-count-chk'); if(!k) return; const n = isViewingArchive() ? 0 : chkOpenCount(); k.textContent = n ? n : ''; }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2000 }) : run(); }, 300); }
     }
 
@@ -1848,8 +1866,11 @@
         const todo = [];
         if(pending) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">edit_note</span><span class="cc-grow">${pending} ${pending===1?'modifica non salvata':'modifiche non salvate'}<small>Visibili solo su questo dispositivo finché non salvi.</small></span><button class="cc-btn sm primary" onclick="coordConfirmChanges()">Salva</button></li>`);
         if(toSync && dataSourceMode !== 'firebase') todo.push(`<li><span class="msym" style="color:var(--cc-accent)">task_alt</span><span class="cc-grow">${toSync} ${toSync===1?'modifica da riportare':'modifiche da riportare'} su Excel</span><button class="cc-link" onclick="ccGo('riportare')">Apri elenco</button></li>`);
+        const chkN = isViewingArchive() ? 0 : chkOpenCount(), reqN = auTodo().length;
+        if(chkN) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">fact_check</span><span class="cc-grow">${chkN} ${chkN===1?'casella da controllare':'caselle da controllare'}<small>Qualcosa nei turni o nei conteggi non torna.</small></span><button class="cc-btn sm" onclick="chkOpen()">Guarda</button></li>`);
+        if(reqN) todo.push(`<li><span class="msym" style="color:var(--cc-warn)">task_alt</span><span class="cc-grow">${reqN} ${reqN===1?'richiesta da inserire':'richieste da inserire'}</span><button class="cc-btn sm" onclick="auTab='attesa';ccGo('automatiche')">Apri</button></li>`);
         hiddenOps.forEach(d => {
-            const h = operatorConfig.hidden[d.originalName] || {};
+            const h = operatorConfig.hidden[d.originalName] || {}; if(!h.until) return;   // chi è nascosto senza scadenza sta in Operatori
             const until = h.until ? `fino al ${new Date(h.until+'T00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'})}` : 'senza scadenza';
             todo.push(`<li><span class="msym" style="color:var(--cc-muted)">visibility_off</span><span class="cc-grow">${esc(d.name)} è nascosto<small>${until}</small></span><button class="cc-link" onclick="ccGo('operatori')">Gestisci</button></li>`);
         });
@@ -1863,11 +1884,9 @@
                 <button class="cc-icon-btn" onclick="ccBoardShift(1)" title="Giorno successivo" aria-label="Giorno successivo"><span class="msym">chevron_right</span></button>
             </div>
             ${boardHtml}
+            <div class="cc-panel"><div class="cc-panel-head"><h3>Da fare</h3></div>${todoHtml}</div>
             ${renderChecksPanel()}
-            <div class="cc-grid-2">
-                <div class="cc-panel"><div class="cc-panel-head"><h3>Saldo ore da tenere d\u2019occhio</h3><button class="cc-link" onclick="ccGo('ore')">Conteggio completo</button></div>${hoursList}</div>
-                <div class="cc-panel"><div class="cc-panel-head"><h3>In sospeso</h3></div>${todoHtml}</div>
-            </div>`;
+            <div class="cc-panel"><div class="cc-panel-head"><h3>Saldo ore da tenere d\u2019occhio</h3><button class="cc-link" onclick="ccGo('ore')">Conteggio completo</button></div>${hoursList}</div>`;
         document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn primary" onclick="enterCoordEdit()"><span class="msym">edit_calendar</span>Modifica turni</button>`;
     }
 
@@ -1875,24 +1894,8 @@
     function renderCcEdit() {
         const main = document.getElementById('cc-main');
         const pending = pendingChangesCount();
-                main.innerHTML = `
-            <div class="cc-panel"><div class="cc-panel-body">
-                <div class="cc-edit-intro">
-                    <div><div class="cc-wheel-preview" id="cc-wheel-preview"></div><div class="cc-wheel-ver cc-seg">${Object.keys(TW_VERS).map(v => `<button class="${twVer===v?'active':''}" onclick="twSetVer('${v}')">${v.toUpperCase()} \u00b7 ${TW_VERS[v]}</button>`).join('')}</div></div>
-                    <div>
-                        <ol>
-                            <li><b>Schede sopra la ruota</b>: <b>Turni</b> (turni e sequenze come +5 = P\u00b7M\u00b7N\u00b7SM\u00b7R), <b>Assenze</b> (anche permesso a ore e ore a mano), <b>Reperibilit\u00e0</b> e <b>Operatori</b>.</li>
-                            <li><b>Sigle colorate</b>: scegline una, poi tocca o trascina sulle caselle. Passandoci sopra col mouse leggi il nome per intero.</li>
-                            <li><b>Comandi</b>: Libero, Scambia (tocca due caselle), Gomma, Annulla, Ripeti e Salva con il numero delle modifiche.</li>
-                            <li><b>Centro</b>: toccalo per chiudere o riaprire la ruota, trascinalo per spostarla. <b>A B C</b> sopra la ruota cambiano lo stile (proposte da provare).</li>
-                        </ol>
-                        <p class="cc-note" style="margin-bottom:16px">Le modifiche restano su questo dispositivo finché non premi Salva: da quel momento le vedono tutti.</p>
-                        <div class="cc-inline-form">
-                            <button class="cc-btn primary" onclick="enterCoordEdit()"><span class="msym">edit_calendar</span>${coordEditModeActive ? 'Torna al calendario in modifica' : 'Apri il calendario in modifica'}</button>
-                        </div>
-                    </div>
-                </div>
-            </div></div>
+        main.innerHTML = `
+            <div class="cc-inline-form" style="margin-bottom:16px"><button class="cc-btn primary" onclick="enterCoordEdit()"><span class="msym">edit_calendar</span>${coordEditModeActive ? 'Torna al calendario in modifica' : 'Apri il calendario in modifica'}</button></div>
             <div class="cc-panel">
                 <div class="cc-panel-head"><h3>Modifiche non salvate</h3><span class="cc-hint cc-num">${pending}</span></div>
                 <div class="cc-panel-body cc-inline-form">
@@ -1905,8 +1908,6 @@
                 <div class="cc-setting"><div><b>Posizione della ruota</b><small>Se l\u2019hai spostata in un punto scomodo, riportala in basso a destra.</small></div>
                     <button class="cc-btn sm" onclick="twResetPosition()">Ripristina</button></div>
             </div>`;
-        const prev = document.getElementById('cc-wheel-preview');
-        if(prev) prev.innerHTML = buildWheelMarkup(300, true);
     }
 
     // ═══ OPERATORI ════════════════════════════════════════════════════════
@@ -1931,19 +1932,20 @@
                 ? `<label class="cc-switch" title="Mostra di nuovo"><input type="checkbox" onchange="ccOpSetVisible(${i},this.checked)"><span></span></label><span>Nascosto</span>
                    <label class="cc-until">fino al <input type="date" class="cc-input" value="${esc(hEntry && hEntry.until || '')}" min="${ymd(new Date())}" onchange="ccOpSetUntil(${i},this.value)"></label>`
                 : `<label class="cc-switch" title="Nascondi temporaneamente"><input type="checkbox" checked onchange="ccOpSetVisible(${i},this.checked)"><span></span></label><span>Visibile</span>`;
-            return `<div class="cc-op-row ${d.hidden?'is-hidden':''}" data-orig="${esc(orig)}">
+            return `<div class="cc-op-row ${d.hidden?'is-hidden':''} ${ccOpOpen === orig ? 'open' : ''}" data-orig="${esc(orig)}">
                 <button class="cc-op-grip" title="Trascina per spostare la colonna" aria-label="Sposta ${esc(d.name)}" onpointerdown="ccOpDragStart(event)"><span class="msym">drag_indicator</span></button>
                 <span class="cc-op-pos">${i+1}</span>
-                <div class="cc-op-name" id="cc-op-name-${i}"><b>${esc(d.name)}</b><small>${meta.join('')}</small></div>
-                <label class="cc-op-hours"><input type="number" class="cc-input" min="1" max="60" step="0.5" value="${getContractHours(d.idx)}" onchange="ccOpSetContract(${i},this.value)" aria-label="Ore settimanali di ${esc(d.name)}"><span>h/sett.</span></label>
-                <div class="cc-op-allow">${alHtml}</div>
+                <div class="cc-op-name" id="cc-op-name-${i}" onclick="if(!event.target.closest('input'))ccOpToggle(${i})"><b>${esc(d.name)}</b><small>${meta.join('')}</small></div>
                 <div class="cc-op-vis">${visHtml}</div>
+                <button class="cc-icon-btn cc-op-tog" title="Ore, spettanze, ordine, nome" aria-label="Altro su ${esc(d.name)}" aria-expanded="${ccOpOpen === orig}" onclick="ccOpToggle(${i})"><span class="msym">${ccOpOpen === orig ? 'expand_less' : 'expand_more'}</span></button>
+                <div class="cc-op-more"><label class="cc-op-hours"><input type="number" class="cc-input" min="1" max="60" step="0.5" value="${getContractHours(d.idx)}" onchange="ccOpSetContract(${i},this.value)" aria-label="Ore settimanali di ${esc(d.name)}"><span>h/sett.</span></label>
+                <div class="cc-op-allow">${alHtml}</div>
                 <div class="cc-op-actions">
                     <button class="cc-icon-btn" title="Sposta prima" aria-label="Sposta prima" onclick="ccOpMove(${i},-1)" ${i===0?'disabled':''}><span class="msym">arrow_upward</span></button>
                     <button class="cc-icon-btn" title="Sposta dopo" aria-label="Sposta dopo" onclick="ccOpMove(${i},1)" ${i===drivers.length-1?'disabled':''}><span class="msym">arrow_downward</span></button>
                     <button class="cc-icon-btn" title="Rinomina" aria-label="Rinomina" onclick="ccOpRename(${i})"><span class="msym">edit</span></button>
                     <button class="cc-icon-btn danger" title="${d.virtual?'Elimina':'Rimuovi dal calendario'}" aria-label="Rimuovi" onclick="ccOpRemove(${i})"><span class="msym">person_remove</span></button>
-                </div>
+                </div></div>
             </div>`;
         }).join('');
         const removed = header.filter(o => operatorConfig.removed[o]);
@@ -1953,23 +1955,24 @@
             <div class="cc-panel" style="margin-top:18px"><div class="cc-panel-head"><h3>Rimossi dal calendario</h3><span class="cc-hint">Restano nel file Excel: puoi ripristinarli quando vuoi.</span></div>
                 <ul class="cc-list">${removed.map(o => `<li><span class="cc-grow">${esc(nameOverrides[o] || o)}</span><button class="cc-btn sm" onclick="ccOpRestore('${encodeURIComponent(o)}')"><span class="msym">undo</span>Ripristina</button></li>`).join('')}</ul></div>` : '';
         main.innerHTML = `
-            <div class="cc-panel">
-                <div class="cc-panel-head"><h3>Aggiungi operatore</h3><span class="cc-hint">Crea una colonna vuota: i turni li inserisci da Modifica turni.</span></div>
+            ${overHtml}
+            <div class="cc-op-list" id="cc-op-list">
+                ${rows || `<div class="cc-empty">Nessun operatore.</div>`}
+            </div>
+            <p class="cc-note" style="margin-top:10px">L\u2019ordine qui è l\u2019ordine delle colonne nel calendario, per tutti. Ogni modifica viene salvata subito. Spettanze: giorni di congedo ordinario (C.O.), permessi straordinari (P) e permessi notte (PN) del ${SHIFT_YEAR}; di norma ${ABS_ALLOW.co}, ${ABS_ALLOW.sp} e ${ABS_ALLOW.pn}, meno per chi è assunto in corso d\u2019anno. In Modifica turni non si possono inserire oltre questi numeri. A capodanno tornano quelle normali.</p>
+            ${removedHtml}
+            <details class="cc-panel cc-op-add">
+                <summary class="cc-panel-head"><h3>Aggiungi operatore</h3><span class="cc-hint">Crea una colonna vuota: i turni li inserisci da Modifica turni.</span></summary>
                 <form class="cc-panel-body cc-add-form" onsubmit="ccOpAdd(event)" autocomplete="off">
                     <label class="cc-field">Cognome e nome<input class="cc-input" id="cc-op-new-name" maxlength="40" placeholder="Es. ROSSI MARIA"></label>
                     <label class="cc-field">Ore a settimana<input class="cc-input cc-num" id="cc-op-new-hours" type="number" min="1" max="60" step="0.5" value="36"></label>
                     <button class="cc-btn primary" type="submit"><span class="msym">person_add</span>Aggiungi</button>
                 </form>
-            </div>
-            ${overHtml}
-            <div class="cc-op-list" id="cc-op-list">
-                <div class="cc-op-head"><span></span><span>#</span><span>Operatore</span><span>Contratto</span><span title="Giorni che spettano nel ${SHIFT_YEAR}: congedo ordinario, permessi straordinari, permessi notte">Spettanze ${SHIFT_YEAR}</span><span>Nel calendario</span><span style="text-align:right">Azioni</span></div>
-                ${rows || `<div class="cc-empty">Nessun operatore.</div>`}
-            </div>
-            <p class="cc-note" style="margin-top:10px">L\u2019ordine qui è l\u2019ordine delle colonne nel calendario, per tutti. Ogni modifica viene salvata subito. Spettanze: giorni di congedo ordinario (C.O.), permessi straordinari (P) e permessi notte (PN) del ${SHIFT_YEAR}; di norma ${ABS_ALLOW.co}, ${ABS_ALLOW.sp} e ${ABS_ALLOW.pn}, meno per chi è assunto in corso d\u2019anno. In Modifica turni non si possono inserire oltre questi numeri. A capodanno tornano quelle normali.</p>
-            ${removedHtml}`;
+            </details>`;
         document.getElementById('cc-top-actions').innerHTML = `<span class="cc-tag cc-num">${drivers.filter(d=>!d.hidden).length} visibili \u00b7 ${drivers.filter(d=>d.hidden).length} nascosti</span>`;
     }
+    let ccOpOpen = null;   // operatore con i dettagli aperti
+    function ccOpToggle(i) { vibrate(); const o = ccOpRows[i]; ccOpOpen = ccOpOpen === o ? null : o; renderCcOperators(); }
     function ccOpCommitOrder(arr, msg) {
         const rest = (operatorConfig.order || []).filter(o => !arr.includes(o));
         operatorConfig.order = arr.concat(rest);

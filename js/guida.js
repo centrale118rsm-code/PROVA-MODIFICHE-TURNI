@@ -492,11 +492,11 @@
     T(cGe, { id:'coord', t:'Area coordinatore', icon:'supervisor_account', when:() => has('openCoordLoginModal'),
         sub:'Riservata al coordinatore: serve la password.',
         steps:['<b>' + mp('riserv') + '</b> e la password del coordinatore.',
-            'Le sezioni sono a sinistra (sul telefono in alto, da scorrere).',
+            'Le sezioni sono a sinistra (sul telefono in alto, tutte in vista).',
             '<b>Torna al calendario</b> per uscire tenendo l’accesso, <b>Esci da coordinatore</b> per chiuderlo.'],
         coordList:true,
         anim:[MENU(['riserv'], 0), SCR({ title:'Coordinamento', icon:'supervisor_account', col:'#0f2a63', sub:'Infermieri', st:1, say:'Le sezioni del coordinatore', hold:2400,
-                body:[row('space_dashboard', 'Panoramica', '', '#2563eb'), row('fact_check', 'Da controllare', '', '#2563eb'), row('edit_calendar', 'Modifica turni', '', '#2563eb'), row('group', 'Operatori', '', '#2563eb'), row('sticky_note_2', 'Note', '', '#2563eb')] })] });
+                body:[row('space_dashboard', 'Panoramica', '', '#2563eb'), row('edit_calendar', 'Modifica turni', '', '#2563eb'), row('task_alt', 'Richieste', '', '#2563eb'), row('group', 'Operatori', '', '#2563eb'), row('sticky_note_2', 'Note', '', '#2563eb')] })] });
     T(cGe, { id:'modifica', t:'Modificare i turni con la ruota', icon:'edit_calendar', when:() => has('openCoordLoginModal'),
         sub:'Per il coordinatore: la ruota strumenti di Modifica turni.',
         steps:['Area coordinatore › <b>Modifica turni</b>: in basso a destra c’è la <b>ruota strumenti</b> (trascinando il centro la sposti).',
@@ -657,7 +657,7 @@
     }
     function coordListHtml() {
         try { if(typeof CC_SECTIONS !== 'object') return ''; } catch(e) { return ''; }
-        return `<div class="gd-leg" style="grid-template-columns:1fr">${Object.keys(CC_SECTIONS).filter(k => k !== 'riportare').map(k => `<div style="display:block"><b>${E(CC_SECTIONS[k].title)}</b> <small>· ${E(CC_SECTIONS[k].sub)}</small></div>`).join('')}</div>`;
+        return `<div class="gd-leg" style="grid-template-columns:1fr">${Object.keys(CC_SECTIONS).filter(k => k !== 'riportare' && !CC_ADMIN_SECS.includes(k) && !CC_SAME_NAV[k]).map(k => `<div style="display:block"><b>${E(CC_SECTIONS[k].title)}</b> <small>· ${E(CC_SECTIONS[k].sub)}</small></div>`).join('')}</div>`;
     }
     function adminListHtml() {
         try { if(typeof ADM_TABS !== 'object') return ''; } catch(e) { return ''; }

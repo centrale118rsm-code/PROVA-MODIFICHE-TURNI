@@ -146,10 +146,10 @@
         const m = auModalEl(), ok = list.filter(x => x.how === 'auto'), ko = list.filter(x => x.how === 'bloccata');
         document.getElementById('au-m-title').textContent = ok.length && !ko.length ? (ok.length === 1 ? 'Passata in automatico' : ok.length + ' richieste passate in automatico') : !ok.length ? (ko.length === 1 ? 'Richiesta da inserire a mano' : ko.length + ' richieste da inserire a mano') : 'Richieste automatiche';
         const row = x => `<div class="au-it ${x.how === 'auto' ? 'ok' : 'ko'}"><span class="material-icons-round">${x.how === 'auto' ? 'check_circle' : 'error_outline'}</span><div><b>${esc(x.name || '—')}</b><small>${esc(x.what || '')}${x.period ? ' ' + esc(x.period) : ''}</small>${x.how === 'auto' ? '<em>Già inserita nei turni</em>' : `<em>${esc(x.reason || 'Non è passata in automatico')}</em>`}</div>${x.how === 'auto' && list.length === 1 ? '' : ''}</div>`;
-        document.getElementById('au-m-body').innerHTML = list.slice(-6).reverse().map(row).join('') + (list.length > 6 ? `<p class="au-more">e altre ${list.length - 6}: le trovi in Area coordinatore › Automatiche</p>` : '');
+        document.getElementById('au-m-body').innerHTML = list.slice(-6).reverse().map(row).join('') + (list.length > 6 ? `<p class="au-more">e altre ${list.length - 6}: le trovi in Area coordinatore › Richieste</p>` : '');
         const one = list.length === 1 ? list[0] : null;
         document.getElementById('au-m-foot').innerHTML = (one && one.how === 'auto' ? `<button class="au-b ghost" onclick="auUndo('${one.id}')"><span class="material-icons-round">undo</span>Annulla</button>` : '')
-            + `<button class="au-b ghost" onclick="auCloseModal();auOpenSection()"><span class="material-icons-round">bolt</span>Apri Automatiche</button><button class="au-b" onclick="auCloseModal()">Ok</button>`;
+            + `<button class="au-b ghost" onclick="auCloseModal();auOpenSection()"><span class="material-icons-round">bolt</span>Apri le richieste</button><button class="au-b" onclick="auCloseModal()">Ok</button>`;
         m.style.display = 'flex'; requestAnimationFrame(() => m.classList.add('open'));
         if(navigator.vibrate) navigator.vibrate([40, 60, 40]);
     }
@@ -438,15 +438,21 @@
     }
 
     // ── sezione dell'Area coordinatore ──
-    let auTab = 'regole';
+    // richieste arrivate dal portale e non ancora nei turni
+    function auTodo() {
+        if(!auCfg || !auDone) return [];
+        return auReqs.filter(r => AU_BY[r.type] && AU_BY[r.type].k !== 'man' && auEligible(r) && !auIsDone(r.id) && !(auDone[r.id] && auDone[r.id].how === 'no')
+            && !((AU_BY[r.type].k === 'rep' || AU_BY[r.type].k === 'swap') && auPasses(r.id, r.type, r.timestamp) && !(auSwapMissing(r) && r.dateFrom >= ymd(new Date()))));
+    }
+    let auTab = 'attesa';
     function renderCcAuto() {
         const main = document.getElementById('cc-main'); if(!main) return;
         auListen(); auListenRequests(); auInjectStyle();
         if(!auCfg || !auDone) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Carico le automatiche…</div>`; return; }
         const log = Object.keys(auDone).map(id => Object.assign({ id }, auDone[id])).filter(x => !x.frozen).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-        const todo = auReqs.filter(r => AU_BY[r.type] && AU_BY[r.type].k !== 'man' && auEligible(r) && !auIsDone(r.id) && !(auDone[r.id] && auDone[r.id].how === 'no')
-            && !((AU_BY[r.type].k === 'rep' || AU_BY[r.type].k === 'swap') && auPasses(r.id, r.type, r.timestamp) && !(auSwapMissing(r) && r.dateFrom >= ymd(new Date()))));
-        const seg = `<div class="cc-toolbar"><div class="cc-seg">${[['regole', 'Cosa passa da solo'], ['fatte', 'Registro (' + log.length + ')'], ['attesa', 'Da inserire (' + todo.length + ')']].map(([k, l]) => `<button class="${auTab === k ? 'active' : ''}" onclick="auTab='${k}';renderCcAuto()">${l}</button>`).join('')}</div></div>`;
+        const todo = auTodo();
+        if(auTab === 'regole' && !adm2Ok()) auTab = 'attesa';   // cosa passa da solo si decide nell'Area admin
+        const seg = `<div class="cc-toolbar"><div class="cc-seg">${[['attesa', 'Da inserire (' + todo.length + ')'], ['fatte', 'Già passate (' + log.length + ')']].concat(adm2Ok() ? [['regole', 'Cosa passa da solo']] : []).map(([k, l]) => `<button class="${auTab === k ? 'active' : ''}" onclick="auTab='${k}';renderCcAuto()">${l}</button>`).join('')}</div></div>`;
         let body = '';
         if(auTab === 'regole') {
             const grp = (g, title, sub) => `<div class="cc-panel"><div class="cc-panel-head"><h3>${title}</h3></div><div class="au-sub">${sub}</div>${AU_TYPES.filter(T => T.g === g).map(T => {
