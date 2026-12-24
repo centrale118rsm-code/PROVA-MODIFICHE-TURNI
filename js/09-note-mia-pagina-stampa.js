@@ -865,66 +865,9 @@
             clearTimeout(idle); idle = setTimeout(() => V.draw('wide'), 250);
         }, { passive: true });
         const note = document.querySelector('#hc-list-view .hg-note');
-        if(note) note.innerHTML = 'Come il foglio Excel, con tutto l’anno da scorrere in verticale: per ognuno il turno, le ore lavorate e le ore di assenza giustificata (col colore dell’assenza). All’inizio di ogni mese le ore del mese e la differenza dal contratto; la domenica il totale della settimana, il lunedì dopo il saldo dall’inizio dell’anno (verde sopra, rosso sotto). Dopo dicembre il foglio prosegue con i mesi dell’anno dopo già in calendario e il saldo continua. Scegli un operatore dall’elenco per vedere solo lui; tocca un nome per il dettaglio.';
+        if(note) note.innerHTML = 'Tutto l’anno da scorrere in verticale: per ognuno il turno, le ore lavorate e le ore di assenza giustificata (col colore dell’assenza). All’inizio di ogni mese le ore del mese e la differenza dal contratto; la domenica il totale della settimana, il lunedì dopo il saldo dall’inizio dell’anno (verde sopra, rosso sotto). Dopo dicembre il foglio prosegue con i mesi dell’anno dopo già in calendario e il saldo continua. Scegli un operatore dall’elenco per vedere solo lui; tocca un nome per il dettaglio.';
     }
 
-    // ═══ ORIGINE DEI TURNI: DA EXCEL O SOLO DALL'APP ═════════════════════
-    async function ccSwitchSource(target) {
-        if(target === dataSourceMode) return;
-        if(isViewingArchive()) { ccToast('Torna all’anno attivo prima di cambiare.', true); return; }
-        if(pendingChangesCount()) { ccToast('Prima salva o annulla le modifiche in sospeso.', true); return; }
-        if(target === 'excel') {
-            const ok = await ccConfirm('Tornare ai turni dal file Excel?', 'L’app mostrerà il file turni.xlsx così com’è. I turni fatti nell’app restano salvati ma non si vedono finché non torni a "Solo dall’app". Le correzioni fatte in modalità Excel ripartono da zero. Prima faccio una copia di sicurezza.', 'Passa a Excel', 'solid-danger');
-            if(!ok) return;
-            try {
-                await takeSnapshot('prima-di-tornare-a-excel');
-                const batch = db.batch();
-                batch.update(cfgRef('settings'), { dataSource: 'excel', manualOverrides: {}, excelSyncedMarks: {} });
-                addLogWrite(batch, [], 'Origine dei turni: file Excel');
-                await batch.commit();
-                try { localStorage.setItem('data_source_' + DATA_NS, 'excel'); } catch(e) {}
-                ccToast('Fatto: ora i turni arrivano dal file Excel. Riapro l’app…'); setTimeout(() => location.reload(), 1200);
-            } catch(e) { console.error(e); ccToast('Cambio non riuscito: ' + (e.code || e.message), true); }
-            return;
-        }
-        const choice = await ccDialog('Passare a "Solo dall’app"?', 'Scegli cosa fare con i turni: copiare nell’app tutto il file Excel (i mesi dell’app vengono sostituiti dal file) oppure tenere i turni già salvati nell’app e poi portare dentro solo le differenze con "Importa da Excel". In entrambi i casi prima faccio una copia di sicurezza.', [
-            { label: 'Annulla', kind: 'ghost', value: null },
-            { label: 'Tieni i turni dell’app', kind: '', value: 'keep' },
-            { label: 'Copia il file Excel nell’app', kind: 'solid-danger', value: 'copy' }
-        ]);
-        if(choice === 'copy') { ccMigrateToFirebase(true); return; }
-        if(choice !== 'keep') return;
-        try {
-            await takeSnapshot('prima-di-passare-a-solo-app');
-            const batch = db.batch();
-            batch.update(cfgRef('settings'), { dataSource: 'firebase' });
-            addLogWrite(batch, [], 'Origine dei turni: solo dall’app (turni dell’app tenuti)');
-            await batch.commit();
-            sessionStorage.setItem('fb_mode_reloaded', '1');
-            ccToast('Fatto: i turni si fanno solo nell’app. Riapro…'); setTimeout(() => location.reload(), 1200);
-        } catch(e) { console.error(e); ccToast('Cambio non riuscito: ' + (e.code || e.message), true); }
-    }
-    function ccSourcePanelHtml() {
-        const xl = dataSourceMode !== 'firebase';
-        setTimeout(async () => {   // data dell'ultimo caricamento del file Excel ufficiale
-            const s = document.getElementById('src-xl-date'); if(!s) return;
-            try { const r = await fetch(IMPORT_OFFICIAL.url + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' }); const lm = r.headers.get('last-modified'); s.textContent = lm ? 'ultimo caricamento del file: ' + new Date(lm).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''; } catch(e) {}
-        }, 0);
-        return `<div class="src-switch" role="radiogroup" aria-label="Origine dei turni">
-                <button class="src-opt ${xl ? 'on' : ''}" role="radio" aria-checked="${xl}" onclick="ccSwitchSource('excel')"><span class="msym">table_view</span><span><b>Da file Excel</b><small>il coordinatore carica turni.xlsx su GitHub</small></span>${xl ? '<em>in uso</em>' : ''}</button>
-                <button class="src-opt ${xl ? '' : 'on'}" role="radio" aria-checked="${!xl}" onclick="ccSwitchSource('firebase')"><span class="msym">cloud_done</span><span><b>Solo dall’app</b><small>i turni si fanno in Modifica turni</small></span>${xl ? '' : '<em>in uso</em>'}</button>
-            </div>
-            <div class="src-info"><span class="msym">info</span><div>
-                ${xl ? `<b>Ora: i turni arrivano dal file Excel</b> <small id="src-xl-date"></small>
-                    <ul><li>L’app mostra il file così com’è: per aggiornare i turni basta caricare il nuovo turni.xlsx.</li>
-                    <li>Le correzioni fatte in Modifica turni restano sopra il file.</li>
-                    <li><b>Se passi a "Solo dall’app"</b>: scegli se copiare tutto il file nell’app (i mesi vengono sostituiti) o tenere i turni già nell’app e importare solo le differenze. Da lì caricare il file non cambia più niente: i turni si fanno solo qui.</li></ul>`
-                : `<b>Ora: i turni si fanno solo nell’app</b> <small id="src-xl-date"></small>
-                    <ul><li>Il file Excel non viene letto: se ne carichi uno nuovo, portalo dentro con "Importa da Excel".</li>
-                    <li>Tutto ciò che si salva in Modifica turni è subito visibile a tutti (un documento per mese su Firebase).</li>
-                    <li><b>Se torni a "Da file Excel"</b>: l’app mostra di nuovo il file così com’è; i turni fatti nell’app restano salvati ma non si vedono finché non torni qui; le correzioni ripartono da zero. Prima del cambio faccio sempre una copia di sicurezza.</li></ul>`}
-            </div></div>`;
-    }
 
     // ═══ FINESTRA "I TUOI TURNI SONO CAMBIATI" ═══════════════════════════
     // Riepilogo (modificati / nuovi / tolti), effetto su ore e notti, e ogni giorno con il turno

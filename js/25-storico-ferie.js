@@ -239,7 +239,7 @@
         const names = all.filter(n => { const d = sfDriver(n); return d && !d.hidden; });   // 06/12 (Mat): solo i colleghi di oggi, niente ex
         const cols = names.map(n => ({ n, lbl: sfLabel(n), m: D.days[n] || {}, cur: !!sfDriver(n) && !sfDriver(n).hidden }));
         const tot = c => Object.keys(c.m).length, H = holidaysFor(y), today = new Date(), MN = Object.keys(MONTH_MAP);
-        let h = `<div class="sf-info"><span><i style="background:var(--bg-cong)"></i>C.O. (ferie dell'anno)</span><span><i style="background:var(--bg-ferie)"></i>Ferie residue dell'anno prima</span><span class="sf-src">${sfLive(y) ? 'Dal calendario dell’app' : 'Dal file Excel Autisti ' + y}</span></div>`;
+        let h = `<div class="sf-info"><span><i style="background:var(--bg-cong)"></i>C.O. (ferie dell'anno)</span><span><i style="background:var(--bg-ferie)"></i>Ferie residue dell'anno prima</span><span class="sf-src">${sfLive(y) ? 'Dal calendario dell’app' : 'Dallo storico ' + y}</span></div>`;
         h += `<div class="sf-tots">${cols.map(c => `<span><b>${esc(c.lbl)}</b>${tot(c)} gg</span>`).join('')}</div>`;
         h += `<table class="sf-tab"><colgroup><col class="c-date">${cols.map(() => '<col>').join('')}<col class="c-ass"></colgroup><thead><tr><th class="h-date">Data</th>${cols.map(c => `<th title="${esc(c.lbl)}"><span class="vn">${esc(c.lbl)}</span></th>`).join('')}<th class="h-ass" title="Quanti in ferie quel giorno">Fer.</th></tr></thead><tbody>`;
         let lastM = -1;

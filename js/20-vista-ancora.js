@@ -1,5 +1,5 @@
 // ═══ CAMBIO DI VISTA SENZA SALTI (02/12/2026, richiesta di Mat) ══════════════
-// Prima, cambiando vista (Tabella, Compatta, Giorni, Excel, Anno intero, vista compatta della
+// Prima, cambiando vista (Tabella, Compatta, Giorni, Anno intero, vista compatta della
 // modifica, testo più grande…) il calendario restava allo stesso numero di pixel: con caselle
 // di altezza diversa ci si ritrovava mesi più avanti, oppure si tornava a oggi. Ora prima del
 // cambio si guarda quale giorno è in cima e dopo il ridisegno si torna proprio a quel giorno.
@@ -7,7 +7,6 @@
     const $ = id => document.getElementById(id);
     function calViewKind() {
         if(calOverview) return 'ov';
-        if(document.body.classList.contains('cal-xl')) return 'xl';
         if(document.body.classList.contains('cal-days')) return 'dd';
         return 'tab';
     }
@@ -20,8 +19,6 @@
             const k = calViewKind();
             if(k === 'ov') { const sc = $('ov-scroll'), th = document.querySelector('#ov-table thead'); if(!sc) return null;
                 const el = firstBelow(sc.querySelectorAll('tr.ov-row'), sc.getBoundingClientRect().top + (th ? th.offsetHeight : 0)); return el ? +el.id.slice(5) : null; }
-            if(k === 'xl') { const sc = $('xl-scroll'), th = document.querySelector('#xl-body thead'); if(!sc) return null;
-                const el = firstBelow(sc.querySelectorAll('tr[data-iso]'), sc.getBoundingClientRect().top + (th ? th.offsetHeight : 0)); return el ? isoRow(el.dataset.iso) : null; }
             if(k === 'dd') { const sc = $('dd-scroll'), mh = document.querySelector('#dd-body .dd-mh'); if(!sc) return null;
                 const el = firstBelow(sc.querySelectorAll('.dd-day'), sc.getBoundingClientRect().top + (mh ? mh.offsetHeight : 0)); return el ? +el.id.slice(5) : null; }
             const th = document.querySelector('#main-table thead th'), mh = document.querySelector('#main-table .month-header');
@@ -37,7 +34,6 @@
             const k = calViewKind(), iso = repRowDate(r);
             const inBox = (sc, el, off) => { if(sc && el) sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - off; };
             if(k === 'ov') { const th = document.querySelector('#ov-table thead'); inBox($('ov-scroll'), $('ov-r-' + r), th ? th.offsetHeight : 0); return; }
-            if(k === 'xl') { const th = document.querySelector('#xl-body thead'); inBox($('xl-scroll'), document.querySelector(`#xl-body tr[data-iso="${iso}"]`), th ? th.offsetHeight : 0); return; }
             if(k === 'dd') {
                 const dt = repDateObj(iso);
                 if(ddFrom && dt < ddFrom) { ddFrom = new Date(dt.getFullYear(), dt.getMonth(), 1); ddRender(); }

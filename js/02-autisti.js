@@ -19,43 +19,6 @@
     // della vecchia app (app_sessions): la prova scrive in "prova_autisti_accessi", l'ufficiale in "autisti_accessi".
     function asSessRef() { return db.collection(DATA_NS + 'autisti_accessi'); }
 
-    // ── Excel autisti (turni.xlsx) ──────────────────────────────────────
-    // Riga 1: mesi ("GENNAIO . 1"), riga 2: giorni (in colonna 1 l'anno). Poi per ogni autista
-    // una riga con i turni e, sotto, una riga con le assenze (codici minuscoli). Righe 29-32:
-    // reperibilità a fasce [00-07, 07-13, 13-20, 20-00]; più sotto la legenda dei codici.
-    const AS_REP_ROWS = [29, 30, 31, 32];
-    const AS_SKIP_NAMES = /CONGEDO|MALATTIA|RESIDUE|P\.S\.|RECUPERO|PERM\.|ASPETTATIVA|FEST\.|DISTACCO|1>7|P\/PN/;
-    let asRepFasce = {};   // "YYYY-MM-DD" -> [4 nomi] come scritti nel file
-    function asCellV(c) { return c && c.v !== undefined && c.v !== null ? c.v : ''; }
-    function asParseWorkbook(raw) {
-        const header = ['MESE', 'GIORNO', 'NOME'], people = [];
-        for(let r = 3; r < raw.length; r++) {
-            if(!raw[r] || AS_REP_ROWS.includes(r)) continue;
-            const t = typeof asCellV(raw[r][1]) === 'string' ? asCellV(raw[r][1]).trim() : '';
-            if(t.length <= 2 || AS_SKIP_NAMES.test(t.toUpperCase())) continue;
-            const next = raw[r + 1] && raw[r + 1][1];
-            people.push({ name: t.toUpperCase(), idx: r, sub: (!next || String(asCellV(next)).trim() === '') ? r + 1 : null });
-            header.push(t.toUpperCase());
-        }
-        const out = [header], rowM = raw[1] || [], rowD = raw[2] || [];
-        let year = parseInt(asCellV(rowD[1])) || new Date().getFullYear(), month = '', lastMi = -1;
-        asRepFasce = {};
-        for(let c = 2; c < rowD.length; c++) {
-            const mTxt = asCellV(rowM[c]);
-            if(typeof mTxt === 'string' && mTxt.trim()) { const up = mTxt.toUpperCase(), p = Object.keys(MONTH_MAP).find(m => up.includes(m)); if(p) month = p; }   // anche "GENNAIO 2027" scritto senza punto
-            const dn = parseInt(asCellV(rowD[c])); if(!month || isNaN(dn) || dn < 1) continue;
-            const mi = MONTH_MAP[month]; if(mi < lastMi) year++; lastMi = mi;   // gennaio dopo dicembre: anno dopo
-            const line = [{ v: month }, { v: dn }, { v: '' }];
-            people.forEach(p => {
-                const main = raw[p.idx] ? raw[p.idx][c] : null, sub = p.sub && raw[p.sub] ? raw[p.sub][c] : null;
-                line.push({ v: asCellV(main), subV: asCellV(sub), supV: '' });
-            });
-            out.push(line);
-            const f = AS_REP_ROWS.map(rr => { const v = raw[rr] ? asCellV(raw[rr][c]) : ''; return v ? String(v).trim().toUpperCase() : ''; });
-            if(f.some(Boolean)) asRepFasce[ymd(new Date(year, mi, dn))] = f;
-        }
-        return out;
-    }
     // Codici assenza degli autisti in più rispetto agli infermieri (riga sotto il turno).
     const AS_EXTRA_SUB = { e:'ASPETTATIVA', l:'PERMESSO<br>LUTTO', s:'PERMESSO<br>SPORT', a:'PERMESSO<br>MATRIM.', k:'DISTACCO<br>SPECIALE' };
 
@@ -115,15 +78,6 @@
         if(!/^[mpMP]$/.test(base) || base.toUpperCase() === s.to) return;
         const to = base === base.toLowerCase() ? s.to.toLowerCase() : s.to;
         finalData[r][ia] = Object.assign({}, cell, { v: to + rest, swapped: true });
-    }
-    // Passaggio a Firebase: le fasce dell'Excel diverse dal titolare diventano cessioni.
-    function asExcelCessioni(tit) {
-        const out = {}, now = new Date().toISOString();
-        Object.keys(asRepFasce).forEach(date => asRepFasce[date].forEach((nm, s) => {
-            const turn = s >= 2 ? date : repDateAdd(date, -1), t = tit[turn] || '', who = repToOrig(asNorm(nm));
-            if(who && who !== t) out[date + '_' + s] = { date, slotIndex: s, timeSlot: REP_SLOTS[s].long, newDriver: who, originalDriver: t, requestId: 'excel', updatedAt: now };
-        }));
-        return out;
     }
 
     // ── Regole degli autisti ────────────────────────────────────────────
@@ -1079,7 +1033,7 @@
         if(!fbReady) return;
         try { await fbAuth.signInAnonymously(); } catch(e) { console.error("Auth anonima fallita:", e); }
         // motore (?server=1): niente sessione né identità, ma impostazioni, reperibilità e note sì,
-        // sennò non sa che i turni stanno su Firebase e calendari/avvisi partono dal vecchio Excel
+        // sennò non sa che i turni stanno su Firebase
         if(SERVER_MODE) { listenConfigChanges(); listenReperibilita(); listenOpNotes(); asListenProduction(); return; }   // autisti: anche cessioni e cambi turno del portale
         identityRecoveryPromise = tryRecoverIdentityFromUid();
         setTimeout(() => { try { appErrFlush(); } catch(e) {} }, 1500);   // errori capitati prima del collegamento
@@ -1319,13 +1273,8 @@
             if(!SERVER_MODE && !doc.metadata.fromCache) gateApply(data.appGate || null);
             else if(!SERVER_MODE && data.appGate) gateApply(data.appGate);
             if(!doc.metadata.fromCache) snapSettingsOk = true;
-            if(data.dataSource !== undefined) dataSourceMode = data.dataSource === 'firebase' ? 'firebase' : 'excel';
             if(data.activeYear !== undefined && data.activeYear) activeYear = +data.activeYear;
             if(data.archivedYears !== undefined) archivedYears = (data.archivedYears || []).map(Number);
-            // è stato attivato il passaggio a Firebase mentre questa app girava ancora sull'Excel
-            if(appBooted && bootMode === 'excel' && dataSourceMode === 'firebase' && !sessionStorage.getItem('fb_mode_reloaded')) {
-                sessionStorage.setItem('fb_mode_reloaded', '1'); location.reload(); return;
-            }
             updateYearUi();
             if(data.colors) { colorOverrides = data.colors; applyColorOverrides(); }
             if(data.nameOverrides) { nameOverrides = data.nameOverrides; applyNameOverrides(); }
@@ -1341,15 +1290,6 @@
             if(data.welcome) { welcomeConfig = Object.assign({}, DEFAULT_WELCOME_BAKED, data.welcome); }
             if(data.announcements) { customAnnouncements = data.announcements; }
             if(data.coordMessages !== undefined) { coordMessages = Array.isArray(data.coordMessages) ? data.coordMessages : []; }
-            if(dataSourceMode === 'excel' && data.manualOverrides !== undefined) {
-                // le modifiche degli altri si fondono con quelle in sospeso su questo dispositivo
-                mergeRemoteOverrides(data.manualOverrides || {}, null);
-                refreshAfterRemoteOverrides();
-            }
-            if(data.excelSyncedMarks !== undefined) {
-                excelSyncedMarks = data.excelSyncedMarks || {};
-                renderCoordSyncList();
-            }
             if(data.coverageMin) { coverageMin = Object.assign({}, COVERAGE_DEFAULT, data.coverageMin); dayChecksCache = null; }
             if(data.identityReleases !== undefined) identityReleases = data.identityReleases || {};
             if(data.checksResolved !== undefined) { checksResolved = data.checksResolved || {}; setTimeout(chkRefresh, 0); }

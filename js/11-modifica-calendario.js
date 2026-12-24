@@ -17,7 +17,7 @@
         let n = 0; keys.forEach(k => { if(JSON.stringify(manualOverrides[k] || null) !== JSON.stringify((coordEditBaseline || {})[k] || null)) n++; });
         return n + repPendingCount();
     }
-    // Aggiorna solo le celle toccate: ricalcola il valore dal dato Excel + modifica
+    // Aggiorna solo le celle toccate: ricalcola il valore dal dato di partenza + modifica
     // e ridisegna le righe interessate, invece di ricostruire tutto il calendario.
     function applyOverrideAt(row, col, key) {
         if(!finalData[row] || !rawFinalData[row]) return false;
@@ -741,22 +741,6 @@
         if(ov.perm && PERM_HOURLY[ov.perm.k] && Number(ov.perm.h) > 0) return `${ov.subV && SPECIAL_SUBCODES[ov.subV] ? SPECIAL_SUBCODES[ov.subV] : (ov.v || '')} ${PERM_HOURLY[ov.perm.k].short} ${permHFmt(ov.perm.h)}`.trim();
         if(ov.subV && SPECIAL_SUBCODES[ov.subV]) return SPECIAL_SUBCODES[ov.subV];
         return ov.v || "vuoto";
-    }
-    function describeRawExcelValue(orig, dateStr) {
-        const at = dateStr.indexOf('@'); const wantYear = at === -1 ? SHIFT_YEAR : parseInt(dateStr.slice(at + 1)); if(at !== -1) dateStr = dateStr.slice(0, at);
-        let idx1 = dateStr.lastIndexOf('-'); let mName = dateStr.substring(0, idx1); let dNum = dateStr.substring(idx1 + 1);
-        let headerRaw = rawFinalData[0]; let idx = headerRaw ? headerRaw.indexOf(orig) : -1;
-        if(idx === -1) return "vuoto (excel)";
-        for(let r=1; r<rawFinalData.length; r++) {
-            let row = rawFinalData[r];
-            if(row[0].v === mName && String(parseInt(row[1].v)) === String(parseInt(dNum)) && shiftRowYear(r) === wantYear) {
-                let c = row[idx] || {};
-                let sub = (c.subV || "").toString().trim().toLowerCase();
-                if(sub && SPECIAL_SUBCODES[sub]) return SPECIAL_SUBCODES[sub];
-                return (c.v || "").toString().trim() || "vuoto (excel)";
-            }
-        }
-        return "vuoto (excel)";
     }
 
     // ═══ RUOTA STRUMENTI ══════════════════════════════════════════════════

@@ -25,7 +25,7 @@
     }
     // L'app si apre sempre nel calendario normale: la "Vista d'insieme" come pagina iniziale non
     // si sceglie più (rimasta salvata su qualche telefono, faceva aprire sempre la vista d'insieme).
-    function prefsFix(p) { if(p.startPage !== 'me') p.startPage = 'calendario'; if(!p.themeFix1) { p.theme = 'light'; p.themeFix1 = 1; } return p; }   // 04/12/2026 (Mat): tutti ripartono dal chiaro, una volta sola
+    function prefsFix(p) { if(p.calView === 'excel') p.calView = 'normale'; if(p.startPage !== 'me') p.startPage = 'calendario'; if(!p.themeFix1) { p.theme = 'light'; p.themeFix1 = 1; } return p; }   // 04/12/2026 (Mat): tutti ripartono dal chiaro, una volta sola
     function savePrefsLocal() { try { localStorage.setItem('prefs_v1__' + prefsOwnerLoaded, JSON.stringify(prefs)); } catch(e) {} }
     function prefsSaveRemoteSoon() {
         if(SERVER_MODE || prefsOwnerLoaded === 'OSPITE') return;
@@ -201,7 +201,7 @@
             ] },
             { id:'cal', icon:'calendar_month', label:'Calendario', desc:'Mesi, vista, legenda, reperibili, stampa', color: MN_COLORS.cal, children: [
                 { id:'mesi', icon:'date_range', label:'Vai a un mese', desc:'Scegli il mese (anche dell’anno dopo)', color: MN_COLORS.cal, run: () => toggleMonthDropdown() },
-                { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero', excel:'come l’Excel' })[vw] || 'tabella' + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
+                { id:'calview', icon:'view_day', label:'Vista', desc:'Ora: ' + ({ normale:'tabella', compatta:'compatta', giorni:'giorno per giorno', insieme:'anno intero' })[vw] || 'tabella' + ' · scegli tu', color: MN_COLORS.cal, run: () => openCalViewPicker() },
                 { id:'legend', icon:'palette', label:'Legenda colori', desc:'Cosa vuol dire ogni colore e segno', color: MN_COLORS.cal, run: () => openColorLegend() },
                 // 05/12/2026 (Mat): "Reperibilità" apre la scelta tra Reperibili del mese e Calendario reperibilità
                 { id:'rep', icon:'phone_in_talk', label:'Reperibilità', desc:'Reperibili del mese e calendario per cedere o prendere le fasce', color:'#dc2626', children: [
@@ -376,7 +376,7 @@
         if(!el) { el = document.createElement('div'); el.id = 'boot-slow'; el.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));text-align:center;font:600 .85rem system-ui,sans-serif;color:#475569;z-index:2;padding:0 20px'; L.appendChild(el); }
         el.textContent = t;
     }
-    // Firebase non risponde proprio: niente richiesta del file Excel, solo "Riprova"
+    // Firebase non risponde proprio: solo "Riprova"
     function bootNetFail() {
         bootSlowNote('');
         const b = document.getElementById('splash-brand'); if(b) b.style.display = 'none';
@@ -395,136 +395,16 @@
             const optUpd = document.getElementById('options-last-update'); if(optUpd) optUpd.innerText = lastUpText;
         } catch(e) {}
         const splashMinTime = new Promise(resolve => setTimeout(resolve, 2800));   // 04/12 (Mat): il logo si disegna, passa l'ECG, poi si chiude
-        // l'Excel si scarica in parallelo; intanto si chiede a Firebase se i turni vivono ormai solo lì
-        // se l'ultima volta i turni erano già su Firebase, l'Excel (300 KB) non si scarica nemmeno
-        let lastDs = null; try { lastDs = localStorage.getItem('data_source_' + DATA_NS); } catch(e) {}
-        const fetchExcel = async () => {
-            try { const response = await fetch(/PROVA/i.test(location.pathname) ? IMPORT_OFFICIAL.url + '?v=' + Date.now() : FILE_NAME); if(!response.ok) throw new Error("File mancante"); return await response.arrayBuffer(); }
-            catch(e) { console.error(e); return null; }
-        };
-        const excelAttempt = lastDs === 'excel' ? fetchExcel() : null;
-        // 05/12/2026 (Mat: "File automatico non trovato" all'apertura): i turni vivono solo su Firebase.
-        // Se le impostazioni tardano (rete lenta) NON si ripiega più sul vecchio file Excel e non si chiede
-        // di caricarlo: si aspetta Firebase (intanto la sveglia del collegamento lo riavvia), poi "Riprova".
+        // I turni vivono solo su Firebase: se le impostazioni tardano si aspetta (intanto la sveglia del
+        // collegamento lo riavvia), poi "Riprova".
         await waitForConfig(6000);
         if(!configReadyDone) { bootSlowNote('Connessione lenta: sto scaricando i turni…'); await waitForConfig(40000); }
         if(!configReadyDone) { bootNetFail(); return; }
         bootSlowNote('');
-        try { localStorage.setItem('data_source_' + DATA_NS, dataSourceMode); } catch(e) {}
-        if(dataSourceMode === 'firebase') { await bootFirebaseMode(splashMinTime); return; }
-        const buffer = await (excelAttempt || fetchExcel());
-        if(buffer) { bootMode = 'excel'; await loadWorkbook(buffer, splashMinTime); appBooted = true; }
-        else {
-            document.getElementById('splash-brand').style.display = 'none';
-            document.getElementById('manual-upload').style.display = 'block';
-        }
+        await bootFirebaseMode(splashMinTime);
     };
 
-    document.getElementById('file-input').addEventListener('change', function(e) {
-        const file = e.target.files[0]; if(!file) return;
-        const reader = new FileReader(); reader.onload = evt => loadWorkbook(evt.target.result); reader.readAsArrayBuffer(file);
-    });
 
-    // ── Copia dell'Excel già letto sul dispositivo (IndexedDB) ─────────────────
-    // Leggere il file Excel chiede una libreria pesante (più di 1 MB) e tempo: se il file è lo
-    // stesso dell'ultima apertura (stessa impronta) si usa la lettura già fatta.
-    function xlIdb() {
-        return new Promise((res, rej) => {
-            const r = indexedDB.open('as26p-turni-cache', 1);
-            r.onupgradeneeded = () => r.result.createObjectStore('kv');
-            r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
-        });
-    }
-    async function xlCacheGet() {
-        try { const d = await xlIdb(); return await new Promise(res => { const q = d.transaction('kv').objectStore('kv').get('xlsx'); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); }
-        catch(e) { return null; }
-    }
-    async function xlCachePut(v) {
-        try { const d = await xlIdb(); d.transaction('kv', 'readwrite').objectStore('kv').put(v, 'xlsx'); } catch(e) {}
-    }
-    async function xlHash(buffer) {
-        try { const h = await crypto.subtle.digest('SHA-1', buffer); return Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, '0')).join('') + ':' + buffer.byteLength; }
-        catch(e) { return null; }
-    }
-    async function loadWorkbook(buffer, splashMinTime) {
-        try {
-            let rawData = null;
-            const hash = await xlHash(buffer);
-            if(hash) { const c = await xlCacheGet(); if(c && c.v === 1 && c.h === hash && Array.isArray(c.raw)) rawData = c.raw; }
-            if(!rawData) {
-                await loadLib('excel');
-                const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer);
-                let ws = workbook.getWorksheet('Foglio2') || workbook.worksheets[0]; rawData = [];
-                ws.eachRow({ includeEmpty:true }, (row, rowNumber) => {
-                    let rowData = [];
-                    row.eachCell({ includeEmpty:true }, (cell, colNumber) => {
-                        let val = cell.value;
-                        if(typeof val === 'object' && val !== null) val = val.result || val.richText?.[0]?.text || "";
-                        rowData[colNumber] = { v: val };
-                    });
-                    rawData[rowNumber] = rowData;
-                });
-                if(hash) xlCachePut({ v: 1, h: hash, raw: rawData, at: Date.now() });   // copiato subito, prima di ogni modifica
-            }
-            excelParsedData = asParseWorkbook(rawData);   // formato del file autisti
-            rebuildDataFromExcel();            // aggiunge le colonne create dal coordinatore + modifiche manuali
-            initApp();
-            await hideLoader(splashMinTime);
-        } catch(e) { alert("Errore file: " + e.message); }
-    }
-
-    function parseHorizontalLayout(raw) {
-        let processed = []; let daysRowIdx = -1;
-        for(let r=1; r<raw.length; r++) {
-            if(raw[r]) {
-                let countNums = 0;
-                for(let c=1; c<raw[r].length; c++) if(raw[r][c] && !isNaN(parseInt(raw[r][c].v)) && parseInt(raw[r][c].v) > 0) countNums++;
-                if(countNums > 20) { daysRowIdx = r; break; }
-            }
-        }
-        if(daysRowIdx === -1) throw new Error("Riga giorni non trovata");
-
-        let nurseRows = []; let seenNames = new Set();
-        for(let r = daysRowIdx + 1; r < raw.length; r++) {
-            if(raw[r] && raw[r][1] && typeof raw[r][1].v === 'string' && raw[r][1].v.length > 2) {
-                let n = raw[r][1].v.trim().toUpperCase();
-                if(n === "NAN" || seenNames.has(n)) continue;
-                let cleanNameForCheck = n.replace(/\s+/g,'');
-                if(cleanNameForCheck.includes("P/PN") || cleanNameForCheck.includes("P.S.") ||
-                   cleanNameForCheck.includes("1>7") || cleanNameForCheck.includes("1-7") ||
-                   cleanNameForCheck.includes("ORA") || cleanNameForCheck.includes("CONGEDO") ||
-                   cleanNameForCheck.includes("MALATTIA") || cleanNameForCheck.includes("FERIE") ||
-                   cleanNameForCheck.includes("RECUPERO") || cleanNameForCheck.includes("LEGENDA") ||
-                   /^[A-Z]{1,2}-/.test(cleanNameForCheck)) continue;
-                seenNames.add(n); nurseRows.push({ name:n, idx:r, subIdx:r+1 });
-            }
-        }
-
-        let headerRow = ["MESE","GIORNO","NOME"]; nurseRows.forEach(n => headerRow.push(n.name)); processed.push(headerRow);
-        let currentMonth = "GENNAIO"; let daysRow = raw[daysRowIdx]; let monthRow = raw[1];
-
-        for(let c = 2; c < daysRow.length; c++) {
-            if(monthRow && monthRow[c] && typeof monthRow[c].v === 'string') {
-                let txt = monthRow[c].v.toUpperCase(); let pureMonth = txt.replace(/[^A-Z]/g,'');
-                if(MONTH_MAP[pureMonth] !== undefined) currentMonth = pureMonth;
-                else {
-                    const months = ["GENNAIO","FEBBRAIO","MARZO","APRILE","MAGGIO","GIUGNO","LUGLIO","AGOSTO","SETTEMBRE","OTTOBRE","NOVEMBRE","DICEMBRE"];
-                    for(let mn of months) if(txt.includes(mn)) { currentMonth = mn; break; }
-                }
-            }
-            if(!daysRow[c]) continue;
-            let dayVal = parseInt(daysRow[c].v); if(isNaN(dayVal) || dayVal === 0) continue;
-            let dataRow = [{v:currentMonth},{v:dayVal},{v:""}];
-            nurseRows.forEach(nurse => {
-                let cellMain = raw[nurse.idx][c] || {v:""};
-                let cellSub  = (raw[nurse.subIdx]  && raw[nurse.subIdx][c])   ? raw[nurse.subIdx][c]   : {v:""};
-                let cellSup  = (raw[nurse.idx-1]   && raw[nurse.idx-1][c])    ? raw[nurse.idx-1][c]    : {v:""};
-                dataRow.push({ v:cellMain.v, subV:cellSub.v, supV:cellSup.v });
-            });
-            processed.push(dataRow);
-        }
-        return processed;
-    }
 
     // ── Legenda dei colori del calendario ──────────────────────────────────
     // Fatta con gli stessi colori delle caselle (anche quelli cambiati dall'admin e le caselle personalizzate).

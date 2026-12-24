@@ -469,32 +469,17 @@
         } };
     }
 
-    // ── Logo: quando è stato caricato l'ultimo file turni ───────────────
-    // Data dell'ultimo caricamento di turni.xlsx, chiesta a GitHub al massimo ogni 30 minuti: GitHub risponde
-    // solo 60 volte l'ora per rete, e con tanti telefoni sul wifi della centrale andava in errore.
-    async function asLastUploadWhen() {
-        if(typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase') return fbLastSaveAt;   // solo app: ultimo salvataggio dei turni
-        const K = 'as_last_upload_v1'; let c = null; try { c = JSON.parse(localStorage.getItem(K) || 'null'); } catch(e) {}
-        if(c && c.when && Date.now() - c.at < 30 * 60 * 1000) return c.when;
-        try { const r = await fetch('https://api.github.com/repos/centrale118rsm-code/Turni-Autisti-2026-Rsm/commits?path=turni.xlsx&per_page=1'); if(r.ok) { const j = await r.json(); const w = j && j[0] && j[0].commit && j[0].commit.committer && j[0].commit.committer.date; if(w) { try { localStorage.setItem(K, JSON.stringify({ when: w, at: Date.now() })); } catch(e) {} return w; } } } catch(e) {}
-        return c && c.when || null;   // GitHub non risponde: l'ultima data letta
-    }
-    async function asShowLastUpload() {
+    // ── Logo: quando sono stati salvati i turni l'ultima volta ───────────────
+    function asShowLastUpload() {
         vibrate();
-        let when = null;
-        when = await asLastUploadWhen();
-        const app = typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase';
-        const txt = when ? new Date(when).toLocaleString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : (app ? 'Turni non ancora caricati: riprova tra poco.' : 'Non riesco a leggerlo da GitHub in questo momento.');
-        ccDialog(app ? 'Turni' : 'File turni', when ? (app ? 'Ultima modifica dei turni: ' : 'Ultimo caricamento di turni.xlsx: ') + txt : txt, [{ label: 'Ok', kind: 'primary', value: true }]);
+        const txt = fbLastSaveAt ? new Date(fbLastSaveAt).toLocaleString('it-IT', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Turni non ancora caricati: riprova tra poco.';
+        ccDialog('Turni', fbLastSaveAt ? 'Ultima modifica dei turni: ' + txt : txt, [{ label: 'Ok', kind: 'primary', value: true }]);
     }
     // (il tocco sulla data apriva le note vecchie: ora le note del giorno sono in "Note e chat")
-    // Sotto "A.S. 26": quando è stato caricato l'ultimo file turni (come nell'app originale).
-    async function asFetchUpdated() {
-        const el = document.getElementById('as-updated'); if(!el) return;
-        let when = null;
-        when = await asLastUploadWhen();
-        if(!when && typeof dataSourceMode !== 'undefined' && dataSourceMode === 'firebase') return;   // arriva con i mesi
-        const d = new Date(when || document.lastModified); if(isNaN(d)) return;
+    // Sotto "A.S. 26": quando sono stati salvati i turni l'ultima volta.
+    function asFetchUpdated() {
+        const el = document.getElementById('as-updated'); if(!el || !fbLastSaveAt) return;   // arriva con i mesi
+        const d = new Date(fbLastSaveAt); if(isNaN(d)) return;
         el.textContent = 'Aggiornato ' + d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: '2-digit' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     }
 
