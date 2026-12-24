@@ -123,6 +123,7 @@
     }
     // dal riquadro dei controlli al giorno, già in modifica
     function ccChecksGo(row) { enterCoordEdit(); setTimeout(() => { try { calGoRow(row); } catch(e) {} }, 450); }
+    let ccChecksAll = false;   // i primi giorni bastano: gli altri con un tocco
     function renderChecksPanel() {
         const { rows, days } = dayChecks();
         const today = new Date(); today.setHours(0, 0, 0, 0); const end = new Date(today); end.setDate(end.getDate() + 30);
@@ -137,7 +138,7 @@
             daysOut.push({ lbl: dd.date.toLocaleDateString('it-IT', { weekday:'short', day:'numeric', month:'short' }), msgs, err: msgs.some(z => z.err), row: dd.rowIdx });
         });
         const items = { length: total };
-        const list = daysOut.length ? `<ul class="cc-list cc-chk-days">${daysOut.slice(0, 20).map(g => `<li onclick="ccChecksGo(${g.row})" title="Vai al giorno nel calendario"><span class="msym" style="color:var(${g.err ? '--cc-neg' : '--cc-warn'})">warning</span><span class="cc-grow"><b>${esc(g.lbl)}</b>${g.msgs.length > 1 ? ` <em class="cc-chk-n">${g.msgs.length}</em>` : ''}${g.msgs.map(z => `<small>${esc(z.m)}</small>`).join('')}</span><span class="msym cc-chk-go">chevron_right</span></li>`).join('')}${daysOut.length > 20 ? `<li><span class="cc-grow"><small>\u2026 e altri ${daysOut.length - 20} giorni</small></span></li>` : ''}</ul>`
+        const list = daysOut.length ? `<ul class="cc-list cc-chk-days">${daysOut.slice(0, ccChecksAll ? 60 : 4).map(g => `<li onclick="ccChecksGo(${g.row})" title="Vai al giorno nel calendario"><span class="msym" style="color:var(${g.err ? '--cc-neg' : '--cc-warn'})">warning</span><span class="cc-grow"><b>${esc(g.lbl)}</b>${g.msgs.length > 1 ? ` <em class="cc-chk-n">${g.msgs.length}</em>` : ''}${g.msgs.map(z => `<small>${esc(z.m)}</small>`).join('')}</span><span class="msym cc-chk-go">chevron_right</span></li>`).join('')}${daysOut.length > 4 ? `<li onclick="ccChecksAll=!ccChecksAll;ccRenderSection()"><span class="cc-grow"><button class="cc-link">${ccChecksAll ? 'Mostra solo i primi' : `Mostra altri ${daysOut.length - 4} giorni`}</button></span></li>` : ''}</ul>`
             : `<div class="cc-empty"><span class="msym">verified</span>Nessun problema di copertura o di regole nei prossimi 30 giorni.</div>`;
         return `<div class="cc-panel"><div class="cc-panel-head"><h3>Controlli dei prossimi 30 giorni</h3><span class="cc-hint">${items.length} ${items.length === 1 ? 'avviso' : 'avvisi'} in ${daysOut.length} ${daysOut.length === 1 ? 'giorno' : 'giorni'}</span><button class="cc-link" onclick="enterCoordEdit()">Vedi nel calendario</button></div>${list}</div>`;
     }

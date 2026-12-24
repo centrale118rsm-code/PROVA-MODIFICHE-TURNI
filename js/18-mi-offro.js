@@ -513,7 +513,7 @@ html.acct-ro .mob-open, html.acct-fam .mob-open { display:none; }
 
 // ── Area Coordinatore: "Chi si offre" ────────────────────────────────────
 // 29/11/2026 (Mat): un solo elenco, giorno per giorno: la fascia, chi la copre ora e chi si offre.
-CC_SECTIONS.offerte = { title: 'Reperibilità cedute', sub: 'Fasce cedute dagli autisti e chi le prende: chi accetta la prende subito. Con Assegna decidi tu e il cambio entra subito nei turni.' };
+CC_SECTIONS.offerte = { title: 'Reperibilità', sub: 'Fasce cedute dagli autisti e chi le prende: chi accetta la prende subito. Con Assegna decidi tu e il cambio entra subito nei turni.' };
 const moCcRenderOrig = ccRenderSection;
 ccRenderSection = function() {
     if(ccSection !== 'offerte' || !finalData.length) return moCcRenderOrig();
@@ -525,13 +525,7 @@ function moAllOffers() {   // { chiave: [nomi] } delle offerte ancora valide, se
     return all;
 }
 function moNavCount() { const el = document.getElementById('cc-count-offerte'); if(el) { const n = moCercaKeys().length; el.textContent = n ? n : ''; } }
-(function moInstall() {
-    const rb = document.querySelector('#cc-nav button[data-sec="reperibilita"]');
-    if(rb && !document.querySelector('#cc-nav button[data-sec="offerte"]')) {
-        const b = document.createElement('button'); b.dataset.sec = 'offerte'; b.setAttribute('onclick', "ccGo('offerte')");
-        b.innerHTML = '<span class="material-icons-round" style="font-size:20px">volunteer_activism</span><span>Reperibilità cedute</span><span class="cc-count" id="cc-count-offerte"></span>';
-        rb.insertAdjacentElement('afterend', b);
-    }
+(function moInstall() {   // 24/12/2026: le fasce cedute stanno dentro Reperibilità, il numero è sulla voce del menu
     fbWhenSignedIn(listenOfferte);
 })();
 function renderCcOfferte() {

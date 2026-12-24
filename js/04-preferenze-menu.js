@@ -957,7 +957,7 @@
                 <div style="font-weight:900; font-size:1rem; margin-bottom:4px;">${esc(name || '—')}</div>
                 <div style="font-size:0.88rem; color:var(--text-sec);">${esc(label + swap)}${periodo ? ' · ' + esc(periodo) : ''}</div>
              </div>
-             <div style="font-size:0.8rem; color:var(--text-sec); margin-top:12px;">${info ? 'Gi\u00e0 inserita in automatico nei turni: \u00e8 la conferma, non serve fare nulla. Se non va bene la annulli in Area coordinatore \u203a Automatiche.' : 'Da approvare come coordinatore.'}</div>`;
+             <div style="font-size:0.8rem; color:var(--text-sec); margin-top:12px;">${info ? 'Gi\u00e0 inserita in automatico nei turni: \u00e8 la conferma, non serve fare nulla. Se non va bene la annulli in Area coordinatore \u203a Richieste.' : 'Da approvare come coordinatore.'}</div>`;
         let m = document.getElementById('richiesta-alert-modal'); m.style.display = 'flex'; setTimeout(() => m.classList.add('open'), 100);
         if(navigator.vibrate) navigator.vibrate([40,60,40]); // vibrazione doppia: si distingue da un avviso normale
     }
