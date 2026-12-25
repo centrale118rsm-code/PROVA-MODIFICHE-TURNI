@@ -653,6 +653,12 @@
             const q = await db.collection('richieste_turni').orderBy('timestamp', 'desc').limit(15).get();
             requests = q.docs.map(x => { const r = x.data(); return { id: x.id, name: r.name || '', type: (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || '').replace(/_/g, ' '), kind: r.type || '', timeSlot: r.timeSlot || '', auto: reqIsAutoCessione(r), autoCell: typeof auSkipArrival === 'function' && auSkipArrival(r), dateFrom: r.dateFrom || '', dateTo: r.dateTo || '', swapWith: r.swapWith || '', inserted: !!r.insertedInShifts, needsAccept: r.needsAccept === true, shiftMove: !!r.shiftMove, myShift: r.myShift || '', otherShift: r.otherShift || '', nightSwap: !!r.nightSwap, otherDate: r.otherDate || '', obscured: !!r.obscured }; });
         } catch(e) {}
+        // 25/12/2026 (Mat): richieste con il «no» della caposala: il motore avvisa chi le ha fatte (null = lettura non riuscita)
+        let refused = null;
+        try {
+            const q = await db.collection(typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni').where('headNurseApproval', 'in', ['no', 'rifiutata']).get();
+            refused = q.docs.map(x => Object.assign({ id: x.id }, x.data())).filter(r => !r.obscured && r.name).map(r => ({ id: r.id, name: r.name, type: (RICHIESTE_TYPE_LABELS && RICHIESTE_TYPE_LABELS[r.type]) || String(r.type || '').replace(/_/g, ' '), dateFrom: r.dateFrom || '', dateTo: r.dateTo || '' }));
+        } catch(e) { console.warn('Richieste non autorizzate (motore):', e); }
         // note degli operatori ancora da gestire: al coordinatore arrivano come le richieste (id nuovo se la nota cambia)
         const notes = (prefsDoc && prefsDoc[NOTE_FIELD]) || {};
         Object.keys(notes).forEach(k => { const n = notes[k] || {}; if(!n.date || !n.author || n.status === 'fatta' || (n.to && n.to !== 'COORD')) return;
@@ -677,7 +683,7 @@
         const coordinators = [COORD_ID, coordinatorName, cd && cd.name, cd && cd.originalName].concat(typeof AS_OPERATORI !== 'undefined' ? AS_OPERATORI : []).filter(Boolean).map(x => String(x).toUpperCase());
         await consFlush(4000);   // il motore chiude subito dopo: salva prima il contatore dei consumi
         return { team: document.title, url: appBaseUrl(), today: todayIso, tomorrow, people: people.map(d => ({ orig: d.originalName, name: d.name, slug: calSlug(d.originalName) })),
-            ics, schedule, labels, repTomorrow, prefs: prefsDoc, subs, requests, coordinators, noteMsgs, autoMsgs: typeof auServerMsgs === 'function' ? auServerMsgs() : [] };
+            ics, schedule, labels, repTomorrow, prefs: prefsDoc, subs, requests, refused, coordinators, noteMsgs, autoMsgs: typeof auServerMsgs === 'function' ? auServerMsgs() : [] };
     }
     async function serverRemoveSubs(ids) {
         if(!ids || !ids.length) return 0;
