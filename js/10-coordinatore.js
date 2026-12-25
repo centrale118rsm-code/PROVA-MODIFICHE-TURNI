@@ -614,7 +614,8 @@
         const batch = db.batch();
         if(changes.length) addCellWrites(batch, changes);
         if(rep) batch.set(repDocRef(), rep.payload, { merge:true });
-        addLogWrite(batch, changes.map(c => ({ k:'cell', key:c.key, prev:c.prev, next:c.next })).concat(rep ? rep.log : []));
+        const logged = gtRecord(batch, changes);   // i turni generati hanno il loro elenco a parte (vedi «Genera turni»)
+        if(logged.length || rep) addLogWrite(batch, logged.map(c => ({ k:'cell', key:c.key, prev:c.prev, next:c.next })).concat(rep ? rep.log : []));
         // se la conferma arriva tardi con un errore, le modifiche tornano "da salvare"
         const lateFail = e => {
             changes.forEach(c => { if(JSON.stringify(coordEditBaseline[c.key] || null) === JSON.stringify(c.next || null)) setOrDel(coordEditBaseline, c.key, c.prev); });
@@ -634,6 +635,7 @@
         }
         changes.forEach(c => setOrDel(coordEditBaseline, c.key, c.next));
         if(rep) repMarkSaved(rep);
+        gtSaved();
         coordUndoStack = []; coordRedoStack = [];
         if(res === 'ok') { draftClear(); markLastSave(); } else draftSaveNow();
         updateCoordToolbarState(); ccUpdateNavCounts(); ccRefreshIfOpen(); renderTableHead();
@@ -1494,6 +1496,7 @@
     const CC_SECTIONS = {
         panoramica:   { title:'Panoramica', sub:'Chi è in turno, ore da tenere d\u2019occhio e cose da fare.' },
         modifica:     { title:'Modifica turni', sub:'Le modifiche le vedi solo tu finché non premi Salva.' },
+        genera:       { title:'Genera turni', sub:'Crea in automatico i turni che mancano, fino a fine anno.' },
         bozza:        { title:'Bozza del mese', sub:'Prepara in automatico i turni di un mese seguendo la rotazione, da rivedere prima di salvare.' },
         operatori:    { title:'Operatori', sub:'Chi c’è nel calendario. Tocca un nome per ore, spettanze, ordine e nome.' },
         ore:          { title:'Conteggio ore', sub:'Ore lavorate rispetto al contratto (5 giorni, 36 h), per settimana, mese e anno.' },
@@ -1507,7 +1510,7 @@
         dati:         { title:'Dati e backup', sub:'Protezione dei turni: backup, copie automatiche, anni e origine dei dati.' },
         impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
     };
-    // 24/12/2026 (Mat): area coordinatore più snella. Nel menu del coordinatore restano otto voci;
+    // 24/12/2026 (Mat): area coordinatore più snella. Nel menu del coordinatore restano nove voci;
     // le sezioni qui sotto servono solo a chi gestisce l'app e si aprono con l'Area admin.
     const CC_ADMIN_SECS = ['bozza', 'ferie', 'coppie', 'dati', 'impostazioni'];
     const CC_SAME_NAV = { messaggi: 'note', offerte: 'reperibilita' };   // due schede sotto la stessa voce del menu
@@ -1523,7 +1526,7 @@
         if(!CC_SECTIONS[section]) section = 'panoramica';
         if(CC_ADMIN_SECS.includes(section) && !adm2Ok()) { adm2After = section; section = 'panoramica'; setTimeout(() => adm2Open('altro'), 60); }   // serve l'Area admin
         if(section !== 'messaggi') cmDraft = null;
-        if(['modifica','operatori'].includes(section) && isViewingArchive()) section = 'panoramica';
+        if(['modifica','genera','operatori'].includes(section) && isViewingArchive()) section = 'panoramica';
         if(section !== 'ferie') frDraft = null;
         ccSection = section;
         document.querySelectorAll('#cc-nav button').forEach(b => b.classList.toggle('active', b.dataset.sec === (CC_SAME_NAV[section] || section)));
@@ -1538,7 +1541,7 @@
     function ccRenderSection() {
         const main = document.getElementById('cc-main'); if(!main) return;
         if(!finalData.length) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Sto caricando i turni…</div>`; return; }
-        ({ panoramica:renderCcOverview, modifica:renderCcEdit, bozza:renderCcDraft, operatori:renderCcOperators, ore:renderCcHours, reperibilita:renderCcReperibilita, automatiche:renderCcAuto, coppie:renderCcPairs, note:renderCcNotes, messaggi:renderCcMessages, ferie:renderCcFerie, storico:renderCcHistory, dati:renderCcData, impostazioni:renderCcSettings })[ccSection]();
+        ({ panoramica:renderCcOverview, modifica:renderCcEdit, genera:renderCcGenera, bozza:renderCcDraft, operatori:renderCcOperators, ore:renderCcHours, reperibilita:renderCcReperibilita, automatiche:renderCcAuto, coppie:renderCcPairs, note:renderCcNotes, messaggi:renderCcMessages, ferie:renderCcFerie, storico:renderCcHistory, dati:renderCcData, impostazioni:renderCcSettings })[ccSection]();
         ccUpdateNavCounts();
     }
     function ccRefreshIfOpen() {
