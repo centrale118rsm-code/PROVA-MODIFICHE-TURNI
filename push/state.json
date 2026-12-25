@@ -8,7 +8,7 @@
    "2026-12-29": "P",
    "2026-12-30": "M",
    "2026-12-31": "p",
-   "2027-01-01": "p",
+   "2027-01-01": "m",
    "2027-01-02": "m",
    "2027-01-03": "m",
    "2027-01-04": "r",
@@ -1130,7 +1130,7 @@
    "2026-12-29": "R",
    "2026-12-30": "p",
    "2026-12-31": "m",
-   "2027-01-01": "m",
+   "2027-01-01": "p",
    "2027-01-02": "p",
    "2027-01-03": "r",
    "2027-01-04": "p",
@@ -3742,6 +3742,7 @@
   }
  },
  "reqIds": [
+  "Lrm2Dwlai7qciZ9gI6IE",
   "dOkqQix6i1ABUkHsTtvv",
   "ZUt6p7DI7e0qalxLliLE",
   "vIqh2ZhlGWRwKFbMSjP8",
@@ -3755,8 +3756,7 @@
   "8Peq0Mez01sCMmgYiF2X",
   "EnymCFbuv49KasuedCQP",
   "vozU0LgmqQDynTyvoH9f",
-  "ft1Nv5B0Vn6tkuhCKCqH",
-  "oluNCh9TxI8ThRoGcWva"
+  "ft1Nv5B0Vn6tkuhCKCqH"
  ],
  "sent": {
   "rep|2026-12-23|GHIOTTI": 1797939805559,
