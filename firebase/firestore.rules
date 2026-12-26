@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Regole del progetto area-personale-autsocc-118-rsm (app Turni Autisti ufficiale e PROVA,
-// portale Richieste-A.S.-118). Tutte le app entrano con l'accesso anonimo di Firebase.
+// portale Richieste-A.S.-118). Tutte le app entrano con l'accesso anonimo di Firebase (obbligatorio dal 07/12/2026).
 // Senza un login vero non si distingue il coordinatore da un collega: queste regole evitano
 // soprattutto i danni irreparabili (turni cancellati o svuotati, cancellazioni di massa).
 // Dal 03/12/2026 i turni autisti stanno qui (admin_config/turni_AAAA-MM), non più in turni.xlsx.
@@ -10,10 +10,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ATTENZIONE: la vecchia app autisti e il portale Richieste-A.S. NON fanno l'accesso anonimo,
-    // quindi qui non si può chiedere request.auth (correzione del 03/12/2026: senza questo le
-    // richieste sparivano dal portale). Le protezioni restano sulle cancellazioni e sui turni.
-    function signedIn() { return true; }
+    // 07/12/2026: tutte le pagine che usano questo Firebase fanno l'accesso anonimo prima di leggere
+    // (app autisti ufficiale e PROVA, portale Richieste-A.S., esempio richieste, app infermieri per
+    // "Autisti in turno", gestionale, motore). Da ora chi non ha fatto l'accesso non legge e non scrive.
+    // Se una pagina vecchia smette di vedere i dati, rimettere temporaneamente "return true;".
+    function signedIn() { return request.auth != null; }
 
     // ── Impostazioni, turni e dati dell'app (admin_config) ───────────────
     // Documenti dell'ufficiale senza prefisso, della prova con "prova_".
