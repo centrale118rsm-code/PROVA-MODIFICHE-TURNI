@@ -102,5 +102,4 @@
     }
     function closeRegole(e) { if(e && e.target !== e.currentTarget) return; const m = document.getElementById('rg-modal'); if(!m) return; m.classList.remove('open'); setTimeout(() => { if(!m.classList.contains('open')) m.style.display = 'none'; }, 300); }
     // aggiornamento dal vivo: quando arriva la Bibbia nuova si ridisegna anche questa pagina
-    const rgOldRenderSoon = window.adm2RenderSoon;
-    window.adm2RenderSoon = function() { try { const m = document.getElementById('rg-modal'); if(m && m.classList.contains('open')) document.getElementById('rg-body').innerHTML = rgHtml(); } catch(e) {} return rgOldRenderSoon && rgOldRenderSoon.apply(this, arguments); };
+    function rgRefresh() { try { const m = document.getElementById('rg-modal'); if(m && m.classList.contains('open')) document.getElementById('rg-body').innerHTML = rgHtml(); } catch(e) {} }
