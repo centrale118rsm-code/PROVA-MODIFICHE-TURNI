@@ -144,11 +144,6 @@ body.cc-lock #tool-wheel { display: none; }
 .cc-chk-go { color: var(--cc-muted); align-self: center; }
 
 /* Area coordinatore: menu più corto con "Altro", logo visibile */
-.cc-nav-extra { display: none; flex-direction: column; }
-.cc-nav-extra.open { display: flex; }
-/* 03/12 (controllo globale): sul telefono il menu è una riga che scorre, le voci di "Altro" stanno nella stessa riga */
-@media (max-width:760px) { .cc-nav-extra.open { display: contents; } }
-.cc-nav-more { opacity: .85; }
 .cc-nav button[data-sec="offerte"] .material-icons-round { font-size: 20px !important; width: 20px; }
 body.ces-more-open #tool-wheel { z-index: 2800; }
 
@@ -221,8 +216,7 @@ body.tw-docked.coord-edit-mode .container { padding-bottom: 170px; }
   .hg-table .hg-name .hg-mtot.neg { color: #dc2626; } .hg-table .hg-name .hg-mtot.pos { color: #16a34a; }
 }
 
-/* 24/12/2026 (Mat): area coordinatore più snella. Otto voci; quelle da admin solo con l'Area admin aperta */
-body:not(.adm2-on) .cc-adm-only { display: none !important; }
+/* 24/12/2026 (Mat): area coordinatore più snella. Niente voci da admin (26/12: stanno nel Portale Admin) */
 .cc-nav button > .material-icons-round { width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.1); color: #fff; font-size: 18px; }
 .cc-tabs { padding: 16px 28px 0; }
 .cc-tabs:empty { display: none; }

@@ -451,20 +451,9 @@
         if(!auCfg || !auDone) { main.innerHTML = `<div class="cc-empty"><span class="msym">hourglass_top</span>Carico le automatiche…</div>`; return; }
         const log = Object.keys(auDone).map(id => Object.assign({ id }, auDone[id])).filter(x => !x.frozen).sort((a, b) => String(b.at).localeCompare(String(a.at)));
         const todo = auTodo();
-        if(auTab === 'regole' && !adm2Ok()) auTab = 'attesa';   // cosa passa da solo si decide nell'Area admin
-        const seg = `<div class="cc-toolbar"><div class="cc-seg">${[['attesa', 'Da inserire (' + todo.length + ')'], ['fatte', 'Già passate (' + log.length + ')']].concat(adm2Ok() ? [['regole', 'Cosa passa da solo']] : []).map(([k, l]) => `<button class="${auTab === k ? 'active' : ''}" onclick="auTab='${k}';renderCcAuto()">${l}</button>`).join('')}</div></div>`;
+        const seg = `<div class="cc-toolbar"><div class="cc-seg">${[['attesa', 'Da inserire (' + todo.length + ')'], ['fatte', 'Già passate (' + log.length + ')']].map(([k, l]) => `<button class="${auTab === k ? 'active' : ''}" onclick="auTab='${k}';renderCcAuto()">${l}</button>`).join('')}</div></div>`;
         let body = '';
-        if(auTab === 'regole') {
-            const grp = (g, title, sub) => `<div class="cc-panel"><div class="cc-panel-head"><h3>${title}</h3></div><div class="au-sub">${sub}</div>${AU_TYPES.filter(T => T.g === g).map(T => {
-                const on = T.k !== 'man' && auOn(T.t), n = log.filter(x => x.type === T.t && x.how === 'auto').length;
-                return `<div class="cc-setting au-row ${on ? 'on' : ''}"><span class="material-icons-round au-ic">${T.i}</span><div><b>${esc(T.l)}</b><small>${esc(T.d || (on ? 'Passa da sola.' : 'La inserisci tu.'))}${n ? ` · ${n} ${n === 1 ? 'passata' : 'passate'} da sola` : ''}</small></div>
-                    ${T.k === 'man' ? '<span class="au-pill">a mano</span>' : `<label class="cc-switch"><input type="checkbox" ${on ? 'checked' : ''} onchange="auToggle('${T.t}', this.checked)"><span></span></label>`}</div>`; }).join('')}</div>`;
-            body = `<div class="au-intro"><span class="material-icons-round">bolt</span><div><b>Spunta le richieste che vuoi far passare da sole.</b> Quando un collega ne manda una dal portale entra subito nei turni, senza aspettare te. <b>Ogni volta ti arriva la conferma</b> (avviso nell’app e notifica sul telefono) e puoi annullarla con un tocco.</div></div>
-                ${grp('rep', 'Reperibilità e cambi', 'Sono scambi fra due colleghi: le ore non cambiano.')}
-                ${grp('abs', 'Ferie e permessi', 'Passano da sole solo se va tutto bene: <b>non</b> passano se superano le spettanze, se quel giorno c’è già un’altra assenza o se lasciano un turno con meno ' + (AU_NURSES ? 'infermieri' : 'ambulanze') + ' del minimo. In quel caso ti arriva l’avviso e la inserisci tu. Nei giorni di riposo la casella resta com’è.' + (AU_NURSES ? ' <b>Serve il consenso della caposala</b>: se nella richiesta c’è “no”, resta a te.' : ' <b>Serve prima il consenso</b> della figura di coordinamento nel portale: finché è “in attesa” la richiesta aspetta, appena diventa “sì” passa da sola; se è “no” resta a te.'))}
-                ${grp('man', 'Sempre a mano', '')}
-                <div class="cc-legend"><span>Accendendo una spunta passano da sole solo le richieste che arrivano da quel momento: quelle già arrivate le trovi in “Da inserire”. Le inserisce il telefono del coordinatore appena le vede, oppure il motore su GitHub entro mezz’ora anche ad app chiusa.</span></div>`;
-        } else if(auTab === 'fatte') {
+        if(auTab === 'fatte') {
             const lbl = { auto: ['Passata da sola', 'ok', 'check_circle'], mano: ['Inserita da te', 'ok', 'touch_app'], bloccata: ['Non passata', 'warn', 'error_outline'], annullata: ['Annullata', 'muted', 'undo'], no: ['Tolta dai turni', 'muted', 'block'] };
             body = log.length ? `<div class="au-list">${log.slice(0, 80).map(x => { const L = lbl[x.how] || [x.how, 'muted', 'info'], T = AU_BY[x.type] || {};
                 const canUndo = x.how === 'auto' || x.how === 'mano', canIns = x.how === 'bloccata' && auReqs.some(r => r.id === x.id);

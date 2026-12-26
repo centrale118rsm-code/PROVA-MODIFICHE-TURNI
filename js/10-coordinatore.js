@@ -1320,7 +1320,6 @@
     try { localStorage.removeItem(COORD_SESSION_KEY); } catch(e) {}   // vecchio accesso "permanente"
     function coordSessionSet(on) {
         try { if(on) sessionStorage.setItem(COORD_SESSION_KEY, coordToken('coord-ok-v2')); else sessionStorage.removeItem(COORD_SESSION_KEY); } catch(e) {}
-        if(!on && typeof adm2Logout === 'function') adm2Logout();   // chi esce da coordinatore chiude anche l'Area admin
         updateCoordExitBtn();
         if(opNotesVer) notesAfterChange();   // le note degli operatori si vedono solo da coordinatore
     }
@@ -1511,7 +1510,7 @@
         impostazioni: { title:'Impostazioni', sub:'Coordinatore designato, consigli sulle ore, ruota e sessione.' }
     };
     // 24/12/2026 (Mat): area coordinatore più snella. Nel menu del coordinatore restano nove voci;
-    // le sezioni qui sotto servono solo a chi gestisce l'app e si aprono con l'Area admin.
+    // le sezioni qui sotto non si aprono più dall'app (26/12/2026, Mat: l'amministrazione sta solo nel Portale Admin).
     const CC_ADMIN_SECS = ['bozza', 'ferie', 'coppie', 'dati', 'impostazioni'];
     const CC_SAME_NAV = { messaggi: 'note', offerte: 'reperibilita' };   // due schede sotto la stessa voce del menu
     const CC_TABS = { note: [['note', 'Note'], ['messaggi', 'Messaggi all’apertura']], reperibilita: [['offerte', 'Cedute'], ['reperibilita', 'Ore del mese']] };
@@ -1524,7 +1523,7 @@
     function ccNavRep() { ccGo(moCercaKeys().length ? 'offerte' : 'reperibilita'); }
     function ccGo(section) {
         if(!CC_SECTIONS[section]) section = 'panoramica';
-        if(CC_ADMIN_SECS.includes(section) && !adm2Ok()) { adm2After = section; section = 'panoramica'; setTimeout(() => adm2Open('altro'), 60); }   // serve l'Area admin
+        if(CC_ADMIN_SECS.includes(section)) section = 'panoramica';
         if(section !== 'messaggi') cmDraft = null;
         if(['modifica','genera','operatori'].includes(section) && isViewingArchive()) section = 'panoramica';
         if(section !== 'ferie') frDraft = null;
@@ -1552,14 +1551,12 @@
         if(a && a.closest && a.closest('#cc-main') && ['INPUT','SELECT','TEXTAREA'].includes(a.tagName)) return; // non disturbare chi sta scrivendo
         ccRenderSection();
     }
-    function ccAdminUi() { document.body.classList.toggle('adm2-on', typeof adm2Ok === 'function' && adm2Ok()); }
     let chkCountTimer = null;
     function ccUpdateNavCounts() {
         updateYearUi();
         const s = document.getElementById('cc-count-sync'); if(s) { const n = 0; s.textContent = n ? n : ''; }
         const p = document.getElementById('cc-count-pending'); if(p) { const n = pendingChangesCount(); p.textContent = n ? n : ''; }
         const rq = document.getElementById('cc-count-req'); if(rq) { const n = auTodo().length; rq.textContent = n ? n : ''; }
-        ccAdminUi();
         if(document.getElementById('cc-count-chk')) { clearTimeout(chkCountTimer); chkCountTimer = setTimeout(() => { const run = () => { const k = document.getElementById('cc-count-chk'); if(!k) return; const n = isViewingArchive() ? 0 : chkOpenCount(); k.textContent = n ? n : ''; }; window.requestIdleCallback ? requestIdleCallback(run, { timeout: 2000 }) : run(); }, 300); }
     }
 
