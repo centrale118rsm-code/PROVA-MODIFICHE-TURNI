@@ -468,7 +468,7 @@
         sub:'Estrai a sorte chi tocca.',
         steps:['<b>' + mp('wheel') + '</b>.',
             '<b>Chi partecipa?</b> Spunta almeno 2 colleghi e tocca <b>AVANTI</b>.',
-            'Scegli: <b>Smista le fasce orarie</b> (metti l’ora d’inizio, la fine è sempre alle 06:30: il turno si divide in 3 fasce uguali e la ruota assegna chi tocca) oppure <b>Estrazione a caso, per ridere</b>.',
+            'Scegli: <b>Smista le fasce orarie</b> (metti l’ora d’inizio, la fine è sempre alle 06:30: il turno si divide in 3 fasce uguali e la ruota assegna chi tocca, dando spicchi più larghi a chi quella fascia l’ha fatta di meno) oppure <b>Estrazione a caso, per ridere</b>.',
             'Tocca <b>GIRA</b> e scopri chi ha scelto la sfiga!'],
         anim:[MENU(['svago', 'wheel'], 0), SCR({ title:'La ruota della sfiga', icon:'casino', col:'#db2777', st:1, say:'Chi partecipa?', body:[{ opts:['ANNA', 'LUCA', 'SARA', 'MARCO'], on:[0, 1, 3], sq:true }, { btn:'AVANTI', ic:'arrow_forward', hit:true }] }),
             SCR({ title:'La ruota della sfiga', icon:'casino', col:'#db2777', st:2, say:'Fasce orarie o per ridere', body:[row('schedule', 'Smista le fasce orarie', 'Il turno diviso in 3 fasce', '#2563eb'), row('theater_comedy', 'Estrazione a caso, per ridere', 'Con battuta finale', '#db2777', { hit:true })] }),
