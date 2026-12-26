@@ -722,7 +722,7 @@
 
     // ── 13/12/2026 (Mat): chi non lavora più esce dall'accesso · massimo 2 dispositivi per account ──
     //   rec.left = { at, by }   "non lavora più": sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi
-    //                           (anche i familiari) e non entra più. I turni passati restano. Si riattiva da Area admin › Accessi.
+    //                           (anche i familiari) e non entra più. I turni passati restano. Si riattiva da Area coordinatore › Operatori.
     //   rec.out  = { uid: at }  dispositivi scollegati (dall'admin o dalla persona stessa): escono alla prossima apertura.
     //   accountsProva.devLimit = { on, max, self }: limite per account e per app (di base acceso, 2, chi lo supera
     //                           può scollegare da solo uno dei suoi). Non vale per gli accessi condivisi (CENTRALE 118,
@@ -764,7 +764,7 @@
         acctBad(`Sei già collegato su ${L.length === 1 ? 'un altro dispositivo' : L.length + ' dispositivi'}: il massimo è ${c.max}.`);
         const info = document.getElementById('acct-info'); info.hidden = false;
         info.innerHTML = (c.self ? 'Per entrare da qui <b>scollegane uno</b>: su quello dovrai rifare l’accesso. Se non riconosci un dispositivo, avvisa il coordinatore.'
-                                 : 'Per entrare da qui chiedi al <b>coordinatore</b> di scollegarne uno (Area admin › Accessi), poi tocca Entra.')
+                                 : 'Per entrare da qui chiedi al <b>coordinatore</b> di scollegarne uno, poi tocca Entra.')
             + `<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">${L.map(d => `<div style="display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(148,163,184,.14)"><span class="material-icons-round" style="font-size:20px">${acctDevIco(d.dev)}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column"><b>${esc(d.dev)}</b><small>${d.at ? 'ultimo uso ' + esc(acctDevWhen(d.at)) : 'uso non registrato'}</small></span>${c.self ? `<button type="button" onclick="acctDevSwap('${esc(d.id)}')" style="border:none;border-radius:9px;padding:7px 11px;background:#dc2626;color:#fff;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer">Scollega</button>` : ''}</div>`).join('')}</div>`;
     }
     async function acctDevSwap(id) {
@@ -785,7 +785,7 @@
             delete acctReg[a.team][a.name].out[me];
             acctRegRef().update(new firebase.firestore.FieldPath(ACCT_FIELD, a.team, a.name, 'out', me), firebase.firestore.FieldValue.delete()).catch(() => {}); } catch(e) {}
     }
-    // "non lavora più" (Area admin › Accessi, o quando il coordinatore nasconde un operatore)
+    // "non lavora più" (quando il coordinatore nasconde un operatore)
     async function acctSetLeft(t, n, on) {
         if(!acctRegOk()) throw new Error('offline');
         const v = on ? { at: new Date().toISOString(), by: (typeof userIdentity !== 'undefined' && userIdentity) || '' } : null;
@@ -805,7 +805,7 @@
         if(!acctLoaded || acctLeft(ACCT_TEAM, n) === !back) return;
         const ok = back
             ? await ccConfirm('Riattivare anche l’accesso?', `${n} non poteva più entrare nell’app (non lavora più). Lo riattivi? Ricompare in «Chi sta entrando?» e rientra con la sua password.`, 'Riattiva l’accesso')
-            : await ccConfirm(`${n} non lavora più?`, `Se ${n} non lavora più qui, toglilo anche dall’accesso: sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi (anche i familiari) e non può più entrare. I turni passati restano. Puoi riattivarlo quando vuoi da Area admin › Accessi.`, 'Togli dall’accesso', 'danger');
+            : await ccConfirm(`${n} non lavora più?`, `Se ${n} non lavora più qui, toglilo anche dall’accesso: sparisce da «Chi sta entrando?», esce da tutti i suoi dispositivi (anche i familiari) e non può più entrare. I turni passati restano. Puoi riattivarlo quando vuoi rimettendolo visibile in Operatori.`, 'Togli dall’accesso', 'danger');
         if(!ok) return;
         try { await acctSetLeft(ACCT_TEAM, n, !back); if(typeof ccToast === 'function') ccToast(back ? `${n} può di nuovo entrare` : `${n} tolto dall’accesso`); }
         catch(e) { if(typeof ccToast === 'function') ccToast('Non riesco a salvare: controlla la connessione'); }
@@ -888,7 +888,6 @@
             admAcctDevs = out; admAcctDevAt = Date.now();
         } catch(e) { admAcctDevs = admAcctDevs || {}; }
         admRenderAccounts();
-        try { if(typeof adm2Tab !== 'undefined' && adm2Tab === 'accessi') adm2RenderSoon(); } catch(e) {}
     }
     function admRenderAccounts() {
         const box = document.getElementById('adm-accounts'); if(!box) return;

@@ -80,17 +80,3 @@ function cesMoreToggle(e, force) {
     const o = window.edNotesUi; if(typeof o !== 'function') return;
     window.edNotesUi = function() { const r = o.apply(this, arguments); try { const n = edNotesCount(), b = document.querySelector('.ces-more-badge'); if(b) { b.textContent = n || ''; b.style.display = n ? '' : 'none'; } } catch(e) {} return r; };
 })();
-
-// ═══ Area coordinatore: le voci usate di rado stanno sotto "Altro" (02/12/2026) ═══
-function ccNavMore(force) {
-    const x = document.getElementById('cc-nav-extra'), b = document.getElementById('cc-nav-more'); if(!x || !b) return;
-    const open = typeof force === 'boolean' ? force : !x.classList.contains('open');
-    x.classList.toggle('open', open); b.setAttribute('aria-expanded', open);
-    b.querySelector('.msym').textContent = open ? 'expand_less' : 'expand_more';
-    try { localStorage.setItem('cc_nav_more', open ? '1' : '0'); } catch(e) {}
-}
-(function() {
-    try { if(localStorage.getItem('cc_nav_more') === '1') ccNavMore(true); } catch(e) {}
-    const o = window.ccGo; if(typeof o !== 'function') return;
-    window.ccGo = function(sec) { const r = o.apply(this, arguments); if(document.querySelector(`#cc-nav-extra [data-sec="${sec}"]`)) ccNavMore(true); return r; };
-})();

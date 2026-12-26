@@ -425,7 +425,7 @@
             cant:['Non ha una colonna nel calendario', 'Non modifica i turni senza la password dell’Area coordinatore'] },
         coord: { name:'Coordinatore', icon:'workspace_premium', color:'#d97706', how:'È il coordinatore designato. Per modificare entra nell’Area coordinatore con la sua password: l’accesso dura finché l’app resta aperta.',
             can:['Modifica turni e reperibilità', 'Gestisce le richieste del portale e le inserisce nei turni', 'Spettanze di ferie e permessi per operatore', 'Messaggi all’apertura, note, storico dei cambi con Annulla', 'Riceve le notifiche delle nuove richieste (se le ha attive)'],
-            cant:['Non apre questo pannello senza la password admin', 'Bozza del mese, regole ferie, copie e impostazioni: si aprono dall’Area admin'] }
+            cant:['Non apre questo pannello senza la password admin', 'Bozza del mese, regole ferie, copie e impostazioni: stanno nel Portale Admin'] }
     };
     const admExtraRoles = () => [
         { name:'Riceve le richieste', icon:'mark_email_unread', color:'#7c3aed', how:'Nomi fissi nell’app: ' + (typeof AS_OPERATORI !== 'undefined' ? AS_OPERATORI.join(', ') : '—') + '.',
