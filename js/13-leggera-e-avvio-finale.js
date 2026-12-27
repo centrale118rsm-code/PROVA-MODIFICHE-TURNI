@@ -1428,6 +1428,7 @@
             panel.style.transform = `translateX(${px}px)`;
             icon.parentElement.classList.toggle('is-open', isOpen);
             panelOpen = isOpen;
+            document.body.classList.toggle('rp-open', isOpen);   // 27/12/2026: il calendario sotto resta fermo
         }
         function currentTranslate() {
             const m = new DOMMatrixReadOnly(getComputedStyle(panel).transform);

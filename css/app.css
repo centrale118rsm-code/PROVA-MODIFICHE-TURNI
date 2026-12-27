@@ -1478,6 +1478,8 @@
         #ov-view { position:fixed; top:var(--header-h); left:0; right:0; bottom:0; z-index:950; background:var(--bg); display:none; flex-direction:column; }
         #ov-view.open { display:flex; }
         body.cal-overview { overflow:hidden; }
+        /* 27/12/2026 (Mat): con le Richieste (o l'esempio) aperte il calendario sotto resta fermo */
+        body.rp-open, body.esempio-open { overflow:hidden; }
         .ov-bar { display:flex; align-items:center; gap:8px; padding:8px 10px; border-bottom:1px solid var(--border); background:var(--bg-card); flex-shrink:0; }
         .ov-title { flex:1; min-width:0; text-align:center; }
         .ov-title b { display:block; font-size:0.95rem; font-weight:800; color:var(--text-main); }
