@@ -1,4 +1,4 @@
-// Copia del motore GTEngine dall'app Test_Turni (generatore-turni.js, parte MOTORE), 12/12/2026: lo usa l'Area admin › Creazione.
+// Motore GTEngine: nato dall'app Test_Turni (12/12/2026). Copia identica di js/auto/gt-engine.js del Portale Admin: correggerla in tutti e tre i posti.
 /*
  * ══════════════════════════════════════════════════════════════════════════
  *  AREA TEST — GENERAZIONE TURNI AUTOMATICA + RICHIESTE DAL PORTALE (finto)
@@ -127,7 +127,7 @@
         ops.forEach(function (o) { meta[o.id] = { from: o.from || '', to: o.to || '', turnFrom: o.turnFrom || '', repFrom: o.repFrom || '' }; });
         function inSvc(id, iso) { var m = meta[id]; return !m || ((!m.from || iso >= m.from) && (!m.to || iso <= m.to)); }
         function canTurn(id, iso) { var m = meta[id]; return inSvc(id, iso) && (!m || !m.turnFrom || iso >= m.turnFrom); }
-        function canRep(id, iso) { var m = meta[id]; return inSvc(id, iso) && (!m || !m.repFrom || iso >= m.repFrom); }
+        function canRep(id, iso) { if (trainee[id]) return false; var m = meta[id]; return inSvc(id, iso) && (!m || !m.repFrom || iso >= m.repFrom); }
 
         // ── griglia dell'anno: le caselle già scritte restano com'erano ──
         var G = {}, issues = [], covers = [];
@@ -158,6 +158,7 @@
         function cycleCount(iso) { var n = 0; ids.forEach(function (id) { if (CYCLE_CODES[vOf(iso, id)]) n++; }); return n; }
         var X = first;
         while (X <= last && cycleCount(X) >= 3) X = addDays(X, 1);
+        if (input.from) X = input.from > first ? input.from : first;   // «Genera turni»: i blocchi si leggono dai turni scritti, vedi planBlocks
 
         // ── 2. chi è turnista e in che posizione del ciclo il giorno X ──
         // il ciclo dei giorni già scritti può essere diverso da quello scelto (es. P M N S R nel 2026,
@@ -223,7 +224,8 @@
 
         // ── 3. turnisti dal giorno X: ciclo di 5 giorni, cambio blocco il lunedì del primo giorno del ciclo dopo 5 settimane ──
         var role = {}, swaps = [], entered = {};
-        days.forEach(function (iso) {
+        if (input.from) planBlocks();
+        else days.forEach(function (iso) {
             role[iso] = {};
             if (iso < X) {   // giorni già compilati: turnista chi ha notti o smonti vicini
                 ids.forEach(function (id) {
@@ -246,7 +248,7 @@
             if (R.blocks && dow(iso) === 1) {
                 owner.forEach(function (id, pos) {
                     if (id === null || CYC[(pos + k) % 5] !== CYC[0]) return;
-                    if (diffDays(iso, turnStart[id]) < (opts.minBlock || 28)) return;   // minBlock: «Genera turni» (24/12/2026)
+                    if (diffDays(iso, turnStart[id]) < (opts.minBlock || 28)) return;   // minBlock: portale (24/12/2026), vedi motore.js
                     var q = queue(iso, []); if (!q.length) return;
                     var inId = q[0];
                     lastTurn[id] = addDays(iso, -1); owner[pos] = inId; turnStart[inId] = iso; entered[inId] = iso;
@@ -269,6 +271,113 @@
                 put(iso, id, code);
             });
         });
+        // ── 3a. blocchi da turnista attorno a quelli già scritti (27/12/2026, Mat: «Volpini e Ghiotti hanno lo stesso identico turno») ──
+        // Ogni notte ha i suoi 5 posti, uno per posizione del ciclo. Prima si mettono nei posti i periodi già scritti, anche
+        // quelli dei mesi dopo; poi si riempiono solo i buchi, a blocchi di 5 settimane, scegliendo chi ha fatto meno giorni in turno
+        // e ha avuto abbastanza settimane di pausa. Così un posto non viene mai dato due volte.
+        function planBlocks() {
+            var A0 = addDays(X, -140), N = diffDays(last, A0) + 1, iF = diffDays(X, A0), i, k, q;
+            var isoAt = function (i) { return addDays(A0, i); }, codeAt = function (ph, i) { return CYC[(ph + i) % 5]; };
+            var iso = [], mon = []; for (i = 0; i < N; i++) { iso.push(isoAt(i)); mon.push(dow(iso[i]) === 1); }
+            var y0 = Math.max(0, diffDays(first, A0)), abs = {}, busy = {}, segs = [], small = [];
+            ids.forEach(function (id) {
+                var cur = null, low = 0; abs[id] = []; busy[id] = [];
+                function close() { if (cur) (cur.b - cur.a >= 9 && cur.n ? segs : small).push(cur); cur = null; low = 0; }
+                for (i = 0; i < N; i++) {
+                    var c = cell(iso[i], id); abs[id].push(!!(c && c.sub)); busy[id].push(!!(c && c.v && !c.sub));
+                    if (!c) { close(); continue; }
+                    if (c.sub) { if (cur) cur.tail = (cur.tail || 0) + 1; continue; }
+                    var p = CYC.indexOf(c.v === 'M+N' ? 'N' : c.v);
+                    if (p < 0) { if (++low > 2) close(); continue; }
+                    var ph = ((p - i) % 5 + 5) % 5; low = 0;
+                    if (cur && cur.ph !== ph) close();
+                    if (!cur) cur = { id: id, ph: ph, a: i, b: i, n: 0 };
+                    cur.b = i; cur.tail = 0; if (c.v === 'N' || c.v === 'S') cur.n++;
+                }
+                close();
+            });
+            // assente alla fine del suo blocco: il posto resta suo fino alle 5 settimane, lo coprono i diurnisti
+            segs.forEach(function (s) { if (s.tail) s.b = Math.max(s.b, Math.min(s.b + s.tail, s.a + 34)); });
+            segs.sort(function (a, b) { return a.a - b.a || a.b - b.b; });
+            var slots = []; for (k = 0; k < K; k++) for (q = 0; q < 5; q++) slots.push({ ph: q, segs: [] });
+            segs.forEach(function (s) {
+                var best = null; slots.forEach(function (sl) { if (sl.ph !== s.ph) return; var l = sl.segs.length ? sl.segs[sl.segs.length - 1].b : -1; if (l < s.a && (!best || l > best.l)) best = { sl: sl, l: l }; });
+                if (best) best.sl.segs.push(s);
+            });
+            // buchi di ogni posto, tagliati il lunedì in cui il ciclo ricomincia
+            var chunks = [];
+            slots.forEach(function (sl) {
+                var i = iF, list = sl.segs;
+                while (i < N) {
+                    var inS = null, nx = N; list.forEach(function (s) { if (s.a <= i && s.b >= i) inS = s; else if (s.a > i && s.a < nx) nx = s.a; });
+                    if (inS) { i = inS.b + 1; continue; }
+                    var prev = null; list.forEach(function (s) { if (s.b < i && s.b >= i - 3) prev = s; });
+                    var isCut = function (x) { return mon[x] && codeAt(sl.ph, x) === CYC[0]; }, cuts = [i], x;
+                    for (x = i + 1; x < nx; x++) if (isCut(x)) cuts.push(x);
+                    if (cuts.length > 1 && !isCut(i) && cuts[1] - i <= 5 && !prev) cuts.splice(1, 1);
+                    if (cuts.length > 1 && nx < N && nx - cuts[cuts.length - 1] <= 5) cuts.pop();
+                    cuts.forEach(function (a, j) {
+                        var b = (j + 1 < cuts.length ? cuts[j + 1] : nx) - 1, ch = { sl: sl, ph: sl.ph, a: a, b: b, before: j ? null : prev, id: null };
+                        // blocco già cominciato dal coordinatore: lo finisce chi c'è dentro
+                        if (!j && prev && !isCut(a) && b - prev.a + 1 <= 42) ch.keep = prev.id;
+                        chunks.push(ch);
+                    });
+                    i = nx;
+                }
+            });
+            chunks.sort(function (a, b) { return a.a - b.a || a.ph - b.ph; });
+            var own = {}; ids.forEach(function (id) { own[id] = segs.concat(small.filter(function (s) { return s.n; })).filter(function (s) { return s.id === id; }); });
+            var able = ids.filter(function (id) { return !(ops[ids.indexOf(id)] || {}).trainee; });
+            function solo(id, ch) {   // quanto è adatto uno a un blocco, senza guardare gli altri blocchi
+                if (ch.keep) return id === ch.keep ? 0 : 5000;
+                if (!canTurn(id, iso[ch.a]) || !inSvc(id, iso[ch.b])) return 1e6;
+                var ab = 0, bs = 0; for (var i = ch.a; i <= ch.b; i++) { if (abs[id][i]) ab++; else if (busy[id][i]) bs++; }
+                return bs * 40 + ab * ab * (opts.absW || 0.25) + (ab * 2 > ch.b - ch.a + 1 ? 400 : 0);
+            }
+            chunks.forEach(function (ch) { ch.c = {}; able.forEach(function (id) { ch.c[id] = solo(id, ch); }); });
+            function load(id) {   // giorni in turno nell'anno e pause fra un blocco e l'altro
+                var L = own[id].concat(chunks.filter(function (c) { return c.id === id; })).sort(function (a, b) { return a.a - b.a; }), t = 0, s = 0, st = 0;
+                for (var j = 0; j < L.length; j++) {
+                    if (!j || L[j].a - L[j - 1].b > 7) st = L[j].a; else if (L[j].c && L[j].b - st > 39) s += (L[j].b - st - 39) * (opts.longW || 20);   // blocchi attaccati: più di 5 settimane di fila
+                    t += Math.max(0, L[j].b - Math.max(L[j].a, y0) + 1); if (L[j].c) s += L[j].c[id];
+                    if (j && (L[j].c || L[j - 1].c)) { var g = L[j].a - L[j - 1].b - 1; if (g < 0) s += 1e5; else if (g < 1 && (L[j].keep || L[j - 1].keep) && L[j].ph === L[j - 1].ph) s += 0; else if (g < 24) s += (24 - g) * (24 - g) + (g < 7 ? (opts.pause === undefined ? 3000 : opts.pause) : 0); }
+                }
+                return s + t * t * 0.02;
+            }
+            chunks.forEach(function (ch) {
+                var best = null; able.forEach(function (id) { var a = load(id); ch.id = id; var d = load(id) - a; ch.id = null; if (best === null || d < best.d - 1e-9) best = { id: id, d: d }; });
+                ch.id = best && best.d < 9e4 ? best.id : null;
+            });
+            for (var pass = 0; pass < 12; pass++) {
+                var moved = false;
+                chunks.forEach(function (ch, ci) {
+                    able.forEach(function (id) { if (id === ch.id) return; var old = ch.id, a = load(id) + (old ? load(old) : 1e5); ch.id = id; var b = load(id) + (old ? load(old) : 0); if (b < a - 1e-6) moved = true; else ch.id = old; });
+                    for (var j = ci + 1; j < chunks.length; j++) { var o = chunks[j], u = ch.id, v = o.id; if (!u || !v || u === v) continue; var a2 = load(u) + load(v); ch.id = v; o.id = u; if (load(u) + load(v) < a2 - 1e-6) moved = true; else { ch.id = u; o.id = v; } }
+                });
+                if (!moved) break;
+            }
+            days.forEach(function (d) {   // gli altri giorni: turnista chi ha notti o smonti vicini
+                role[d] = {}; ids.forEach(function (id) {
+                    if (!inSvc(id, d)) { role[d][id] = 'x'; return; }
+                    var t = false; if (CYCLE_CODES[vOf(d, id)] || isAbs(d, id)) for (var k = -3; k <= 3 && !t; k++) { var v = vOf(addDays(d, k), id); if (v === 'N' || v === 'S') t = true; }
+                    role[d][id] = t ? 't' : 'd';
+                });
+            });
+            segs.concat(chunks).forEach(function (s) {
+                if (!s.id) return;
+                for (var i = Math.max(s.a, y0); i <= s.b; i++) {
+                    var d = iso[i], code = codeAt(s.ph, i); if (!role[d] || !inSvc(s.id, d)) continue; role[d][s.id] = 't';
+                    if (i < iF) continue;
+                    if (isAbs(d, s.id)) { if (code === 'M' || code === 'P' || code === 'N') covers.push({ iso: d, shift: code, absent: s.id }); continue; }
+                    if (!s.c || !empty(d, s.id)) continue;
+                    if (code === 'S' && (isAbs(addDays(d, -1), s.id) || (i === s.a && !s.keep))) { put(d, s.id, 'R', { note: 'entra in turno' }); continue; }
+                    put(d, s.id, code);
+                }
+            });
+            covers.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0; });
+            slots.forEach(function (sl) { var L = sl.segs.concat(chunks.filter(function (c) { return c.sl === sl && c.id; })).sort(function (a, b) { return a.a - b.a; }); L.forEach(function (s, j) { if (j && s.c && s.id !== L[j - 1].id) swaps.push({ iso: iso[s.a], out: L[j - 1].id, in: s.id, pos: s.ph }); }); });
+            swaps.sort(function (a, b) { return a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0; });
+        }
         days.forEach(function (iso) { ids.forEach(function (id) { if (role[iso][id] === 't') turnDays[id]++; else if (role[iso][id] === 'd') diurnoDays[id]++; }); });
         // ── 3b. turnisti a 12 h: G › N › S › R › R fa 24 h ogni 5 giorni (33 h 36 a settimana). Per arrivare
         // a 36 h manca un turno di giorno (12 h) ogni 35 giorni in turno: va sul secondo riposo del ciclo
@@ -299,7 +408,9 @@
         // ── 4. diurnisti, settimana per settimana ──
         var st = {};
         ids.forEach(function (id) { st[id] = { wkRest: 0, festWork: 0, festAv: 0, m: 0, p: 0, extraN: 0, lastExtraN: '0000-01-01', debt: 0, sunFree: 0 }; });
-        function countShift(iso, test) { var n = 0; ids.forEach(function (id) { if (!isAbs(iso, id) && test(vOf(iso, id))) n++; }); return n; }
+        // in affiancamento (o.trainee): non è ancora effettivo, non conta nella copertura, non fa notti, blocchi né reperibilità
+        var trainee = {}; ops.forEach(function (o) { if (o.trainee) trainee[o.id] = true; });
+        function countShift(iso, test) { var n = 0; ids.forEach(function (id) { if (!trainee[id] && !isAbs(iso, id) && test(vOf(iso, id))) n++; }); return n; }
         function credit(iso, id) {
             var c = cell(iso, id); if (!c) return 0;
             if (c.sub) return model.contractDow.indexOf(dow(iso)) >= 0 ? model.dayMin : 0;
@@ -317,7 +428,7 @@
                 while (need > 0 && guard++ < 4) {
                     var next = addDays(iso, 1), after = addDays(iso, 2);
                     var cands = ids.filter(function (id) {
-                        if (role[iso][id] !== 'd' || !empty(iso, id)) return false;
+                        if (role[iso][id] !== 'd' || !empty(iso, id) || trainee[id]) return false;
                         if (G[next] && !empty(next, id)) return false;
                         // dopo la notte sempre smonto e riposo: il giorno dopo lo smonto non può essere già di lavoro
                         if (G[after] && !empty(after, id) && WORK[vOf(after, id)] && !isAbs(after, id)) return false;
@@ -391,7 +502,7 @@
                     else if (R.eqFest && fest(iso)) s += 3 * Math.max(0.2, 1 + 0.5 * (st[id].festWork - festRate * st[id].festAv));   // 13/12/2026 (Mat): festivi equi solo tra chi è disponibile
                     var pv = vOf(addDays(iso, -1), id); if (pv === 'S') s += 10;
                 });
-                if (set.length >= 2) { for (var a = 1; a < set.length; a++) if (set[a] === set[a - 1] + 1) s += 4; }
+                if (set.length >= 2 && R.attach !== false) { for (var a = 1; a < set.length; a++) if (set[a] === set[a - 1] + 1) s += 4; }   // attach: false = i riposi possono stare divisi (27/12/2026)
                 // massimo 6 giorni di lavoro di fila
                 var run = pp.streak, worst = 0;
                 for (var j = 0; j < 7; j++) {
@@ -419,7 +530,7 @@
                 var s = 0, cnt = [];
                 for (var j = 0; j < 7; j++) {
                     var need = needDay[j].m + needDay[j].p, have = 0;
-                    people.forEach(function (pp) { if (pp.free.indexOf(j) >= 0 && pp.pick.set.indexOf(j) < 0) have++; });
+                    people.forEach(function (pp) { if (!trainee[pp.id] && pp.free.indexOf(j) >= 0 && pp.pick.set.indexOf(j) < 0) have++; });
                     s -= 1000 * Math.max(0, need - have);
                     if (G[wk[j]]) cnt.push(have - need);
                 }
@@ -440,7 +551,7 @@
             }
             // se resta un buco, prova a spostare i riposi di due persone insieme (es. uno lavora il giovedì
             // così l'altro può spostare lì il riposo della domenica): da soli nessuno dei due lo farebbe
-            function missing() { var n = 0; for (var j = 0; j < 7; j++) { var have = 0; people.forEach(function (pp) { if (pp.free.indexOf(j) >= 0 && pp.pick.set.indexOf(j) < 0) have++; }); n += Math.max(0, needDay[j].m + needDay[j].p - have); } return n; }
+            function missing() { var n = 0; for (var j = 0; j < 7; j++) { var have = 0; people.forEach(function (pp) { if (!trainee[pp.id] && pp.free.indexOf(j) >= 0 && pp.pick.set.indexOf(j) < 0) have++; }); n += Math.max(0, needDay[j].m + needDay[j].p - have); } return n; }
             for (var round = 0; round < 3 && missing() > 0; round++) {
                 var improved = false;
                 for (var ia = 0; ia < people.length; ia++) for (var ib = ia + 1; ib < people.length; ib++) {
@@ -473,6 +584,8 @@
                     if (R.eqOp) s += 0.4 * (st[id].p - st[id].m);
                     pref[id] = s;
                 });
+                W.forEach(function (id) { if (!trainee[id]) return; var c = pref[id] >= 0 ? 'm' : 'p'; put(iso, id, c); st[id][c]++; });
+                W = W.filter(function (id) { return !trainee[id]; }); if (!W.length) return;
                 var sorted = W.slice().sort(function (a, b) { return pref[b] - pref[a]; }), best = 0, bestS = Infinity;
                 for (var t = 0; t <= W.length; t++) {
                     var pen = 1000 * (Math.max(0, needM - t) + Math.max(0, needP - (W.length - t))) + 3 * Math.abs((curM + t) - (curP + W.length - t));
@@ -966,6 +1079,6 @@
     }
 
     var GTEngine = { generate: generate, analyze: analyze, applyRequest: applyRequest, ferieFull: ferieFull, reqDates: reqDates, revertChanges: revertChanges, needPerWeek: needPerWeek, MODELS: MODELS, DEFAULT_OPTS: DEFAULT_OPTS, mergeOpts: mergeOpts, REQ_SUB: REQ_SUB, addDays: addDays, dow: dow, TURNI: TURNI, simAbsences: simAbsences };
-    if (typeof window !== 'undefined') window.GTEngine = GTEngine;
+    if (typeof self !== 'undefined') self.GTEngine = GTEngine;   // self, non window: gira anche nel Worker
     if (typeof module !== 'undefined' && module.exports) module.exports = GTEngine;
 })();
