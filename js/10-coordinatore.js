@@ -614,7 +614,7 @@
         const batch = db.batch();
         if(changes.length) addCellWrites(batch, changes);
         if(rep) batch.set(repDocRef(), rep.payload, { merge:true });
-        const logged = gtRecord(batch, changes);   // i turni generati hanno il loro elenco a parte (vedi «Genera turni»)
+        const logged = gtRecord(batch, changes, rep);   // i turni generati hanno il loro elenco a parte (vedi «Genera turni»)
         if(logged.length || rep) addLogWrite(batch, logged.map(c => ({ k:'cell', key:c.key, prev:c.prev, next:c.next })).concat(rep ? rep.log : []));
         // se la conferma arriva tardi con un errore, le modifiche tornano "da salvare"
         const lateFail = e => {
