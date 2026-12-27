@@ -634,6 +634,8 @@
         if(r.blocked) { acctBad('Account bloccato: chiedi al coordinatore'); return; }
         if(r.left) { acctBad('Il tuo accesso è stato tolto: chiedi al coordinatore'); return; }
         if(r.h) { if(await acctHash(t, n, pw) === r.h) await acctEnter({ team: t, name: n }); else acctBad('Password sbagliata'); return; }
+        // 27/12/2026: perse le password di tutti, la 118 vale solo se il coordinatore la riattiva (Portale Admin › Riporta a 118)
+        if(pw === ACCT_FIRST_PW && !r.resetAt) { acctBad('La password provvisoria non è attiva: chiedi al coordinatore di riattivarla'); return; }
         if(pw === ACCT_FIRST_PW) { vibrate(); acctSetPwMode('new'); setTimeout(() => document.getElementById('acct-pw').focus(), 60); return; }
         acctBad('Password sbagliata');
     }
