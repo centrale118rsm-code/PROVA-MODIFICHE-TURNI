@@ -111,15 +111,17 @@
     async function exitCoordEdit(silent) {
         const n = pendingChangesCount();
         if(n) {
-            const choice = await ccDialog(`Hai ${n} ${n===1?'modifica non salvata':'modifiche non salvate'}`, 'Salvale per renderle visibili a tutti, oppure scartale per tornare alla versione salvata.', [
+            const choice = await ccDialog(`Hai ${n} ${n===1?'modifica non salvata':'modifiche non salvate'}`, 'Salvale per renderle visibili a tutti, oppure mettile in sospeso e prosegui più tardi: le vedrà solo il coordinatore. Se le scarti si torna alla versione salvata.', [
                 { label:'Continua a modificare', kind:'ghost', value:null },
                 { label:'Scarta', kind:'danger', value:'discard' },
+                { label:'Prosegui più tardi', value:'later' },
                 { label:'Salva ed esci', kind:'primary', value:'save' }
             ]);
             if(!choice) return false;
+            if(choice === 'later') return sospPut();
             if(choice === 'save') { const ok = await coordConfirmChanges(true); if(!ok) return false; silent = true; }
             else { manualOverrides = JSON.parse(JSON.stringify(coordEditBaseline)); repDiscardEdits(); coordUndoStack = []; coordRedoStack = []; draftClear(); applyManualOverrides(); renderTable(); }
-        }
+        } else if(sospTs) sospClear();   // ripreso e rimesso tutto com’era
         toggleCoordEditMode(false);
         if(!silent) ccToast('Modalità modifica chiusa');
         return true;
@@ -133,7 +135,7 @@
         document.getElementById('tool-wheel').classList.toggle('show', active);
         if(active) {
             if(!coordUndoStack.length && !pendingChangesCount()) coordEditBaseline = JSON.parse(JSON.stringify(manualOverrides));
-            setTimeout(draftOfferRestore, 400);
+            setTimeout(sospEnter, 400);   // lavoro in sospeso e bozza del dispositivo
             setTimeout(mnCleanLeftovers, 700);   // 15/12/2026: N rimaste dopo un M+N → S (da salvare)
             attachCellEditHandlers();
             setCoordTool('select', null, null, true);
@@ -197,6 +199,7 @@
         const pEl = document.getElementById('ces-pending');
         if(pEl) { pEl.textContent = n ? `${n} da salvare` : 'Tutto salvato'; pEl.classList.toggle('has', !!n); }
         const sv = document.getElementById('ces-save'); if(sv) sv.disabled = !n;
+        const lt = document.getElementById('ces-later'); if(lt) lt.classList.toggle('has', !!n);
         const b = document.getElementById('tw-badge'); if(b) { b.textContent = n || ''; b.classList.toggle('has', !!n); }
         const u = document.getElementById('tw-sat-undo'); if(u) u.disabled = !coordUndoStack.length;
         if(coordEditModeActive && twExpanded) twRender();

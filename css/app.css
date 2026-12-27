@@ -4819,6 +4819,31 @@ body.dark-mode #main-table tbody tr.day-mark > td.td-date small, body.dark-mode 
 .fs-c.nat.star { background:#15803d; } .fs-c.nat.on { background:rgba(21,128,61,.12); color:#15803d; }
 .nq-leg .fs-c { display:inline-block; min-width:0; margin:0 2px 0 6px; }
 body.dark-mode .fs-c.on { color:#fca5a5; } body.dark-mode .fs-c.nat.on { color:#86efac; }
+/* 27/12/2026 (Mat): Prospetto assenze anni prossimi (Equità) */
+.fp-h { margin:12px 0 6px; font-size:1rem; font-weight:800; }
+.fp-wip { display:flex; gap:10px; align-items:flex-start; margin:8px 0 10px; padding:11px 13px; border-radius:14px; background:rgba(217,119,6,.12); border:1px dashed #d97706; font-size:.84rem; line-height:1.4; }
+.fp-wip > .material-icons-round { color:#d97706; font-size:1.4rem; }
+.fp-wip b { display:block; font-size:.95rem; }
+.fp-ys { display:flex; gap:6px; overflow-x:auto; margin:4px 0 8px; }
+.fp-ys button { flex:1 0 auto; min-height:40px; padding:6px 14px; border-radius:12px; border:1px solid var(--border); background:var(--card-bg, transparent); color:var(--text-main); font:inherit; font-weight:800; cursor:pointer; }
+.fp-ys button.on { background:var(--primary); border-color:var(--primary); color:#fff; }
+.fp-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+.fp-card { --fc:#b91c1c; padding:10px 12px; border-radius:14px; border:1px solid var(--border); box-shadow:inset 0 4px 0 var(--fc); }
+.fp-card.nat { --fc:#15803d; }
+.fp-card h4 { display:flex; align-items:center; gap:6px; margin:4px 0 6px; font-size:1rem; }
+.fp-card h4 .material-icons-round { color:var(--fc); font-size:1.2rem; }
+.fp-card h4 em { margin-left:auto; font-style:normal; font-size:.72rem; color:var(--text-sec); }
+.fp-r { padding:7px 0; border-top:1px solid var(--border); }
+.fp-r small { display:block; margin-bottom:4px; font-size:.75rem; font-weight:800; color:var(--text-sec); }
+.fp-r > div { display:flex; flex-wrap:wrap; gap:4px; }
+.fp-r em { font-style:normal; font-size:.8rem; color:var(--text-sec); }
+.fp-p { padding:3px 9px; border-radius:9px; background:rgba(100,116,139,.14); font-size:.8rem; font-weight:700; }
+.fp-p.me { background:var(--primary); color:#fff; }
+.fp .fs-c.fp-t { color:#b91c1c; } .fp .fs-c.nat.fp-t { color:#15803d; }
+body.dark-mode .fp .fs-c.fp-t { color:#fca5a5; } body.dark-mode .fp .fs-c.nat.fp-t { color:#86efac; }
+/* cinque schede non stanno in una riga sul telefono: vanno a capo invece di sovrapporsi */
+@media (max-width:760px) { html body #eq-modal .eq-cats { flex-wrap:wrap !important; padding-right:0; } html body #eq-modal .eq-cats button { flex:1 1 auto !important; } }
+.fs-t tbody th, .fs-who > div { background:var(--bg-card); }   /* tema scuro: prima restavano bianchi e i nomi non si leggevano */
 #rg-modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:6200; backdrop-filter:blur(8px); align-items:flex-end; justify-content:center; opacity:0; transition:opacity 0.3s; }
 #rg-modal.open { opacity:1; }
 #rg-modal .modal-content { max-width:720px; max-height:94vh; width:100%; }
