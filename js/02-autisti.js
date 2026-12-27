@@ -492,6 +492,10 @@
             .finally(() => { setTimeout(() => { acctSrvP = null; }, 3000); });
         return acctSrvP;
     }
+    // 27/12/2026: i codici familiari sono andati persi per un guasto (14:51). I telefoni entrati PRIMA con un codice valido
+    // restano collegati fino al 10 gennaio anche se il codice registrato è cambiato; bloccati e tolti escono comunque.
+    const FAM_LOST = '2026-12-27T13:51:40Z', FAM_KEEP_UNTIL = '2027-01-11';
+    function famKept(a, r) { return !!a.famAt && a.famAt < FAM_LOST && (!r.fam || r.fam.at > FAM_LOST) && new Date().toISOString() < FAM_KEEP_UNTIL; }
     function acctApply(map, fromCache) {
         if(!ACCT_ENABLED || SERVER_MODE) return;
         acctReg = (map && typeof map === 'object') ? map : {};
@@ -499,7 +503,7 @@
         if(!fromCache) {
             acctLoaded = true;
             const a = acctRead(), k = acctKind(a);
-            if(k === 'fam') { const r = acctRec(a.team, a.famOf); if(r.blocked || r.left || !r.fam || r.fam.at !== a.famAt) { acctLogout('fam'); return; } }
+            if(k === 'fam') { const r = acctRec(a.team, a.famOf); if(r.blocked || r.left || ((!r.fam || r.fam.at !== a.famAt) && !famKept(a, r))) { acctLogout('fam'); return; } }
             else if((k === 'own' || k === 'other') && a.team !== 'all') { if(acctRec(a.team, a.name).blocked) { acctLogout('blocked'); return; } if(acctLeft(a.team, a.name)) { acctLogout('left'); return; } const me = acctUid(); if(me && acctOutOf(a.team, a.name)[me]) { acctLogout('device'); return; } }
             acctRosterSync(); acctLinkPrep(); acctTryHandoff(); acctRegisterDevice(); famEnsureMine();
         }
