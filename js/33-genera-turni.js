@@ -47,20 +47,21 @@
         if(r && pend) {
             main.innerHTML = `${warn}<div class="cc-panel"><div class="cc-panel-head"><h3>${r.n} caselle${r.nRep ? ` e ${r.nRep} reperibilità` : ''} generate, non ancora salvate</h3></div><div class="cc-panel-body">
                 <p class="cc-note">Dal ${esc(gtNice(r.from))} al ${esc(gtNice(r.to))}. Per ora le vedi solo tu: guardale nel calendario, correggi quello che vuoi, poi salva.</p>${r.nRep ? `<p class="cc-note" style="margin-top:8px">Reperibilità ${esc(r.repTxt)}.</p>` : ''}${r.learn.length ? `<p class="cc-note" style="margin-top:8px">${esc(r.learn.join(', '))}: in affiancamento, non conta nella copertura e non fa notti né reperibilità.</p>` : ''}
-                <div class="cc-inline-form gt-btns"><button class="cc-btn" onclick="gtShow()"><span class="msym">calendar_month</span>Guarda nel calendario</button><button class="cc-btn primary" onclick="gtSave()"><span class="msym">save</span>Salva nei turni</button><button class="cc-btn danger" onclick="gtDrop()"><span class="msym">undo</span>Butta via</button></div></div></div>
+                <div class="cc-inline-form gt-btns"><button class="cc-btn" onclick="gtShow()"><span class="msym">calendar_month</span>Guarda nel calendario</button>${sospBtn()}<button class="cc-btn primary" onclick="gtSave()"><span class="msym">save</span>Salva nei turni</button><button class="cc-btn danger" onclick="gtDrop()"><span class="msym">undo</span>Butta via</button></div></div></div>
                 <div class="cc-panel"><div class="cc-panel-head"><h3>Da sistemare a mano</h3><span class="cc-hint cc-num">${r.todo.length}</span></div>${r.todo.length ? `<ul class="cc-list">${r.todo.slice(0, 60).map(([d, t]) => `<li><span class="hist-time">${esc(gtShort(d))}</span><span class="cc-grow">${esc(t)}</span></li>`).join('')}${r.todo.length > 60 ? `<li>e altri ${r.todo.length - 60}</li>` : ''}</ul>` : '<div class="cc-panel-body"><p class="cc-note">Niente: ogni giorno è coperto.</p></div>'}</div>`;
             return;
         }
         const D = gtData(), S = D && D.S, out = S ? S.ops.filter(o => !o.in) : [];
         const info = !S || !S.from ? `<p class="cc-note">I turni sono già completi fino al ${S ? esc(gtNice(S.last)) : 'termine del calendario'}: non c’è niente da generare.</p>`
             : `<p class="cc-note">Per ogni persona si riparte da dove finiscono i turni già scritti, fino al <b>${esc(gtNice(S.to))}</b>, reperibilità comprese. Il primo giorno da riempire è il <b>${esc(gtNice(S.from))}</b>.</p><p class="cc-note" style="margin-top:8px">I turni, le ferie e le assenze già scritti non cambiano. Prima di salvare li guardi nel calendario.</p>${out.length ? `<p class="cc-note" style="margin-top:8px">Da fare a mano: ${out.map(o => esc(o.name) + ' (' + esc(String(o.why).replace(': si fa a mano', '')) + ')').join(', ')}.</p>` : ''}`;
-        main.innerHTML = `${warn}<div class="cc-panel"><div class="cc-panel-head"><h3>${S && S.from ? 'Genera i turni fino a fine ' + S.to.slice(0, 4) : 'Genera i turni'}</h3></div><div class="cc-panel-body">${info}
-            ${pend ? `<p class="cc-note gt-pend">Hai ${pend} ${pend === 1 ? 'modifica non salvata' : 'modifiche non salvate'}: salvale o scartale prima di generare. <button class="cc-link" onclick="ccGo('modifica')">Vai alle modifiche</button></p>` : ''}
-            <div class="cc-inline-form gt-btns"><button class="cc-btn primary" ${S && S.from && !pend ? '' : 'disabled'} onclick="gtRun()"><span class="msym">auto_fix_high</span>Genera i turni</button></div></div></div>`;
+        main.innerHTML = `${warn}${sospBox()}<div class="cc-panel"><div class="cc-panel-head"><h3>${S && S.from ? 'Genera i turni fino a fine ' + S.to.slice(0, 4) : 'Genera i turni'}</h3></div><div class="cc-panel-body">${info}
+            ${pend ? `<p class="cc-note gt-pend">Hai ${pend} ${pend === 1 ? 'modifica non salvata' : 'modifiche non salvate'}: salvale, mettile in sospeso o scartale prima di generare. <button class="cc-link" onclick="ccGo('modifica')">Vai alle modifiche</button></p>` : ''}
+            <div class="cc-inline-form gt-btns"><button class="cc-btn primary" ${S && S.from && !pend && !sospWaiting() ? '' : 'disabled'} onclick="gtRun()"><span class="msym">auto_fix_high</span>Genera i turni</button></div></div></div>`;
     }
     async function gtRun() {
         if(gtBusy || !gtReady()) return; vibrate();
         if(pendingChangesCount()) { ccToast('Prima salva o scarta le modifiche in sospeso.', true); return; }
+        await sospLoad(); if(sospWaiting()) { ccToast('C’è un lavoro in sospeso: riprendilo o buttalo via prima di generare.', true); ccRenderSection(); return; }
         gtBusy = true; gtLast = null; ccRenderSection(); await new Promise(r => setTimeout(r, 60));
         try {
             const order = await gtRules(), D = gtData(); if(!D || !D.S.from) { ccToast('Non c’è niente da generare.'); return; }
