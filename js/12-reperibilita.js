@@ -67,7 +67,7 @@
         return d ? d.originalName : u;
     }
     function repDisplayName(orig) { const d = drivers.find(x => x.originalName === orig); return d ? d.name : (nameOverrides[orig] || orig || ''); }
-    function repIsFestive(iso) { const dt = repDateObj(iso); return dt.getDay() === 0 || !!HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`]; }
+    function repIsFestive(iso) { const dt = repDateObj(iso); return dt.getDay() === 0 || !!holidayOf(dt); }
 
     // Titolari letti dal file Excel (una cella con "/R" = reperibile dalle 13:00 di quel giorno).
     function repExcelMap() {
@@ -885,7 +885,7 @@
         let tr = document.createElement('tr'); tr.dataset.row = i;
         let mIdx = MONTH_MAP[mName]; let dateObj = new Date(year, mIdx, dNum);
         let dayWeek = RT_WEEKDAY_FMT.format(dateObj).toUpperCase(); let dayIdx = dateObj.getDay();
-        let holKey = `${mIdx}-${dNum}`; let holidayName = HOLIDAYS[holKey]; let isRed = (dayIdx===0||dayIdx===6||holidayName);
+        let holidayName = holidayOf(dateObj); let isRed = (dayIdx===0||dayIdx===6||holidayName);
         let dateClass = isRed ? "td-date date-red" : "td-date";
         if(mIdx === today.getMonth() && dNum === today.getDate() && today.getFullYear() === year) { tr.className = "today"; tr.id = "today-row"; }
         if(dayIdx === 0) tr.classList.add('week-end');   // linea che separa le settimane

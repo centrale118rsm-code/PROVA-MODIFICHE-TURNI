@@ -543,7 +543,7 @@
         // diurnisti: seconda ambulanza (o prima, se manca il turnista) di mattina e pomeriggio
         const isTurnOn = (idx, k) => owner[k].includes(idx);
         const cnt = (k, sh) => active.reduce((a, d) => { const c = fin[d.idx][k]; return a + (sh === 'M' ? (c === 'M' || c === 'm' || c === 'M+N') : sh === 'P' ? (c === 'P' || c === 'p') : (c === 'N' || c === 'M+N')); }, 0);
-        const weekShifts = (idx, k) => { const mon = new Date(target[k].date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); let n = 0; target.forEach((dd, q) => { if(dd.date >= mon && dd.date - mon < 7 * 86400000 && /^[mpMP]$/.test(fin[idx][q])) n++; }); return n; };
+        const weekShifts = (idx, k) => { const mon = new Date(target[k].date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); let n = 0; target.forEach((dd, q) => { if(dd.date >= mon && Math.round((dd.date - mon) / 86400000) < 7 && /^[mpMP]$/.test(fin[idx][q])) n++; }); return n; };
         target.forEach((dd, k) => {
             [['M', 'm'], ['P', 'p']].forEach(([sh, code]) => {
                 let guard = 0;

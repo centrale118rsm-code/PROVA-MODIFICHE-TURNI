@@ -911,7 +911,7 @@
         all.slice(0, 80).forEach(x => {
             const dt = chgDate(x.k);
             if(dt.getMonth() !== lastM) { lastM = dt.getMonth(); rows += `<div class="chg-month">${MONTH_NAMES_IT[lastM].charAt(0).toUpperCase() + MONTH_NAMES_IT[lastM].slice(1)} ${SHIFT_YEAR}</div>`; }
-            const red = dt.getDay() === 0 || HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`];
+            const red = dt.getDay() === 0 || holidayOf(dt);
             rows += `<button class="chg-row ${x.t}" onclick="chgGo('${x.k}')"><span class="chg-date ${red ? 'red' : ''}"><b>${dt.getDate()}</b><small>${wd[dt.getDay()]}</small></span>
                 <span class="chg-pair">${x.t === 'new' ? '<span class="chg-tag new">nuovo</span>' : chip(x.from, x.k)}<span class="material-icons-round chg-arrow">arrow_forward</span>${x.t === 'del' ? '<span class="chg-tag del">tolto</span>' : chip(x.to, x.k)}</span></button>`;
         });
@@ -1430,7 +1430,7 @@
             short: meta.short || '', label: label ? label.charAt(0).toUpperCase() + label.slice(1) : '',
             sched: sched && sched !== 'RIPOSO' && meta.kind !== 'abs' ? sched : '',
             rep: R.tit[iso] === me ? 'REP' : (slots.length ? 'REP ' + slots.join(' ') : ''),
-            fest: dd.date.getDay() === 0 || !!HOLIDAYS[`${dd.date.getMonth()}-${dd.date.getDate()}`]
+            fest: dd.date.getDay() === 0 || !!holidayOf(dd.date)
         };
     }
     function myCalData() {
@@ -1637,7 +1637,7 @@
             const metas = ops.map(d => days.map(dd => ccCodeMeta(computeDayInfo(dd.rowIdx, d.idx))));
             const body = ops.map((d, i) => [d.name, ...metas[i].map(m => m.short === 'M+N' ? 'MN' : (m.short || ''))]);
             body.push(['Reperibile', ...days.map(dd => { const t = R.tit[ymd(dd.date)]; return t ? repDisplayName(t).slice(0, 5) : ''; })]);
-            const fest = days.map(dd => dd.date.getDay() === 0 || !!HOLIDAYS[`${dd.date.getMonth()}-${dd.date.getDate()}`]);
+            const fest = days.map(dd => dd.date.getDay() === 0 || !!holidayOf(dd.date));
             const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
             doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text(`Turni autisti - ${title}`, 10, 12);
             doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(90);
