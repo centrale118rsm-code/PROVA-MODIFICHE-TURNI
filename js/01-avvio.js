@@ -59,6 +59,8 @@
         return H;
     }
     let HOLIDAYS = holidaysFor(2026);
+    // Festivo di una data, con l'anno della data: nel calendario ci sono anche i mesi dell'anno dopo, dove Pasqua cade in un altro giorno (2027: 28 marzo).
+    function holidayOf(dt) { const y = dt.getFullYear(), C = holidayOf.c || (holidayOf.c = {}); return (C[y] || (C[y] = holidaysFor(y)))[`${dt.getMonth()}-${dt.getDate()}`]; }
     const SCHEDULE = { "M":"06:30 - 13:15","P":"12:45 - 20:10","N":"19:45 - 00:00","SM":"00:00 - 07:20","S":"00:00 - 07:20","R":"RIPOSO" };
     const SCHEDULE_DIURNI = { "m":"06:30 - 13:42","p":"13:15 - 20:27","r":"RIPOSO" };
     const DEFAULT_SCHEDULE = Object.assign({}, SCHEDULE);

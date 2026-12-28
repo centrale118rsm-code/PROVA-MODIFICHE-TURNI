@@ -591,7 +591,7 @@
     function ddDayHtml(r, dt, iso, active, me, R, today) {
         const row = finalData[r], mName = row[0].v, dNum = parseInt(row[1].v);
         const wd = dt.toLocaleDateString('it-IT', { weekday:'long' });
-        const hol = HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`], red = dt.getDay() === 0 || !!hol || dt.getDay() === 6;
+        const hol = holidayOf(dt), red = dt.getDay() === 0 || !!hol || dt.getDay() === 6;
         const isToday = dt.getTime() === today.getTime();
         const dayWeek = RT_WEEKDAY_FMT.format(dt).toUpperCase();
         const g = { M:[], P:[], N:[] }, abs = [];

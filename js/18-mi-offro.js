@@ -373,7 +373,7 @@ function mobRanges(slots) {
     const out = []; slots.slice().sort().forEach(s => { const l = out[out.length - 1]; if(l && l[1] === s - 1) l[1] = s; else out.push([s, s]); });
     return out.map(([a, b]) => String(MOB_H0[a]).padStart(2, '0') + '-' + String(MOB_H1[b]).padStart(2, '0'));
 }
-function mobHoliday(date) { const dt = repDateObj(date); return (typeof HOLIDAYS !== 'undefined' && HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`]) || ''; }
+function mobHoliday(date) { const dt = repDateObj(date); return holidayOf(dt) || ''; }
 function mobRender(top) {
     const b = document.getElementById('mob-body'); if(!b) return;
     const keepTop = top ? 0 : ((document.querySelector('#mob-body .mob-scroll') || {}).scrollTop || 0);

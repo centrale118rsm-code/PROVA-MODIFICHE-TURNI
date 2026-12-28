@@ -399,7 +399,7 @@
         // copertura: mattina e pomeriggio richiamando chi è di riposo (solo caselle che la bozza può scrivere)
         const count = (k, what) => active.reduce((a, d) => { const c = fin[d.idx][k]; return a + (what === 'M' ? (c === 'M' || c === 'm' || c === 'M+N') : what === 'P' ? (c === 'P' || c === 'p') : (c === 'N' || c === 'M+N')); }, 0);
         const minRest = DRAFT_IS_AS ? 2 : 1, recalls = [];
-        const weekRests = (idx, k) => { const mon = new Date(target[k].date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); let n = 0; target.forEach((dd, q) => { if(dd.date >= mon && (dd.date - mon) < 7 * 86400000 && /^[rR]$/.test(fin[idx][q])) n++; }); return n; };
+        const weekRests = (idx, k) => { const mon = new Date(target[k].date); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); let n = 0; target.forEach((dd, q) => { if(dd.date >= mon && Math.round((dd.date - mon) / 86400000) < 7 && /^[rR]$/.test(fin[idx][q])) n++; }); return n; };
         if(opts.cover) target.forEach((dd, k) => {
             ['M', 'P'].forEach(sh => {
                 while(count(k, sh) < coverageMin[sh]) {
