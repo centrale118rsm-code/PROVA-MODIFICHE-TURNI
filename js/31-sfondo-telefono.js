@@ -203,7 +203,7 @@
         x.stroke(); x.restore();
     }
     const DOW = ['DOM', 'LUN', 'MAR', 'MER', 'GIO', 'VEN', 'SAB'];
-    const sfwFest = dt => dt.getDay() === 0 || (typeof HOLIDAYS !== 'undefined' && !!HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`]);
+    const sfwFest = dt => dt.getDay() === 0 || !!holidayOf(dt);
     const sfwIsToday = dt => ymd(dt) === ymd(new Date());
     function sfwHours(ev) { return ev.filter(e => e.t).map(e => e.until ? 'fino alle ' + e.until : e.t[0] + '–' + e.t[1]).join(' · '); }
     function sfwLabel(ev) { return ev.map(e => e.t ? String(e.label).replace(/ diurno$/i, '') : e.label).join(' + '); }

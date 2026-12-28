@@ -64,7 +64,7 @@
             const info = computeDayInfo(dd.rowIdx, d.idx);
             if(!WORK_SHIFTS.has(info.code) || !info.minutes) return;
             if(dd.date.getDay() === 0) add('dom', dd);
-            if(HOLIDAYS[`${dd.date.getMonth()}-${dd.date.getDate()}`]) add('fest', dd);
+            if(holidayOf(dd.date)) add('fest', dd);
             if(info.code === 'N' || info.code === 'M+N') add('notti', dd);
         });
         // conteggio dell'anno intero: contano su quest'anno le ferie (C.O.) messe a gennaio-marzo
@@ -2048,7 +2048,7 @@
             for(let i=0;i<7;i++) {
                 const dt = new Date(start); dt.setDate(start.getDate()+i);
                 const match = periodDays.find(dd => dd.date.toDateString() === dt.toDateString());
-                units.push({ label: wd[i], sub: dt.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}), days: match ? [match] : [], isDay:true, red: (i>=5) || !!HOLIDAYS[`${dt.getMonth()}-${dt.getDate()}`] });
+                units.push({ label: wd[i], sub: dt.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit'}), days: match ? [match] : [], isDay:true, red: (i>=5) || !!holidayOf(dt) });
             }
             label = `${start.toLocaleDateString('it-IT',{day:'numeric',month:'short'})} \u2013 ${end.toLocaleDateString('it-IT',{day:'numeric',month:'short'})} \u00b7 sett. ${getISOWeek(start)}`;
         } else if(ccHoursPeriod === 'mese') {
