@@ -681,7 +681,9 @@
 
     // ── modifica: tocco sulle caselle o periodo "dal… al…" ──
     // Ognuno scrive nella sua colonna; con l'accesso admin (riunione) si scrive in tutte.
-    function desAllow(d) { return typeof absAllowFor === 'function' ? absAllowFor(d) : { co:31, sp:6 }; }
+    // 28/12/2026 (Mat, Beinat): le spettanze ridotte in Area coordinatore › Operatori valgono solo per l'anno aperto;
+    // all'apertura dell'anno nuovo tornano intere, quindi per le desiderate dell'anno dopo si parte già da quelle intere
+    function desAllow(d, y) { if((y || desYear) > SHIFT_YEAR && typeof ABS_ALLOW !== 'undefined') return Object.assign({}, ABS_ALLOW); return typeof absAllowFor === 'function' ? absAllowFor(d) : { co:31, sp:6 }; }
     function desRestOk() { return desAdmin || (typeof isCoordinator !== 'undefined' && !!isCoordinator); }
     function desCanEdit(d) { const me = desMe(); return !!d && (desAll() || (!!me && d === me)); }
     function desDriverByIdx(idx) { return idx == null ? desMe() : drivers.find(x => x.idx === +idx) || null; }
