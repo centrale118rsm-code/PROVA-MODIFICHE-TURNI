@@ -601,7 +601,7 @@
         const box = document.getElementById('adm-desiderate'); if(!box) return;
         if(!admData) { box.innerHTML = admLoadingHtml(); return; }
         const y = admDesYear(), by = {}; (admData.des || []).forEach(x => by[admKey(x.name)] = x);
-        const rows = (drivers || []).filter(d => !d.virtual).map(d => { const x = by[admKey(d.originalName || d.name)] || by[admKey(d.name)], c = x ? desCount(x.days || {}, y) : { f: 0, p: 0, auto: 0, s: 0 }, A = desAllow(d);
+        const rows = (drivers || []).filter(d => !d.virtual).map(d => { const x = by[admKey(d.originalName || d.name)] || by[admKey(d.name)], c = x ? desCount(x.days || {}, y) : { f: 0, p: 0, auto: 0, s: 0 }, A = desAllow(d, y);
             return { d, x, c, A, notes: x ? Object.keys(x.notes || {}).length : 0, ok: x ? Object.keys(x.ok || {}).length : 0 }; });
         const started = rows.filter(r => r.c.f || r.c.p || r.c.s), over = rows.filter(r => r.c.f > r.A.co || r.c.p > r.A.sp);
         box.innerHTML = `<div class="adm-kpis">
