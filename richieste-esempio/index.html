@@ -452,6 +452,7 @@
                     <option value="Michelotti">Michelotti</option>
                     <option value="Volpini">Volpini</option>
                     <option value="Fabbri">Fabbri</option>
+                    <option value="Beinat">Beinat</option>
                     <option value="Centrale 118">💻 Centrale 118 (Account Condiviso)</option>
                 </select>
             </div>
@@ -530,6 +531,7 @@
                         <option value="Michelotti">Michelotti</option>
                         <option value="Volpini">Volpini</option>
                         <option value="Fabbri">Fabbri</option>
+                        <option value="Beinat">Beinat</option>
                     </select>
                 </div>
                 
@@ -625,6 +627,7 @@
                         <option value="Michelotti">Michelotti</option>
                         <option value="Volpini">Volpini</option>
                         <option value="Fabbri">Fabbri</option>
+                        <option value="Beinat">Beinat</option>
                     </select>
                 </div>
 
@@ -859,7 +862,7 @@
         let repDataLoaded = false;
         let repDataLoadPromise = null;
         let SHIFT_MATRIX_R = {}; // "anno_mese_giorno" -> { NOMEAUTISTA: "M"|"P"|"N"|... (grezzo dall'Excel) }
-        const KNOWN_DRIVER_NAMES_R = ['BARBIERI','PAZZAGLIA','BIANCHI','SARTI','GHIOTTI','BERARDI','MICHELOTTI','VOLPINI','FABBRI'];
+        const KNOWN_DRIVER_NAMES_R = ['BARBIERI','PAZZAGLIA','BIANCHI','SARTI','GHIOTTI','BERARDI','MICHELOTTI','VOLPINI','FABBRI','BEINAT'];
 
         function normalizeRepNameR(name) {
             if (!name) return "";
