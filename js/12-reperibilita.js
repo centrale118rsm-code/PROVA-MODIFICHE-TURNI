@@ -95,7 +95,9 @@
         const ces = {};
         if(TEAM_AS) Object.keys(asProdCessioni).forEach(k => { const c = asProdCessioni[k], rid = typeof auPortalId === 'function' && auPortalId(c.requestId) ? c.requestId : '';   // cessioni dal portale: se spuntate in Automatiche
             if(rid && typeof auPasses === 'function' ? auPasses(rid, 'copertura_reperibilita', c.updatedAt) : asBibbia.autoSyncReperibilita !== false) ces[k] = c; });
-        Object.keys(repCessioniSaved).forEach(k => { ces[k] = repCessioniSaved[k]; });
+        Object.keys(repCessioniSaved).forEach(k => { const c = repCessioniSaved[k], p = ces[k];   // stessa fascia: vale la più recente (29/12/2026), così una cessione nuova dal portale non resta coperta da una vecchia
+            if(p && c.updatedAt && String(p.updatedAt || '') > String(c.updatedAt)) return;
+            ces[k] = c; });
         Object.keys(repCessioniEdits).forEach(k => { if(repCessioniEdits[k]) ces[k] = repCessioniEdits[k]; else delete ces[k]; });
         const days = {};
         const put = (date, slot, name) => { (days[date] = days[date] || ['', '', '', ''])[slot] = name; };
@@ -110,6 +112,7 @@
     function repData() { return (repCache && repCache.raw === rawFinalData && repCache.drv === drivers) ? repCache : repBuild(); }
     // Fasce come le ha messe il coordinatore (sempre del titolare del turno): servono per i
     // CONTEGGI, che restano fissi. I cambi e le cessioni tra colleghi non li toccano.
+    // Fa eccezione il report del mese (repMonthReport), che segue le cessioni.
     function repBaseDays(R) {
         if(R.base) return R.base;
         const b = {}, put = (date, slot, name) => { (b[date] = b[date] || ['', '', '', ''])[slot] = name; };
@@ -294,7 +297,7 @@
                 const x = c[k]; if(!x || !x.date || x.slotIndex === undefined || x.slotIndex === null) return;
                 const p = String(x.date).split('-'); if(p.length !== 3) return;
                 const key = ymd(new Date(+p[0], +p[1] - 1, +p[2])) + '_' + (+x.slotIndex);
-                m[key] = { newDriver: x.newDriver || '', originalDriver: x.originalDriver || '', requestId: x.requestId || '', id: k };
+                m[key] = { newDriver: x.newDriver || '', originalDriver: x.originalDriver || '', requestId: x.requestId || '', updatedAt: x.updatedAt || '', id: k };
             });
             repCessioniSaved = m; repRawCessioni = c;
             repAfterRemoteChange();
@@ -544,7 +547,7 @@
     // Griglia del mese: una riga per OGNI infermiere (ordine del calendario), una colonna per
     // giorno con le ore di reperibilità fatte in quel giorno, e il totale del mese in fondo.
     function repMonthReport(monthIdx) {
-        const R = repData(), B = repBaseDays(R);   // ore inserite dal coordinatore: i cambi tra colleghi non contano
+        const B = repData().days;   // 29/12/2026 (Mat): ore di chi copre davvero ogni fascia, cessioni comprese
         const nDays = new Date(SHIFT_YEAR, monthIdx + 1, 0).getDate();
         const dates = []; for(let d = 1; d <= nDays; d++) dates.push(ymd(new Date(SHIFT_YEAR, monthIdx, d)));
         const per = {};
@@ -566,6 +569,81 @@
     }
     function repHours(min) { const h = min / 60; return Number.isInteger(h) ? String(h) : h.toFixed(1).replace('.', ','); }
     function repListText(p, dt) { return (p.list[dt] || []).slice().sort((a, b) => a - b).map(s => REP_SLOTS[s].label).join(', '); }
+    // ── Controllo cessioni (29/12/2026, Mat: sono ore pagate) ─────────────
+    // Rilegge dal portale le richieste "Cessione reperibilità" del mese e verifica, fascia per
+    // fascia, che nel report risulti chi l'ha presa. Se qualcosa non torna si vede sullo schermo,
+    // nella stampa e nel PDF: una cessione persa non può passare inosservata.
+    const REP_CHK_SLOT = { '00:00/07:00': 0, '07:00/13:00': 1, '13:00/20:00': 2, '20:00/00:00': 3 };
+    let repChkCache = {};   // "AAAA-M" -> { at, reqs }
+    const repChkIso = t => typeof t === 'string' ? t : t && typeof t.toDate === 'function' ? t.toDate().toISOString() : '';
+    // reqs = richieste del portale; restituisce { tot, bad:[testo], note:[testo] }
+    function repCheckMonth(monthIdx, reqs) {
+        const R = repData(), from = ymd(new Date(SHIFT_YEAR, monthIdx, 1)), to = ymd(new Date(SHIFT_YEAR, monthIdx + 1, 0));
+        const last = {}, bad = [], note = [];
+        const when = (d, s) => `${repDateLabel(d)} ${REP_SLOTS[s].label}`;
+        reqs.filter(r => r.type === 'copertura_reperibilita' && !r.obscured && !r.refused)
+            .sort((a, b) => repChkIso(a.timestamp).localeCompare(repChkIso(b.timestamp))).forEach(r => {
+                const slots = String(r.timeSlot || '').split(',').map(x => x.trim()).filter(Boolean);
+                if(!r.swapWith || !r.dateFrom || !slots.length || slots.some(x => REP_CHK_SLOT[x] === undefined)) {
+                    if(r.dateFrom >= from && r.dateFrom <= to) bad.push(`${r.name || '?'}, reperibilità del ${repDateLabel(r.dateFrom)}: richiesta incompleta`);
+                    return;
+                }
+                slots.forEach(x => { const s = REP_CHK_SLOT[x], d = s < 2 ? repDateAdd(r.dateFrom, 1) : r.dateFrom; if(d >= from && d <= to) last[d + '_' + s] = { r, d, s }; });   // sulla stessa fascia vale l'ultima
+            });
+        const keys = Object.keys(last).sort();
+        keys.forEach(k => {
+            const { r, d, s } = last[k], want = repToOrig(r.swapWith), at = repChkIso(r.timestamp);
+            const f = x => (R.days[x] || [])[s] || '', has = f(d), txt = `${when(d, s)}: ${r.name} → ${r.swapWith}`;
+            if(!drivers.some(x => x.originalName === want)) { bad.push(`${txt}, nome non riconosciuto`); return; }
+            if(has === want) return;
+            // fino a novembre il coordinatore le scriveva a mano sul giorno indicato nella richiesta
+            if(at < '2026-12-01' && s < 2 && f(r.dateFrom) === want) return;
+            const c = repCessioniEdits[k] || repCessioniSaved[k], done = typeof auDone !== 'undefined' && auDone && auDone[r.id];
+            const who = has ? repDisplayName(has) : 'nessuno';
+            if(done && (done.how === 'no' || done.how === 'annullata')) note.push(`${txt}, annullata dal coordinatore: conta per ${who}`);
+            else if(c && c.requestId === 'coordinatore' && String(c.updatedAt || '') > at) note.push(`${txt}, cambiata dal coordinatore: conta per ${who}`);
+            else bad.push(`${txt}, ma nel calendario risulta ${who}`);
+        });
+        return { tot: keys.length, bad, note };
+    }
+    async function repCheckRun(monthIdx, fresh) {
+        const id = SHIFT_YEAR + '-' + monthIdx;
+        for(let i = 0; i < 40 && !(fbReady && fbMonthsReady()); i++) await new Promise(r => setTimeout(r, 250));
+        if(!fbReady || !fbMonthsReady()) return { err: true };
+        let c = repChkCache[id];
+        if(fresh || !c || Date.now() - c.at > 60000) {
+            try {
+                // dal giorno prima del mese: la coda 00-13 del giorno 1 è della reperibilità iniziata il giorno prima
+                // letti dal server anche titolari e cessioni: niente numeri vecchi rimasti sul telefono
+                const srv = { source: 'server' }, q = (await Promise.race([Promise.all([
+                    db.collection(typeof asProdCessioni === 'undefined' ? 'richieste_infermieri' : 'richieste_turni')
+                        .where('dateFrom', '>=', ymd(new Date(SHIFT_YEAR, monthIdx, 0))).where('dateFrom', '<=', ymd(new Date(SHIFT_YEAR, monthIdx + 1, 0))).get(srv),
+                    repDocRef().get(srv), typeof asProdCessioni === 'undefined' ? null : db.collection('reperibilita_overrides').get(srv)]),
+                    new Promise((_, ko) => setTimeout(() => ko(new Error('tempo scaduto')), 12000))]))[0];
+                await new Promise(r => setTimeout(r, 200));   // il tempo che l'app applichi quello che è appena arrivato
+                c = repChkCache[id] = { at: Date.now(), reqs: q.docs.map(d => Object.assign({}, d.data(), { id: d.id })) };
+            } catch(e) { console.warn('Controllo cessioni non riuscito:', e); return { err: true }; }
+        }
+        return repCheckMonth(monthIdx, c.reqs);
+    }
+    function repCheckText(K) {
+        if(!K || K.err) return 'ATTENZIONE: cessioni non controllate, manca il collegamento.';
+        if(K.bad.length) return `ATTENZIONE: ${K.bad.length === 1 ? '1 cessione' : K.bad.length + ' cessioni'} da controllare. ${K.bad.join('; ')}.`;
+        return (K.tot ? `Cessioni del mese controllate con il portale: ${K.tot - K.note.length} su ${K.tot} riconosciute.` : 'Nessuna cessione del portale in questo mese.') + (K.note.length ? ' ' + K.note.join('; ') + '.' : '');
+    }
+    async function repCheckShow(monthIdx) {
+        const K = await repCheckRun(monthIdx), el = document.getElementById('rr-check'); if(!el || ccRepMonth !== monthIdx) return;
+        const ko = K.err || K.bad.length;
+        el.style.cssText = `margin:10px 0 0;padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;color:${ko ? '#991b1b' : '#166534'};background:${ko ? '#fee2e2' : '#dcfce7'}`;
+        el.textContent = repCheckText(K);
+    }
+    // Prima di stampare o scaricare: controllo appena fatto; se qualcosa non torna si chiede.
+    async function repCheckBefore(monthIdx) {
+        ccToast('Controllo le cessioni…');
+        const K = await repCheckRun(monthIdx, true);
+        if((K.err || K.bad.length) && !(await ccConfirm(K.err ? 'Cessioni non controllate' : 'Cessioni da controllare', repCheckText(K) + ' Le ore sul foglio potrebbero essere sbagliate.', 'Continua lo stesso', 'danger'))) return null;
+        return K;
+    }
     const REP_WD = ['D','L','M','M','G','V','S'];
     function renderCcReperibilita() {
         const main = document.getElementById('cc-main');
@@ -585,8 +663,9 @@
                 </div>
                 <button class="cc-btn sm" onclick="ccRepNav(0)">Questo mese</button>
                 <div class="cc-spacer"></div>
-                <span class="cc-hint" title="Ore delle reperibilità inserite dal coordinatore: i cambi e le cessioni tra colleghi non cambiano questi numeri">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b> · i cambi tra colleghi non contano</span>
+                <span class="cc-hint" title="Reperibilità inserite dal coordinatore, aggiornate con le cessioni: ogni fascia conta per chi la copre">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b> · aggiornato con le cessioni</span>
             </div>
+            <div id="rr-check" role="status"></div>
             <div class="cc-table-wrap">
                 <table class="cc-table rr-table">
                     <thead><tr><th class="cc-sticky">Autista</th>${head}<th class="r cc-sep-l">Totale<small>ore nel mese</small></th></tr></thead>
@@ -597,9 +676,10 @@
                 <span>In ogni casella: ore di reperibilità fatte quel giorno (00-07 = 7 h, 07-13 = 6 h, 13-20 = 7 h, 20-00 = 4 h). Le fasce contano sempre per chi le ha avute dal coordinatore, anche se cedute: le cessioni si vedono a parte in Reperibilità cedute. Colonne rosate = domeniche e festivi.</span>
             </div>`;
         document.getElementById('cc-top-actions').innerHTML = `<button class="cc-btn" onclick="repReportPrint()"><span class="msym">print</span>Stampa</button><button class="cc-btn primary" onclick="repReportPdf()"><span class="msym">picture_as_pdf</span>Scarica PDF</button>`;
+        repCheckShow(ccRepMonth);
     }
     // Documento stampabile, isolato dalla pagina (A4 orizzontale).
-    function repReportHtml(M) {
+    function repReportHtml(M, K) {
         const f = dt => repIsFestive(dt) ? 'f' : '';
         const th = M.dates.map((dt, i) => `<th class="${f(dt)}">${i + 1}<br><small>${REP_WD[repDateObj(dt).getDay()]}</small></th>`).join('');
         const rows = M.rows.map(r => `<tr><td class="n">${esc(r.name)}</td>${M.dates.map((dt, i) => { const m = r.days[i + 1] || 0; return `<td class="${f(dt)} ${m ? 'on' : ''}">${m ? repHours(m) : ''}</td>`; }).join('')}<td class="t">${repHours(r.total)}</td></tr>`).join('');
@@ -617,18 +697,20 @@
             <h1>Reperibilità autisti — ${esc(M.title)}</h1>
             <p class="sub">Ore di reperibilità per giorno · totale reparto ${repHours(M.total)} h · generato il ${new Date().toLocaleString('it-IT')}</p>
             <table><thead><tr><th>Autista</th>${th}<th>Totale ore</th></tr></thead><tbody>${rows}</tbody></table>
-            <p class="legend">00-07 = 7 h · 07-13 = 6 h · 13-20 = 7 h · 20-00 = 4 h. Ore attribuite al giorno in cui cadono. Colonne rosate = domeniche e festivi.</p>
+            <p class="legend">00-07 = 7 h · 07-13 = 6 h · 13-20 = 7 h · 20-00 = 4 h. Ore attribuite al giorno in cui cadono e a chi ha coperto la fascia (cessioni comprese). Colonne rosate = domeniche e festivi.</p>
+            <p class="legend"${K.err || K.bad.length ? ' style="color:#b91c1c;font-weight:bold"' : ''}>${esc(repCheckText(K))}</p>
             <div class="firma"><div>Il coordinatore</div><div>Ufficio personale</div></div>
         </body></html>`;
     }
-    function repReportPrint() {
-        const M = repMonthReport(ccRepMonth);
+    async function repReportPrint() {
+        const mi = ccRepMonth, K = await repCheckBefore(mi); if(!K) return;
+        const M = repMonthReport(mi);
         const old = document.getElementById('rep-print-frame'); if(old) old.remove();
         const fr = document.createElement('iframe');
         fr.id = 'rep-print-frame'; fr.setAttribute('aria-hidden', 'true');
         fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
         document.body.appendChild(fr);
-        const doc = fr.contentWindow.document; doc.open(); doc.write(repReportHtml(M)); doc.close();
+        const doc = fr.contentWindow.document; doc.open(); doc.write(repReportHtml(M, K)); doc.close();
         setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch(e) { ccToast('Stampa non riuscita.', true); } }, 250);
     }
     function repLoadScript(src) {
@@ -640,7 +722,7 @@
         return window.jspdf.jsPDF;
     }
     // Costruisce il PDF del mese (restituisce il documento jsPDF, senza scaricarlo).
-    async function repBuildPdf(monthIdx) {
+    async function repBuildPdf(monthIdx, K) {
         const jsPDF = await repEnsurePdfLib();
         const M = repMonthReport(monthIdx);
         const doc = new jsPDF({ orientation:'landscape', unit:'mm', format:'a4' });
@@ -668,7 +750,10 @@
         });
         let y = doc.lastAutoTable.finalY + 5;
         doc.setFontSize(8); doc.setTextColor(90);
-        doc.text('00-07 = 7 h, 07-13 = 6 h, 13-20 = 7 h, 20-00 = 4 h. Ore attribuite al giorno in cui cadono. Colonne rosate = domeniche e festivi.', 10, y);
+        doc.text('00-07 = 7 h, 07-13 = 6 h, 13-20 = 7 h, 20-00 = 4 h. Ore attribuite al giorno in cui cadono e a chi ha coperto la fascia (cessioni comprese). Colonne rosate = domeniche e festivi.', 10, y);
+        const chk = doc.splitTextToSize(repCheckText(K).replace(/→/g, '>'), W - 20);
+        if(K.err || K.bad.length) doc.setTextColor(185, 28, 28);
+        doc.text(chk, 10, y + 4.5); y += chk.length * 3.6;
         doc.setTextColor(0);
         y += 20;
         if(y > doc.internal.pageSize.getHeight() - 12) { doc.addPage(); y = 30; }
@@ -680,7 +765,8 @@
     async function repReportPdf() {
         try {
             ccToast('Preparo il PDF…');
-            const { doc, M } = await repBuildPdf(ccRepMonth);
+            const mi = ccRepMonth, K = await repCheckBefore(mi); if(!K) return;
+            const { doc, M } = await repBuildPdf(mi, K);
             doc.save(`reperibilita-autisti-${MONTH_NAMES_IT[M.monthIdx]}-${SHIFT_YEAR}.pdf`);
             ccToast('PDF scaricato');
         } catch(e) { console.error(e); ccToast('PDF non creato: controlla la connessione.', true); }
