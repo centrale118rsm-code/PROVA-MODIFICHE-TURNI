@@ -109,8 +109,13 @@
             const who = R.tit[ymd(dd.date)]; if(!who || !days[i + 1]) return;
             const d = active.find(x => x.originalName === who); if(!d) return;
             const c = workCode(dd.rowIdx, d.idx), n = workCode(days[i + 1].rowIdx, d.idx);
-            if(c === 'M' && n && n !== 'N') flag(days[i + 1].rowIdx, d.idx, 'dopo la reperibilità il turnista dovrebbe fare la notte');
-            else if(c === 'm' && n && n !== 'p') flag(days[i + 1].rowIdx, d.idx, 'dopo la reperibilità il diurnista dovrebbe fare il pomeriggio');
+            if(!/^[Mm]$/.test(c) || !n) return;
+            // conta il turno del giorno DOPO: chi passa da turnista a diurnista fa il pomeriggio, non la notte
+            // (29/12/2026, Mat), e chi passa da diurnista a turnista fa il pomeriggio o la notte
+            const say = m => flag(days[i + 1].rowIdx, d.idx, 'dopo la reperibilità ' + m);
+            if(/^[mpr]$/.test(n)) { if(n !== 'p') say('il diurnista dovrebbe fare il pomeriggio'); }
+            else if(c === 'M') { if(n !== 'N') say('il turnista dovrebbe fare la notte'); }
+            else if(n !== 'P' && n !== 'N') say('dovrebbe fare il pomeriggio o la notte');
         });
         // diurnisti: 2 riposi a settimana (solo settimane lun–dom intere da diurnista, senza assenze)
         active.forEach(d => {
