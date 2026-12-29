@@ -608,7 +608,9 @@
         if(k === 'rep') return !/in donazione/i.test(n.title || '');
         return k === 'richiesta' && /^ins_/.test(String(n.id));   // vecchio avviso "Richiesta inserita nei turni"
     }
-    function myNotifs() { const me = prefOwner(); if(me === 'OSPITE') return []; const all = notifIsStaff(); return notifHistory.filter(n => n.owner === me && (all || notifIsPersonal(n))); }
+    function myNotifs() { const me = prefOwner(); if(me === 'OSPITE') return []; const all = notifIsStaff(); return notifHistory.filter(n => n.owner === me && (all || notifIsPersonal(n)) && !notifNoteHidden(n)); }
+    // accessi condivisi: anche gli avvisi già arrivati non mostrano le note per il coordinatore (29/12/2026, Mat)
+    function notifNoteHidden(n) { return n.kind === 'nota' && typeof meIsCentraleAcct === 'function' && meIsCentraleAcct() && !noteVisible(opNotes[n.noteId]); }
     function saveNotifications() { localStorage.setItem('notifications_history_nurses', JSON.stringify(notifHistory)); }
     function updateBadge() { const c = myNotifs().filter(n => !n.read && !n.archived).length; const b = document.getElementById('notif-badge'); if(c > 0) b.classList.add('visible'); else b.classList.remove('visible'); const bb = document.getElementById('bnav-notif-badge'); if(bb) bb.classList.toggle('visible', c > 0); }
     function openNotifCenter() {
