@@ -788,16 +788,16 @@
         return d.getFullYear() === SHIFT_YEAR || d.getFullYear() === SHIFT_YEAR + 1 ? d : (d.getFullYear() > SHIFT_YEAR ? new Date(SHIFT_YEAR + 1, 11, 31) : new Date(SHIFT_YEAR, 0, 1));
     }
     function thPeriodKey() {
-        const d = thViewDate();
-        if(thBalPeriod === 'mese') return 'm' + d.getFullYear() + '-' + d.getMonth();
-        if(thBalPeriod === 'settimana') return 'w' + ymd(getWeekRange(d).start);
-        return 'a';
+        const d = thViewDate(), y = d.getFullYear();   // con l'anno: a capodanno cambiano il resoconto e l'anno scritto a sinistra
+        if(thBalPeriod === 'mese') return 'm' + y + '-' + d.getMonth();
+        if(thBalPeriod === 'settimana') return 'w' + y + ymd(getWeekRange(d).start);
+        return 'a' + y;
     }
     function thPeriodContext() {
         const d = thViewDate();
-        if(thBalPeriod === 'mese') return MONTH_NAMES_IT[d.getMonth()].slice(0, 3) + (d.getFullYear() !== SHIFT_YEAR ? ' ' + String(d.getFullYear()).slice(2) : '');
+        if(thBalPeriod === 'mese') return MONTH_NAMES_IT[d.getMonth()].slice(0, 3);
         if(thBalPeriod === 'settimana') return 'sett. ' + getISOWeek(d);
-        return 'ad oggi';
+        return 'saldo oggi';
     }
     function thPeriodDays() {
         if(thBalPeriod === 'anno') return null;
@@ -845,7 +845,7 @@
     }
     let thScrollTimer = null;
     window.addEventListener('scroll', () => {
-        if(!coordEditModeActive || thBalPeriod === 'anno' || thScrollTimer) return;
+        if(!coordEditModeActive || thScrollTimer) return;
         thScrollTimer = setTimeout(() => { thScrollTimer = null; thSyncViewDate(); }, 150);
     }, { passive:true });
 
@@ -915,7 +915,7 @@
         if(coordEditModeActive) {
             const P = TH_PERIODS[thBalPeriod];
             thD.className = 'th-period-cell';
-            thD.innerHTML = `<button class="th-period-btn" onclick="event.stopPropagation();thTogglePeriodMenu(this)" title="Saldo ore: ${esc(P.label)} (tocca per cambiare)"><span class="th-period-top">${esc(P.short)}<span class="material-icons-round">arrow_drop_down</span></span><small>${esc(thPeriodContext())}</small></button>`;
+            thD.innerHTML = `<button class="th-period-btn" onclick="event.stopPropagation();thTogglePeriodMenu(this)" title="Saldo ore: ${esc(P.label)} (tocca per cambiare)"><span class="th-period-top">${esc(P.short)}<span class="material-icons-round">arrow_drop_down</span></span><b class="th-year">${thViewDate().getFullYear()}</b><small>${esc(thPeriodContext())}</small></button>`;
             thRenderedKey = thPeriodKey();
         } else if(focusCols.length) { thD.className = 'th-focus-clear'; thD.title = 'Mostra di nuovo tutte le colonne'; thD.innerHTML = 'DATA<br><span class="material-icons-round" style="font-size:16px">close</span>'; }
         else thD.innerText = "DATA";

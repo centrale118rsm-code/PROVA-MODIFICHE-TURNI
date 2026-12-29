@@ -116,7 +116,7 @@ body.cc-lock #tool-wheel { display: none; }
     body.cal-compact .th-sum { font-size: .64rem; }
     body.cal-compact .th-sum-abs { grid-template-columns: 1fr 1fr; gap: 2px; }
     body.cal-compact .th-sum-abs span { font-size: .9rem; padding: 2px 1px; }
-    body.cal-compact .th-sum-rep { grid-template-columns: 1fr 1fr 1fr; }
+    body.cal-compact .th-sum-rep { grid-template-columns: 1fr 1fr; }
     body.cal-compact .th-sum-rep span { font-size: .6rem; padding: 0 2px; }
 }
 .cc-edit-intro { grid-template-columns: 300px 1fr !important; align-items: center !important; }

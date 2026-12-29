@@ -763,26 +763,24 @@
         vibrate(); edSumOpen = !edSumOpen;
         try { localStorage.setItem('ed_sum_v1', edSumOpen ? '1' : '0'); } catch(e) {}
         edSumUi(); renderTableHead();
-        if(edSumOpen) ccToast('Resoconto: CO ferie, P permessi straord., PN perm. notte, PL ore perm. legge (rimasti) · REP reperibilità dell’anno come le inserisci tu (anche in programma; le cessioni tra colleghi non le cambiano), h loro ore, DOM di domenica/festivo');
+        if(edSumOpen) ccToast('Resoconto: CO ferie, P permessi straord., PN perm. notte, PL ore perm. legge (rimasti) · REP reperibilità dell’anno come le inserisci tu (anche in programma; le cessioni tra colleghi non le cambiano), h loro ore. Vale per l’anno che stai guardando: da gennaio riparte da zero');
     }
     function edSumUi() { const b = document.getElementById('ces-sum'); if(b) { b.classList.toggle('on', edSumOpen); b.title = edSumOpen ? 'Chiudi il resoconto' : 'Resoconto di ferie, permessi e reperibilità per persona'; } const f = document.getElementById('ces-sumf'); if(f) f.style.display = edSumOpen ? '' : 'none'; }
-    function edSumCtx() { return { days: buildDaysIndex(), R: repData(), today: ymd(new Date()), y: SHIFT_YEAR + '-' }; }
-    function edSumHtmlOld(d, ctx) {
-        const a = absCountFor(d, ctx.days), o = d.originalName;
-        const co = a.max.co - a.allow.co, sp = a.max.sp - a.allow.sp, pn = a.max.pn - a.allow.pn;
-        const pl = Math.round((PERM_HOURLY.pl.max - a.hours.pl) * 100) / 100;
-        let rep = 0, repAll = 0, dom = 0, min = 0, minAll = 0;
-        Object.keys(ctx.R.tit).forEach(dt => { if(ctx.R.tit[dt] !== o || !dt.startsWith(ctx.y)) return; repAll++; if(dt <= ctx.today) { rep++; if(repIsFestive(dt)) dom++; } });
-        Object.keys(ctx.R.days).forEach(dt => { if(!dt.startsWith(ctx.y)) return; ctx.R.days[dt].forEach((w, s) => { if(w !== o) return; minAll += REP_SLOTS[s].minutes; if(dt <= ctx.today) min += REP_SLOTS[s].minutes; }); });
-        const t = (lbl, val, tip, neg) => `<span class="${neg ? 'neg' : ''}" title="${esc(tip)}"><i>${lbl}</i>${val}</span>`;
-        return `<div class="th-sum">
-            ${t('CO', co, `Congedo ordinario: restano ${co} giorni su ${a.max.co}`, co < 0)}${t('P', sp, `Permessi straordinari: restano ${sp} su ${a.max.sp}`, sp < 0)}
-            ${t('PN', pn, `Permessi notte: restano ${pn} su ${a.max.pn}`, pn < 0)}${t('PL', permHFmt(Math.max(0, pl)), `Permesso legge: restano ${permHFmt(Math.max(0, pl))} su 14h${pl < 0 ? ' (oltre di ' + permHFmt(-pl) + ')' : ''}`, pl < 0)}
-            ${t('REP', rep, `Reperibilità fatte fino a oggi: ${rep} (in calendario nell'anno: ${repAll})`)}${t('h', Math.round(min / 60), `Ore di reperibilità fatte fino a oggi: ${repHours(min)} (nell'anno: ${repHours(minAll)})`)}
-            ${t('DOM', dom, `Reperibilità di domenica o festivo fatte fino a oggi: ${dom}`)}
-        </div>`;
+    // 29/12/2026 (Mat): il resoconto è dell'anno che si sta guardando. Scorrendo a gennaio 2027 riparte da zero
+    // (contano solo turni, ferie e permessi del 2027), tornando a dicembre si rivede il 2026.
+    function edSumCtx() {
+        const yr = thViewDate().getFullYear(), next = yr > SHIFT_YEAR;
+        return { yr, next, days: next ? nextYearDays() : buildDaysIndex(), R: repData(), today: ymd(new Date()), y: yr + '-' };
     }
-
+    function nextYearDays() {
+        const y = SHIFT_YEAR + 1, list = [];
+        for(let r = 1; r < finalData.length; r++) {
+            if(shiftRowYear(r) !== y) continue;
+            const month = finalData[r][0].v, day = parseInt(finalData[r][1].v), monthIdx = MONTH_MAP[month];
+            if(monthIdx !== undefined && !isNaN(day)) list.push({ rowIdx: r, month, monthIdx, day, date: new Date(y, monthIdx, day) });
+        }
+        return list;
+    }
     // ═══ VISTA D'INSIEME › FERIE E PERMESSI: barra compatta fissa ═══════════
     // I consigli completi scorrono con il calendario (così resta spazio sul telefono); appena
     // escono dallo schermo compare in alto una barra sottile con Ferie/Permessi e i giorni consigliati.
@@ -812,29 +810,27 @@
         { id: 'pn',  lbl: 'PN',  name: 'Permessi notte rimasti', grp: 'abs', bg: '--bg-pn', fg: '--t-pn' },
         { id: 'pl',  lbl: 'PL',  name: 'Ore di permesso legge rimaste', grp: 'abs', bg: '--bg-pl', fg: '--t-pl' },
         { id: 'rep', lbl: 'REP', name: 'Reperibilità inserite nell’anno (le cessioni tra colleghi non le cambiano)', grp: 'rep' },
-        { id: 'h',   lbl: 'h',   name: 'Ore delle reperibilità inserite nell’anno', grp: 'rep' },
-        { id: 'dom', lbl: 'DOM', name: 'Reperibilità di domenica o festivo nell’anno', grp: 'rep' }
+        { id: 'h',   lbl: 'h',   name: 'Ore delle reperibilità inserite nell’anno', grp: 'rep' }
     ];
     let edSumShow = (() => { try { const a = JSON.parse(localStorage.getItem('ed_sum_items_v1') || 'null'); if(Array.isArray(a)) return new Set(a); } catch(e) {} return new Set(EDSUM_ITEMS.map(x => x.id)); })();
     function edSumHtml(d, ctx) {
-        const a = absCountFor(d, ctx.days), o = d.originalName;
+        const a = absCountFor(d, ctx.days, ctx.next), o = d.originalName;
         const pl = Math.round((PERM_HOURLY.pl.max - a.hours.pl) * 100) / 100;
         // Reperibilità come le ha inserite il coordinatore (titolare, 24 h ciascuna): le cessioni
         // di fasce tra colleghi non cambiano questi numeri, sono indicate solo nel suggerimento.
-        let rep = 0, repAll = 0, dom = 0, domAll = 0, cedute = 0, ricevute = 0;
+        let rep = 0, repAll = 0, cedute = 0, ricevute = 0;
         const REP_DAY_MIN = REP_SLOTS.reduce((a, x) => a + x.minutes, 0);
-        Object.keys(ctx.R.tit).forEach(dt => { if(ctx.R.tit[dt] !== o || !dt.startsWith(ctx.y)) return; const fest = repIsFestive(dt); repAll++; if(fest) domAll++; if(dt <= ctx.today) { rep++; if(fest) dom++; } });
+        Object.keys(ctx.R.tit).forEach(dt => { if(ctx.R.tit[dt] !== o || !dt.startsWith(ctx.y)) return; repAll++; if(dt <= ctx.today) rep++; });
         Object.keys(ctx.R.ces).forEach(k => { if(!k.startsWith(ctx.y)) return; const i = k.lastIndexOf('_'), who = repToOrig(ctx.R.ces[k].newDriver), tit = repTitolareOfSlot(ctx.R, k.slice(0, i), +k.slice(i + 1)); if(who === tit) return; if(tit === o) cedute++; if(who === o) ricevute++; });
         const min = rep * REP_DAY_MIN, minAll = repAll * REP_DAY_MIN;
         const cesTxt = cedute || ricevute ? ` · cessioni tra colleghi non contate: ${cedute} fasce cedute, ${ricevute} ricevute` : '';
         const val = {
-            co: [a.max.co - a.allow.co, `Congedo ordinario: restano ${a.max.co - a.allow.co} giorni su ${a.max.co}`],
-            p: [a.max.sp - a.allow.sp, `Permessi straordinari: restano ${a.max.sp - a.allow.sp} su ${a.max.sp}`],
-            pn: [a.max.pn - a.allow.pn, `Permessi notte: restano ${a.max.pn - a.allow.pn} su ${a.max.pn}`],
-            pl: [pl, `Permesso legge: restano ${permHFmt(Math.max(0, pl))} su 14h${pl < 0 ? ' (oltre di ' + permHFmt(-pl) + ')' : ''}`],
-            rep: [repAll, `Reperibilità inserite nell'anno: ${repAll} (fino a oggi ${rep}, in programma ${repAll - rep})${cesTxt}`],
-            h: [Math.round(minAll / 60), `Ore delle reperibilità inserite nell'anno: ${repHours(minAll)} (fino a oggi ${repHours(min)})${cesTxt}`],
-            dom: [domAll, `Reperibilità inserite di domenica o festivo nell'anno: ${domAll} (fino a oggi ${dom})${cesTxt}`]
+            co: [a.max.co - a.allow.co, `Congedo ordinario ${ctx.yr}: restano ${a.max.co - a.allow.co} giorni su ${a.max.co}`],
+            p: [a.max.sp - a.allow.sp, `Permessi straordinari ${ctx.yr}: restano ${a.max.sp - a.allow.sp} su ${a.max.sp}`],
+            pn: [a.max.pn - a.allow.pn, `Permessi notte ${ctx.yr}: restano ${a.max.pn - a.allow.pn} su ${a.max.pn}`],
+            pl: [pl, `Permesso legge ${ctx.yr}: restano ${permHFmt(Math.max(0, pl))} su 14h${pl < 0 ? ' (oltre di ' + permHFmt(-pl) + ')' : ''}`],
+            rep: [repAll, `Reperibilità inserite nel ${ctx.yr}: ${repAll} (fino a oggi ${rep}, in programma ${repAll - rep})${cesTxt}`],
+            h: [Math.round(minAll / 60), `Ore delle reperibilità inserite nel ${ctx.yr}: ${repHours(minAll)} (fino a oggi ${repHours(min)})${cesTxt}`]
         };
         const cell = it => { const [v, tip] = val[it.id], neg = it.grp === 'abs' && v < 0;
             const txt = it.id === 'pl' ? permHFmt(Math.max(0, v)) : v;
