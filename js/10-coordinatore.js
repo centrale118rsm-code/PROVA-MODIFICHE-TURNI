@@ -51,7 +51,8 @@
     function absSetPeriod(p) { vibrate(); absPeriod = p; renderAbsences(); }
     function absNav(d) { vibrate(); absMonth = Math.min(11, Math.max(0, absMonth + d)); renderAbsences(); }
     const WORK_SHIFTS = new Set(['M', 'P', 'N', 'M+N', 'm', 'p']);
-    function absCountFor(d, days) {
+    // next: days sono dell'anno dopo (SHIFT_YEAR + 1). Le ferie dell'anno aperto messe lì (gennaio-marzo) sono residue, non C.O. dell'anno nuovo
+    function absCountFor(d, days, next) {
         const counts = {}, dates = {}, hours = { pl: 0, ps: 0 }, hdates = { pl: [], ps: [] };
         const add = (k, dd) => { counts[k] = (counts[k] || 0) + 1; (dates[k] = dates[k] || []).push(dd.date); };
         days.forEach(dd => {
@@ -60,7 +61,7 @@
             const cell = finalData[dd.rowIdx][d.idx] || {};
             const sub = (cell.subV || '').toString().trim().toLowerCase();
             let v = (cell.v || '').toString().trim(); if(isRepStr(v)) v = v.slice(0, v.indexOf('/')).trim();
-            if(SPECIAL_SUBCODES[sub] !== undefined) { if(!absRestDay(dd.rowIdx, d.idx) && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v))) add(sub, dd); return; }   // assenza su un riposo (anche il riposo del ciclo del turno): non conta
+            if(SPECIAL_SUBCODES[sub] !== undefined) { if(!absRestDay(dd.rowIdx, d.idx) && !(!ABS_CYCLE[sub] && /^r(iposo)?$/i.test(v))) add(next && sub === 'f' && !(+cell.coY > SHIFT_YEAR) && dd.monthIdx < coCarryMonths() ? 'v' : sub, dd); return; }   // assenza su un riposo (anche il riposo del ciclo del turno): non conta
             const info = computeDayInfo(dd.rowIdx, d.idx);
             if(!WORK_SHIFTS.has(info.code) || !info.minutes) return;
             if(dd.date.getDay() === 0) add('dom', dd);
@@ -71,7 +72,7 @@
         // dell'anno dopo e le "ferie residue" segnate nell'anno dopo (sono ferie di quest'anno)
         let nextF = 0;
         const lastDay = days[days.length - 1];
-        if(lastDay && lastDay.monthIdx === 11 && lastDay.day === 31) {
+        if(!next && lastDay && lastDay.monthIdx === 11 && lastDay.day === 31) {
             for(let r = 1; r < finalData.length; r++) {
                 if(shiftRowYear(r) !== SHIFT_YEAR + 1) continue;
                 const cell = finalData[r][d.idx] || {}, sub = (cell.subV || '').toString().trim().toLowerCase();
@@ -81,7 +82,7 @@
         }
         const n = k => counts[k] || 0;
         return { d, counts, dates, total: ABS_COUNTED.reduce((a, k) => a + n(k), 0),
-                 allow: { co: n('f'), sp: n('p') + n('pn'), pn: n('pn') }, max: absAllowFor(d), hours, hdates, nextF };
+                 allow: { co: n('f'), sp: n('p') + n('pn'), pn: n('pn') }, max: next ? Object.assign({}, ABS_ALLOW) : absAllowFor(d), hours, hdates, nextF };
     }
     function computeAbsences() {
         const all = buildDaysIndex(), days = absPeriod === 'anno' ? all : all.filter(dd => dd.monthIdx === absMonth);
