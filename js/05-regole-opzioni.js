@@ -94,7 +94,7 @@
             const cnt = { M:0, P:0, N:0 };
             active.forEach(d => { const c = workCode(dd.rowIdx, d.idx); if(c === 'M' || c === 'm' || c === 'M+N') cnt.M++; if(c === 'P' || c === 'p') cnt.P++; if(c === 'N' || c === 'M+N') cnt.N++; });
             const names = { M:'mattina', P:'pomeriggio', N:'notte' };
-            ['M','P','N'].forEach(k => { if(cnt[k] < coverageMin[k]) get(dd.rowIdx).day.push(asCoverageMsg(dd, k, cnt[k], names[k])); });
+            ['M','P','N'].forEach(k => { if(cnt[k] >= coverageMin[k]) return; const msg = asCoverageMsg(dd, k, cnt[k], names[k]); if(msg) get(dd.rowIdx).day.push(msg); });
             const iso = ymd(dd.date);
             if(!R.tit[iso]) get(dd.rowIdx).day.push('nessun reperibile dalle 13:00');
             (R.days[iso] || []).forEach((who, s) => {
