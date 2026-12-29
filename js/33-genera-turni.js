@@ -34,6 +34,9 @@
             diurni: [{ from: '', m: SCHEDULE_DIURNI.m, p: SCHEDULE_DIURNI.p }].concat(DIURNI_FROM.map(x => ({ from: x.from, m: x.m || SCHEDULE_DIURNI.m, p: x.p || SCHEDULE_DIURNI.p }))).map(x => ({ from: x.from, m: tidy(x.m), p: tidy(x.p) })) };
         const today = ymd(new Date()); AutoMotore.roster(S, today);
         const from = AutoMotore.firstEmpty(S, AutoMotore.addDays(today, 1)).from; if(!from) return { S, rows };
+        // saldo ore vero all'ultima domenica prima di from, lo stesso che si vede nel calendario: chi è in credito di un riposo lo recupera
+        const all = hsDaysIndex(), w = (adm2Date(from).getDay() + 6) % 7 + 1, sun = AutoMotore.addDays(from, -w); S.start = {};
+        ppl.forEach(d => { const b = hsPersonCalc(d, all).balAfter[sun]; if(b !== undefined) S.start[d.originalName] = { d: sun, min: Math.round(b) }; });
         const end = from.slice(0, 4) + '-12-31'; S.from = from; S.to = end < S.last ? end : S.last; const rf = AutoMotore.firstRep(S, AutoMotore.addDays(today, 1)); S.repFrom = rf && rf < from ? rf : from;
         return { S, rows };
     }
