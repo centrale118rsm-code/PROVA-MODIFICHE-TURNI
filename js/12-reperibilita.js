@@ -287,9 +287,14 @@
     function repDocRef() { return cfgRef('reperibilita'); }   // autisti prova: documento proprio, le cessioni dell'app in uso si leggono a parte
     function listenReperibilita() {
         if(!fbReady) return;
-        repDocRef().onSnapshot(doc => {
+        // con i metadati (29/12/2026): se la copia sul dispositivo è già uguale a quella del server Firestore non manda altri
+        // dati, dice solo «confermato». Senza ascoltarlo snapRepOk restava falso e «Genera turni» fermo su «Sto caricando»
+        let seen = null;
+        repDocRef().onSnapshot({ includeMetadataChanges: true }, doc => {
             if(!doc.metadata.fromCache) snapRepOk = true;
-            const data = doc.exists ? (doc.data() || {}) : {};
+            const data = doc.exists ? (doc.data() || {}) : {}, now = JSON.stringify(data);
+            if(now === seen) return;   // solo la conferma: i dati sono gli stessi
+            seen = now;
             const t = data.turni;
             repTurniSaved = (t && typeof t === 'object') ? Object.assign({}, t) : {};
             const m = {}, c = (data.cessioni && typeof data.cessioni === 'object') ? data.cessioni : {};
