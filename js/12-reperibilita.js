@@ -110,6 +110,7 @@
     function repData() { return (repCache && repCache.raw === rawFinalData && repCache.drv === drivers) ? repCache : repBuild(); }
     // Fasce come le ha messe il coordinatore (sempre del titolare del turno): servono per i
     // CONTEGGI, che restano fissi. I cambi e le cessioni tra colleghi non li toccano.
+    // Fa eccezione il report del mese (repMonthReport), che segue le cessioni.
     function repBaseDays(R) {
         if(R.base) return R.base;
         const b = {}, put = (date, slot, name) => { (b[date] = b[date] || ['', '', '', ''])[slot] = name; };
@@ -544,7 +545,7 @@
     // Griglia del mese: una riga per OGNI infermiere (ordine del calendario), una colonna per
     // giorno con le ore di reperibilità fatte in quel giorno, e il totale del mese in fondo.
     function repMonthReport(monthIdx) {
-        const R = repData(), B = repBaseDays(R);   // ore inserite dal coordinatore: i cambi tra colleghi non contano
+        const B = repData().days;   // 29/12/2026 (Mat): ore di chi copre davvero ogni fascia, cessioni comprese
         const nDays = new Date(SHIFT_YEAR, monthIdx + 1, 0).getDate();
         const dates = []; for(let d = 1; d <= nDays; d++) dates.push(ymd(new Date(SHIFT_YEAR, monthIdx, d)));
         const per = {};
@@ -585,7 +586,7 @@
                 </div>
                 <button class="cc-btn sm" onclick="ccRepNav(0)">Questo mese</button>
                 <div class="cc-spacer"></div>
-                <span class="cc-hint" title="Ore delle reperibilità inserite dal coordinatore: i cambi e le cessioni tra colleghi non cambiano questi numeri">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b> · i cambi tra colleghi non contano</span>
+                <span class="cc-hint" title="Reperibilità inserite dal coordinatore, aggiornate con le cessioni: ogni fascia conta per chi la copre">Totale reparto: <b class="cc-num">${repHours(M.total)} h</b> · aggiornato con le cessioni</span>
             </div>
             <div class="cc-table-wrap">
                 <table class="cc-table rr-table">
@@ -617,7 +618,7 @@
             <h1>Reperibilità autisti — ${esc(M.title)}</h1>
             <p class="sub">Ore di reperibilità per giorno · totale reparto ${repHours(M.total)} h · generato il ${new Date().toLocaleString('it-IT')}</p>
             <table><thead><tr><th>Autista</th>${th}<th>Totale ore</th></tr></thead><tbody>${rows}</tbody></table>
-            <p class="legend">00-07 = 7 h · 07-13 = 6 h · 13-20 = 7 h · 20-00 = 4 h. Ore attribuite al giorno in cui cadono. Colonne rosate = domeniche e festivi.</p>
+            <p class="legend">00-07 = 7 h · 07-13 = 6 h · 13-20 = 7 h · 20-00 = 4 h. Ore attribuite al giorno in cui cadono e a chi ha coperto la fascia (cessioni comprese). Colonne rosate = domeniche e festivi.</p>
             <div class="firma"><div>Il coordinatore</div><div>Ufficio personale</div></div>
         </body></html>`;
     }
@@ -668,7 +669,7 @@
         });
         let y = doc.lastAutoTable.finalY + 5;
         doc.setFontSize(8); doc.setTextColor(90);
-        doc.text('00-07 = 7 h, 07-13 = 6 h, 13-20 = 7 h, 20-00 = 4 h. Ore attribuite al giorno in cui cadono. Colonne rosate = domeniche e festivi.', 10, y);
+        doc.text('00-07 = 7 h, 07-13 = 6 h, 13-20 = 7 h, 20-00 = 4 h. Ore attribuite al giorno in cui cadono e a chi ha coperto la fascia (cessioni comprese). Colonne rosate = domeniche e festivi.', 10, y);
         doc.setTextColor(0);
         y += 20;
         if(y > doc.internal.pageSize.getHeight() - 12) { doc.addPage(); y = 30; }
