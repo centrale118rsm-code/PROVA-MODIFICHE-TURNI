@@ -340,7 +340,7 @@
         sub:'Scrivi le ferie che vorresti, nella tua colonna, prima della riunione.',
         steps:['<b>' + mp('desid') + '</b>.',
             'In basso a destra tocca il cerchio: si apre la <b>ruota</b>. Scegli <b>Ferie</b>, <b>Permesso</b>, <b>Cancella</b> o <b>Nota</b>.',
-            'Tocca i giorni <b>nella tua colonna</b> (tieni premuto e trascina per tanti giorni). <b>Dal… al…</b> riempie un periodo intero.',
+            'Tocca i giorni <b>nella tua colonna</b> (tieni premuto e trascina per tanti giorni). <b>Dal… al…</b> riempie un periodo intero. Prima di inserirli l’app ti scrive i giorni e chiede <b>conferma</b>.',
             'Viste <b>Tutti</b>, <b>Colonne</b>, <b>Anno</b>; i contatori mostrano ferie e permessi usati. Il <b>quinto giorno</b> di ferie di fila diventa riposo.',
             'Un giorno <b>barrato</b> è già stato messo nei turni dal coordinatore e non si cambia più.'],
         tips:['Dentro il calendario ferie desiderate c’è anche il tasto <b>?</b> in alto: un tutorial a voce che ti illumina i tasti uno per uno.'],

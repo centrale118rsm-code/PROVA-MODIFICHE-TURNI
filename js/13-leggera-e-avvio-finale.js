@@ -1207,6 +1207,7 @@
         'des-tour': desTourEnd,
         'des-op': desPSClose,
         'des-log': desLogClose,
+        'des-conf': desPendCancel,
         'des-view': closeDesiderate,
         'driver-filter-dropdown': closeDriverFilterDropdown,
         'menu-dropdown': toggleMenu
