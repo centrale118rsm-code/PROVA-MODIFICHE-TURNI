@@ -60,6 +60,7 @@ function diurni(S, iso) { let r = S.diurni[0]; S.diurni.forEach(p => { if(iso >=
  *   cells { iso: { id: { v, subV, customMinutes, perm } } }   tutti i mesi letti
  *   first, last (iso)  primo e ultimo giorno letti;  from, to (iso)  periodo da creare
  *   rep { iso: id }  reperibilità già scritte: la proposta riempie solo i giorni senza titolare, da repFrom (o from) a to. Senza rep non le fa
+ *   start { id: { d, min } }  saldo ore vero a fine giorno d, prima di from
  *   cov { M, P, N }, diurni [{from,m,p}], maxFerie, custom, order [{id,on}] (la classifica, dalla più importante) */
 function prepare(S) {
     const days = []; for(let d = S.first; d <= S.last; d = addDays(d, 1)) days.push(d);
@@ -93,7 +94,8 @@ function codeMin(D, i, c) { if(c === HOME) return 360; if(c === 'm' || c === 'p'
 function writtenMin(D, o, i) {
     const c = D.cell(o.id, i); if(!c) return 0;
     if(c.customMinutes !== undefined && c.customMinutes !== null && c.customMinutes !== '') return Math.round(+c.customMinutes * 60) || 0;
-    const k = D.code[o.id][i]; return k === 'ABS' ? absMin(D, o, i) : codeMin(D, i, k);
+    const k = D.code[o.id][i]; if(k === 'ABS') return absMin(D, o, i);
+    return codeMin(D, i, k) + (i && k !== 'SM' && isNight(D.code[o.id][i - 1]) ? UP_MIN.SM : 0);   // notte senza smonto scritto: l'app conta lo stesso le ore del mattino
 }
 
 // ── classifica: le regole che il ritocco sa migliorare, e quelle che si possono solo controllare ──
@@ -116,8 +118,9 @@ function model(D, plan, own) {   // own: le domeniche si contano solo nel period
         M.due[o.id] = o.contract * 60 / 7;
         M.am[o.id] = M.cur[o.id].map((c, k) => c ? writtenMin(D, o, i0 + k) : 0);
         let b = 0; if(!own) for(let i = y0; i < i0; i++) if(D.sun[i] && !work(C[i])) b++; M.base[o.id] = b;
-        // saldo di partenza: da inizio anno (o dal primo giorno in servizio), al massimo ±14 h
-        let run = 0, on = false; for(let i = y0; i < i0; i++) { if(C[i]) on = true; if(on) run += writtenMin(D, o, i) - M.due[o.id]; } M.s0[o.id] = Math.max(-840, Math.min(840, run));
+        // saldo di partenza: quello vero del calendario (S.start: a fine giorno d erano min minuti), riporto degli anni prima compreso.
+        // Se manca si conta da inizio anno, o dal primo giorno in servizio. Al massimo ±28 h
+        const st = (S.start || {})[o.id], on1 = !!st && D.at[st.d] !== undefined && D.at[st.d] < i0; let run = on1 ? st.min : 0, on = on1; for(let i = on1 ? D.at[st.d] + 1 : y0; i < i0; i++) { if(C[i]) on = true; if(on) run += writtenMin(D, o, i) - M.due[o.id]; } M.s0[o.id] = Math.max(-1680, Math.min(1680, run));
     });
     if(plan) plan.changes.forEach(c => { const k = D.at[c.iso] - i0; if(k >= 0 && k < n && M.wr[c.id][k]) M.fin[c.id][k] = c.v === 'S' ? 'SM' : c.v; });
     M.sun = D.sun.slice(i0, i1 + 1); M.hol = D.hol.slice(i0, i1 + 1);
@@ -162,8 +165,9 @@ function person(M, id, ex) {
     let w = '', b = 0, pr = false;
     for(let k = 0; k <= M.n; k++) { if(k === M.n || M.week[k] !== w) { if(b > 1) v[7] += b - 1; if(k === M.n) break; w = M.week[k]; b = 0; pr = false; } const r = F[k] === 'r'; if(r && !pr) b++; pr = r; }
     // settimana tutta da diurnista: due riposi (uno solo con l'orario da 6 ore), non di più
-    M.wk.forEach(ks => { if(ks.length < 7) return; let n = 0; for(const k of ks) { const c = F[k]; if(c === 'r') n++; else if(c !== 'm' && c !== 'p' && c !== HOME) return; } const mx = M.lim[ks[0]] === 5 ? 2 : 1; if(n > mx) for(let j = mx; j < n; j++) add(16, ks[0]); });
-    v[9] = saldo(M, id);
+    // Chi comincia la settimana con un turno o più di credito (il «+1 riposo» del calendario) lo recupera: un riposo in più è giusto
+    const ends = []; v[9] = saldo(M, id, ends);
+    M.wk.forEach((ks, w) => { if(ks.length < 7) return; let n = 0; for(const k of ks) { const c = F[k]; if(c === 'r') n++; else if(c !== 'm' && c !== 'p' && c !== HOME) return; } const mx = (M.lim[ks[0]] === 5 ? 2 : 1) + ((w ? ends[w - 1] : M.s0[id]) >= 420 ? 1 : 0); if(n > mx) for(let j = mx; j < n; j++) add(16, ks[0]); });
     return v;
 }
 const sundays = (M, id) => { let n = M.base[id]; for(let k = 0; k < M.n; k++) if(M.sun[k] && !M.work(M.fin[id][k])) n++; return n; };
