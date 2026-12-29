@@ -68,7 +68,7 @@
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;450;500;600&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=add_circle,add_task,arrow_downward,arrow_selector_tool,arrow_upward,auto_fix_high,backup,badge,balance,beach_access,bedtime,bolt,calendar_month,campaign,check,check_circle,chevron_left,chevron_right,close,cloud_done,cloud_download,cloud_off,cloud_upload,delete,delete_forever,description,diversity_3,dock_to_bottom,done_all,donut_large,download,drag_indicator,edit,edit_calendar,edit_note,error,event_busy,event_upcoming,expand_less,expand_more,fact_check,filter_list,group,help,highlight,history,hourglass_top,info,ink_eraser,inventory_2,layers,login,logout,manage_accounts,more_horiz,move_down,nights_stay,notifications_active,notifications_off,open_in_new,open_with,person_add,person_off,person_remove,person_search,phone_in_talk,picture_as_pdf,print,redo,remove_circle,repeat,restart_alt,restore,save,save_as,schedule,search,settings,shield,space_dashboard,sticky_note_2,summarize,swap_horiz,swap_vert,sync,table_view,task_alt,today,tune,undo,upload,upload_file,verified,view_agenda,view_compact,visibility,visibility_off,warning,wb_twilight&display=block" rel="stylesheet">
-    <link rel="stylesheet" href="css/app.css?v=104">
+    <link rel="stylesheet" href="css/app.css?v=105">
     <link rel="stylesheet" href="css/chat.css?v=7">
     <link rel="stylesheet" href="css/mi-offro.css?v=6">
     <link rel="stylesheet" href="css/gioco.css?v=1">
@@ -1174,7 +1174,7 @@
 <!-- ══════════════ CALENDARIO FERIE DESIDERATE ══════════════ -->
 <div id="des-view" aria-label="Calendario ferie desiderate">
     <div class="des-bar">
-        <button class="ov-btn" onclick="closeDesiderate()" title="Torna al calendario dei turni"><span class="material-icons-round">arrow_back</span><span class="l-long">Turni</span></button>
+        <button class="ov-btn" onclick="desPendGuard() || closeDesiderate()" title="Torna al calendario dei turni"><span class="material-icons-round">arrow_back</span><span class="l-long">Turni</span></button>
         <div class="des-title"><b>Ferie desiderate</b><small id="des-sub">Scrivi le ferie che vorresti</small></div>
         <div class="des-year"><button onclick="desChangeYear(-1)" id="des-y-prev" title="Anno prima"><span class="material-icons-round">chevron_left</span></button><span id="des-y-lbl"></span><button onclick="desChangeYear(1)" id="des-y-next" title="Anno dopo"><span class="material-icons-round">chevron_right</span></button></div>
         <button class="ov-btn des-help-btn" onclick="desTourStart(true)" title="Come si usa: tutorial con voce"><span class="material-icons-round">help</span><span class="l-long">Guida</span></button>
@@ -1213,6 +1213,12 @@
     <div class="dw-caption" id="dw-caption"></div>
     <button class="dw-hub" id="dw-hub" onclick="desToggleWheel()" title="Strumenti"></button>
 </div>
+<div id="des-conf" role="dialog" aria-label="Conferma i giorni da inserire">
+    <div class="dc-title" id="dc-title"></div>
+    <ul class="dc-days" id="dc-days"></ul>
+    <div class="dc-note" id="dc-note"></div>
+    <div class="dc-foot"><button class="dc-no" onclick="desPendCancel()">Annulla</button><button class="dc-si" onclick="desPendConfirm()"><span class="material-icons-round">check</span>Sì, inserisci</button></div>
+</div>
 <div id="des-range" onclick="desCloseRange(event)">
     <div class="modal-content" onclick="event.stopPropagation()">
         <div class="modal-header">
@@ -1230,7 +1236,7 @@
             </div>
             <div class="dr-kinds" id="dr-kinds"></div>
             <div class="dr-preview" id="dr-preview"></div>
-            <button class="dr-go" id="dr-go" onclick="desApplyRange()"><span class="material-icons-round">check</span> Inserisci</button>
+            <button class="dr-go" id="dr-go" onclick="desApplyRange()"><span class="material-icons-round">check</span> Avanti</button>
         </div>
     </div>
 </div>
@@ -1343,14 +1349,14 @@
 <script src="js/excel-ore-2026.js?v=2"></script>
 <script src="js/04-preferenze-menu.js?v=55"></script>
 <script src="js/05-regole-opzioni.js?v=23"></script>
-<script src="js/06-ferie-desiderate.js?v=37"></script>
+<script src="js/06-ferie-desiderate.js?v=38"></script>
 <script src="js/07-squadra-notifiche-excel.js?v=13"></script>
 <script src="js/08-funzioni-autisti.js?v=37"></script>
 <script src="js/09-note-mia-pagina-stampa.js?v=33"></script>
 <script src="js/10-coordinatore.js?v=31"></script>
 <script src="js/11-modifica-calendario.js?v=14"></script>
 <script src="js/12-reperibilita.js?v=33"></script>
-<script src="js/13-leggera-e-avvio-finale.js?v=23"></script>
+<script src="js/13-leggera-e-avvio-finale.js?v=24"></script>
 <script src="js/14-equita-nuova.js?v=9"></script>
 <script src="js/15-ritocchi.js?v=4"></script>
 <script src="js/16-chat.js?v=11"></script>
@@ -1387,7 +1393,7 @@
     </div>
     <div class="gd-body" id="gd-body"><div class="gd-wrap" id="gd-wrap"></div></div>
 </div>
-<script src="js/guida.js?v=21"></script>
+<script src="js/guida.js?v=22"></script>
 <!-- ══════════════ ESEMPIO RICHIESTE (solo nelle app PROVA) ══════════════
      Linguetta rossa sotto quella blu delle Richieste: apre una copia di esempio del
      portale Richieste (cartella richieste-esempio). Legge i dati veri ma tutto quello che
