@@ -113,6 +113,8 @@
             if(!/^[Mm]$/.test(c) || !n) return;
             // conta il turno del giorno DOPO: chi passa da turnista a diurnista fa il pomeriggio, non la notte
             // (29/12/2026, Mat), e chi passa da diurnista a turnista fa il pomeriggio o la notte
+            // fascia 7-13 del giorno dopo ceduta a un collega: quella mattina è libero, può fare qualsiasi turno (29/12/2026, Mat)
+            const morn = (R.days[ymd(days[i + 1].date)] || [])[1]; if(morn && morn !== who) return;
             const say = m => flag(days[i + 1].rowIdx, d.idx, 'dopo la reperibilità ' + m);
             if(/^[mpr]$/.test(n)) { if(n !== 'p') say('il diurnista dovrebbe fare il pomeriggio'); }
             else if(c === 'M') { if(n !== 'N') say('il turnista dovrebbe fare la notte'); }
