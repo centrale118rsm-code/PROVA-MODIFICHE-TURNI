@@ -5,8 +5,8 @@
     // I turni generati restano modifiche NON salvate, da guardare nel calendario, finché non si preme Salva.
     // File identico nelle app autisti e infermieri.
     // Ordine consigliato, come AR_CAT del portale (js/auto/regole.js): vale finché Mat non ne salva uno.
-    const GT_ORDER = [['non-toccare', 'oro'], ['riposo-smonto', 'oro'], ['max7', 'oro'], ['copertura', 'oro'], ['mn-ultima', 'oro'], ['gemelli', 'oro'], ['blocchi5', 'oro'], ['max-ferie', 'oro'],
-        ['fila', 'argento'], ['riposo-extra', 'argento'], ['domeniche', 'argento'], ['festivi-media', 'argento'], ['equita365', 'argento'], ['capodanno', 'argento'], ['festivo', 'argento'], ['max2', 'argento'], ['mrp', 'argento'],
+    const GT_ORDER = [['non-toccare', 'oro'], ['riposo-smonto', 'oro'], ['max7', 'oro'], ['copertura', 'oro'], ['festivo-coppia', 'oro'], ['mn-ultima', 'oro'], ['gemelli', 'oro'], ['blocchi5', 'oro'], ['max-ferie', 'oro'],
+        ['fila', 'argento'], ['due-riposi', 'argento'], ['riposo-extra', 'argento'], ['domeniche', 'argento'], ['festivi-media', 'argento'], ['weekend-liberi', 'argento'], ['equita365', 'argento'], ['capodanno', 'argento'], ['festivo', 'argento'], ['max2', 'argento'], ['mrp', 'argento'],
         ['weekend', 'bronzo'], ['venerdi', 'bronzo'], ['dopo-smonto', 'bronzo'], ['riposo-spostato', 'bronzo', false]];
     let gtBusy = false, gtLast = null;
     const gtNice = iso => adm2Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -69,14 +69,17 @@
             const by = {}; gtPeople().forEach(d => by[d.originalName] = d); const entries = [], keys = [];
             Object.keys(res.cells).forEach(id => Object.keys(res.cells[id]).forEach(iso => {
                 const row = rows[iso], d = by[id]; if(row === undefined || !d || !AutoMotore.isFree(finalData[row][d.idx])) return;   // solo caselle ancora vuote
-                const c = res.cells[id][iso], key = cellKey(row, d.idx), next = { v: c === 'SM' ? 'S' : c, subV: '' }, prev = setOverride(key, next); entries.push({ key, prev, next }); keys.push(key); }));
+                const c = res.cells[id][iso], key = cellKey(row, d.idx), next = AutoMotore.cellOf(c), prev = setOverride(key, next); entries.push({ key, prev, next }); keys.push(key); }));
             const cells = entries.length, reps = Object.keys(res.rep).filter(d => !repData().tit[d]);
             reps.forEach(d => entries.push(repChange('rep', d, res.rep[d])));
             if(!coordEditModeActive) toggleCoordEditMode(true);
             pushUndo({ entries }); afterCoordChange(keys, reps.flatMap(d => repDatesOfKey('rep', d)));
             const R = res.after.rules, nm = id => (S.ops.find(o => o.id === id) || {}).name || id, todo = [], add = (id, f) => ((R[id] || {}).ex || []).forEach(x => todo.push([x[0], f(x)]));
-            add('copertura', x => x[2]); add('riposo-smonto', x => nm(x[1]) + ' lavora subito dopo lo smonto'); add('max7', x => nm(x[1]) + ' ha più di 7 giorni senza riposo'); add('blocchi5', x => nm(x[1]) + ' resta turnista per ' + parseInt(x[2]) + ' giorni, più di 5 settimane');
+            add('copertura', x => x[2]); add('festivo-coppia', x => x[2] + ', è festivo'); add('riposo-smonto', x => nm(x[1]) + ' lavora subito dopo lo smonto'); add('max7', x => nm(x[1]) + ' ha più di 7 giorni senza riposo'); add('blocchi5', x => nm(x[1]) + ' resta turnista per ' + parseInt(x[2]) + ' giorni, più di 5 settimane');
             add('gemelli', x => nm(x[1]) + ' ha lo stesso turno: ' + x[2]); add('rep-equa', x => x[1] ? nm(x[1]) + ' ' + x[2] : x[2]);
+            // anche i buchi già nei turni scritti, da domani in poi: la generazione non li può chiudere
+            const seen = new Set(), old = l => (l || []).forEach(x => { const k = x[0] + x[2]; if(!seen.has(k)) { seen.add(k); todo.push([x[0], x[2] + ', già così nei turni scritti']); } }); old((R.copertura || {}).oldEx);
+            const t1 = AutoMotore.addDays(ymd(new Date()), 1); if(t1 < S.from) old(AutoMotore.check(Object.assign({}, S, { from: t1, to: AutoMotore.addDays(S.from, -1) })).after.rules.copertura.ex);
             todo.sort((p, q) => p[0] < q[0] ? -1 : 1);
             gtLast = { n: cells, nRep: reps.length, repTxt: (R['rep-equa'] || {}).txt || '', learn: S.ops.filter(o => o.in && o.learn).map(o => o.name), from: S.from, to: S.to, todo }; adm2LinePending = S.from; adm2LineApply();
         } catch(e) { console.error(e); ccToast('Generazione non riuscita: ' + (e.message || e), true); }
@@ -97,12 +100,12 @@
     // Il loro elenco va in un documento a parte, lo stesso del Portale Admin, che così le mostra in «Creazioni fatte» e
     // le può annullare. Restituisce le altre modifiche, da scrivere nel registro come sempre.
     function gtRecord(batch, changes, rep) {
-        const isNew = c => c.next && /^(M|P|N|S|R|M\+N|m|p|r)$/.test(c.next.v || '') && !c.next.subV && !c.next.perm && (c.next.customMinutes === undefined || c.next.customMinutes === null || c.next.customMinutes === '') && AutoMotore.isFree(c.prev);
+        const isNew = c => c.next && (c.next.subV === 'ng' ? !c.next.v : /^(M|P|N|S|R|M\+N|m|p|r)$/.test(c.next.v || '') && !c.next.subV) && !c.next.perm && (c.next.customMinutes === undefined || c.next.customMinutes === null || c.next.customMinutes === '') && AutoMotore.isFree(c.prev);
         const gen = changes.filter(isNew); if(gen.length < 200) return changes;
         // reperibilità nuove, in giorni che non avevano nessuno: anche queste nell’elenco e non nel registro
         const isRep = x => x.k === 'rep' && !x.prev && x.next, repGen = {}; if(rep && rep.log.filter(isRep).length >= 30) { rep.log.filter(isRep).forEach(x => repGen[x.key] = x.next); rep.log = rep.log.filter(x => !isRep(x)); }
         const nRep = Object.keys(repGen).length, by = {}, dash = [], days = [];
-        gen.forEach(c => { const [k, y] = c.key.split('@'), mi = keyMonthIdx(c.key), ym = (y || activeYear) + '-' + String(mi + 1).padStart(2, '0'); (by[ym] = by[ym] || {})[k] = { v: c.next.v, subV: '' };
+        gen.forEach(c => { const [k, y] = c.key.split('@'), mi = keyMonthIdx(c.key), ym = (y || activeYear) + '-' + String(mi + 1).padStart(2, '0'); (by[ym] = by[ym] || {})[k] = { v: c.next.v, subV: c.next.subV || '' };
             days.push(ym + '-' + k.slice(k.lastIndexOf('-') + 1).padStart(2, '0')); if(c.prev && String(c.prev.v || '').trim() === '-') dash.push(k + '@' + ym); });
         days.sort(); const id = Date.now().toString(36), adm = db.collection('admin_config'), from = days[0], to = days[days.length - 1];
         const info = { at: new Date().toISOString(), by: whoAmI(), ns: DATA_NS, team: DRAFT_IS_AS ? 'aut' : 'inf', from, to, n: gen.length, nRep, gold: 0, state: 'scritta' };

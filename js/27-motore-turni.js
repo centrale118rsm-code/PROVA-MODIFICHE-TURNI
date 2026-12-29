@@ -332,9 +332,21 @@
                 if (ch.keep) return id === ch.keep ? 0 : 5000;
                 if (!canTurn(id, iso[ch.a]) || !inSvc(id, iso[ch.b])) return 1e6;
                 var ab = 0, bs = 0; for (var i = ch.a; i <= ch.b; i++) { if (abs[id][i]) ab++; else if (busy[id][i]) bs++; }
-                return bs * 40 + ab * ab * (opts.absW || 0.25) + (ab * 2 > ch.b - ch.a + 1 ? 400 : 0);
+                // notte di Capodanno: tocca prima a chi non la fa da più tempo (opts.capo = posto in fila di ognuno)
+                var cp = 0; if (opts.capo) for (i = ch.a; i <= ch.b; i++) if (iso[i].slice(5) === '12-31' && codeAt(ch.ph, i) === 'N') cp = (opts.capo[id] || 0) * (opts.capoW || 400);
+                return cp + bs * 40 + ab * ab * (opts.absW || 0.25) + (ab * 2 > ch.b - ch.a + 1 ? 400 : 0);
             }
             chunks.forEach(function (ch) { ch.c = {}; able.forEach(function (id) { ch.c[id] = solo(id, ch); }); });
+            // festivi infrasettimanali: lavorati (w) e possibili (a) di ognuno, con i turni scritti, i blocchi e, da diurnista, 5 su 6
+            var fi = []; if (R.eqFest) for (i = y0; i < N; i++) if (fest(iso[i]) && dow(iso[i]) !== 0 && iso[i].slice(0, 4) === iso[iF].slice(0, 4)) fi.push(i);
+            function festGap(id, L) {
+                var w = 0, a = 0; fi.forEach(function (i) {
+                    if (abs[id][i] || !inSvc(id, iso[i])) return; a++;
+                    if (busy[id][i]) { if (WORK[vOf(iso[i], id)]) w++; return; }
+                    var c = null; L.forEach(function (s) { if (s.a <= i && s.b >= i) c = s; }); w += c ? (codeAt(c.ph, i) === 'R' ? 0 : 1) : 5 / 6;
+                });
+                return w - a * 0.82;
+            }
             function load(id) {   // giorni in turno nell'anno e pause fra un blocco e l'altro
                 var L = own[id].concat(chunks.filter(function (c) { return c.id === id; })).sort(function (a, b) { return a.a - b.a; }), t = 0, s = 0, st = 0;
                 for (var j = 0; j < L.length; j++) {
@@ -342,7 +354,8 @@
                     t += Math.max(0, L[j].b - Math.max(L[j].a, y0) + 1); if (L[j].c) s += L[j].c[id];
                     if (j && (L[j].c || L[j - 1].c)) { var g = L[j].a - L[j - 1].b - 1; if (g < 0) s += 1e5; else if (g < 1 && (L[j].keep || L[j - 1].keep) && L[j].ph === L[j - 1].ph) s += 0; else if (g < 24) s += (24 - g) * (24 - g) + (g < 7 ? (opts.pause === undefined ? 3000 : opts.pause) : 0); }
                 }
-                return s + t * t * 0.02;
+                var fg = fi.length ? festGap(id, L) : 0;
+                return s + t * t * 0.02 + fg * fg * (opts.festW === undefined ? 100 : opts.festW);
             }
             chunks.forEach(function (ch) {
                 var best = null; able.forEach(function (id) { var a = load(id); ch.id = id; var d = load(id) - a; ch.id = null; if (best === null || d < best.d - 1e-9) best = { id: id, d: d }; });
