@@ -3674,6 +3674,8 @@
         body.dark-mode #des-view [data-sel] { outline-color:#93c5fd; }
         #des-conf { display:none; position:fixed; left:50%; bottom:calc(var(--bnav-h, 0px) + 10px); transform:translateX(-50%); width:min(440px, calc(100vw - 20px)); box-sizing:border-box; z-index:975; background:var(--bg-card); color:var(--text-main); border:1.5px solid var(--border); border-radius:18px; box-shadow:0 14px 40px rgba(12,18,26,.38); padding:14px; font-family:'Plus Jakarta Sans',sans-serif; }
         body.des-open #des-conf.open { display:block; }
+        body.des-painting #des-conf { display:none !important; }   /* mentre si trascina non copre i giorni */
+        #des-view.des-drag #des-all td.c.me, #des-view.des-drag #des-table td.me-col { touch-action:none; }
         body.des-pending #des-wheel { display:none !important; }
         body.des-pending .des-scroll { padding-bottom:340px !important; }
         body.sf-open #des-conf { display:none !important; }
