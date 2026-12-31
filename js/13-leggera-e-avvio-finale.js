@@ -23,7 +23,7 @@
     function liteTodayRow() { const t = new Date(); t.setHours(0, 0, 0, 0); const d = buildDaysIndex().find(x => x.date.getTime() === t.getTime()); return d ? d.rowIdx : null; }
     function liteCheckRange() {
         const n = monthBlocks().length, key = SHIFT_YEAR + ':' + n;
-        if(liteFrom !== null && liteKey === key && liteTo < n) return;
+        if(liteFrom !== null && liteKey === key && liteTo < n && (liteFrom >= 0 || pastRangeOk())) return;
         liteKey = key;
         const tr = liteTodayRow(); let b = tr ? liteBlockOf(tr) : 0; if(b < 0) b = 0;
         liteFrom = b; liteTo = Math.min(n - 1, b + 1);
@@ -53,17 +53,17 @@
     }
     function liteAnchor() {
         const top = (document.querySelector('header') || { offsetHeight: 70 }).offsetHeight + 60;
-        for(const tr of document.querySelectorAll('#table-body tr[data-row]')) { const r = tr.getBoundingClientRect(); if(r.bottom > top) return { row: tr.dataset.row, top: r.top }; }
+        for(const tr of document.querySelectorAll('#table-body tr[data-row], #table-body tr[data-past]')) { const r = tr.getBoundingClientRect(); if(r.bottom > top) return { row: tr.dataset.row, past: tr.dataset.past, top: r.top }; }
         return null;
     }
     function liteExtend(dir) {
         const n = monthBlocks().length, a = liteAnchor();
-        if(dir < 0 && liteFrom > 0) { liteFrom--; if(liteTo - liteFrom > 3) liteTo--; }
+        if(dir < 0 && liteFrom > pastMin()) { if(liteFrom <= 0 && !pastStateOf(liteFrom - 1)) { pastWait(liteFrom - 1); return; } liteFrom--; if(liteTo - liteFrom > 3) liteTo--; }
         else if(dir > 0 && liteTo < n - 1) { liteTo++; if(liteTo - liteFrom > 3) liteFrom++; }
         else return;
         renderTable();
         // il giorno che si stava guardando resta allo stesso posto sullo schermo
-        if(a) { const tr = document.querySelector(`#table-body tr[data-row="${a.row}"]`); if(tr) window.scrollBy(0, tr.getBoundingClientRect().top - a.top); }
+        if(a) { const tr = document.querySelector(a.past ? `#table-body tr[data-past="${a.past}"]` : `#table-body tr[data-row="${a.row}"]`); if(tr) window.scrollBy(0, tr.getBoundingClientRect().top - a.top); }
     }
     function liteObserve() {
         if(liteObs) { liteObs.disconnect(); liteObs = null; }

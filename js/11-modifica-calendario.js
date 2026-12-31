@@ -321,12 +321,12 @@
         if(!coordEditModeActive) return;
         if(!coordPaintTool) {
             if(!coordSwapMode && e.pointerType === 'mouse' && e.button === 0) {
-                const t = e.target.closest('td[data-col]');
+                const t = e.target.closest('td[data-col][data-row]');
                 if(t) { applyEditModeDraggable(); t.setAttribute('draggable', 'true'); }
             }
             return;
         }
-        let td = e.target.closest('td[data-col]'); if(!td) return;
+        let td = e.target.closest('td[data-col][data-row]'); if(!td) return;
         e.preventDefault();
         // 04/12/2026 (Mat): PL e PS dalla ruota chiedono subito giornata intera o quante ore (niente più orologio a parte)
         if(!coordPaintTool.clear && (coordPaintTool.subV === 'pl' || coordPaintTool.subV === 'ps') && typeof PERM_HOURLY !== 'undefined') { sepPermKind = coordPaintTool.subV; openCellToolPopup(+td.dataset.col, +td.dataset.row, 'perm'); return; }
@@ -336,7 +336,7 @@
     function coordOnPointerMove(e) {
         if(!coordPainting || !coordPaintTool) return;
         let el = document.elementFromPoint(e.clientX, e.clientY);
-        let td = el ? el.closest('td[data-col]') : null; if(!td) return;
+        let td = el ? el.closest('td[data-col][data-row]') : null; if(!td) return;
         const key = cellKey(+td.dataset.row, +td.dataset.col);
         if(coordPaintTouchedKeys.has(key)) return;
         paintOneCell(+td.dataset.row, +td.dataset.col);
@@ -350,19 +350,19 @@
     }
     function coordOnDragStart(e) {
         if(!coordEditModeActive || coordPaintTool || coordSwapMode) return;
-        let td = e.target.closest('td[data-col]'); if(!td) return;
+        let td = e.target.closest('td[data-col][data-row]'); if(!td) return;
         coordDragSource = { row:+td.dataset.row, col:+td.dataset.col };
         td.classList.add('coord-dragging');
         e.dataTransfer.effectAllowed = 'move';
         try { e.dataTransfer.setData('text/plain','shift'); } catch(err) {}
         coordColumnCellsCache = {};
-        document.querySelectorAll(`#main-table td[data-col="${coordDragSource.col}"]`).forEach(t => { coordColumnCellsCache[+t.dataset.row] = t; });
+        document.querySelectorAll(`#main-table td[data-row][data-col="${coordDragSource.col}"]`).forEach(t => { coordColumnCellsCache[+t.dataset.row] = t; });
         coordLastFillRange = null;
     }
     function coordClearFillHighlight() { Object.values(coordColumnCellsCache).forEach(t => t.classList.remove('coord-fillover')); }
     function coordOnDragOver(e) {
         if(!coordEditModeActive || !coordDragSource) return;
-        let td = e.target.closest('td[data-col]'); if(!td) return;
+        let td = e.target.closest('td[data-col][data-row]'); if(!td) return;
         e.preventDefault();
         let dest = { row:+td.dataset.row, col:+td.dataset.col };
         if(dest.col === coordDragSource.col) {
@@ -378,10 +378,10 @@
             td.classList.add('coord-dragover');
         }
     }
-    function coordOnDragLeave(e) { let td = e.target.closest('td[data-col]'); if(td) td.classList.remove('coord-dragover'); }
+    function coordOnDragLeave(e) { let td = e.target.closest('td[data-col][data-row]'); if(td) td.classList.remove('coord-dragover'); }
     function coordOnDrop(e) {
         if(!coordEditModeActive) return; e.preventDefault();
-        let td = e.target.closest('td[data-col]'); if(!td || !coordDragSource) return;
+        let td = e.target.closest('td[data-col][data-row]'); if(!td || !coordDragSource) return;
         td.classList.remove('coord-dragover'); coordClearFillHighlight();
         let dest = { row:+td.dataset.row, col:+td.dataset.col };
         if(dest.row === coordDragSource.row && dest.col === coordDragSource.col) { coordDragSource = null; coordLastFillRange = null; return; }

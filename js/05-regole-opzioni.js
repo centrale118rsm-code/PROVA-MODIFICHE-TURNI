@@ -583,7 +583,10 @@
             if(mk !== lastM) { lastM = mk; html += `<div class="dd-mh" id="dd-m-${mk}">${MONTH_NAMES_IT[dt.getMonth()]} ${dt.getFullYear()}</div>`; }
             html += ddDayHtml(r, dt, iso, active, me, R, today);
         }
-        const more = ddFrom > repDateObj(repRowDate(1) || ymd(ddFrom)) ? `<button class="dd-more" onclick="ddShowEarlier()"><span class="material-icons-round" style="font-size:16px;vertical-align:-3px">expand_less</span> Mostra i mesi prima</button>` : '';
+        const ddAll = !(ddFrom > repDateObj(repRowDate(1) || ymd(ddFrom)));
+        if(ddPastFor !== SHIFT_YEAR) { ddPast = 0; ddPastFor = SHIFT_YEAR; }
+        if(ddAll) { let old = ''; for(let k = -ddPast; k < 0; k++) old += pastDdHtml(k, today); html = old + html; }
+        const more = ddAll ? (-ddPast > pastMin() ? `<button class="dd-more" onclick="ddShowPast()"><span class="material-icons-round" style="font-size:16px;vertical-align:-3px">expand_less</span> Mostra ${esc(liteBlockName(-ddPast - 1).toLowerCase())}</button>` : '') : true ? `<button class="dd-more" onclick="ddShowEarlier()"><span class="material-icons-round" style="font-size:16px;vertical-align:-3px">expand_less</span> Mostra i mesi prima</button>` : '';
         box.innerHTML = more + html;
         sc.scrollTop = top;
     }

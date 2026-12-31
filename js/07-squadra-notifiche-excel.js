@@ -697,7 +697,7 @@
     // fasce), per vedere più giorni e più colleghi insieme. Si accende dalla ruota strumenti.
     let calCompact = (() => { try { return localStorage.getItem('cal_compact_v1') === '1'; } catch(e) { return false; } })();
     // fuori dalla modifica la vista compatta la sceglie ognuno per sé (Opzioni > Come vedere il calendario)
-    function calCompactOn() { if(calOverview) return false; return coordEditModeActive ? calCompact : !!(prefs && prefs.calView === 'compatta'); }
+    function calCompactOn() { if(pastBuild) return pastBuild.compact; if(calOverview) return false; return coordEditModeActive ? calCompact : !!(prefs && prefs.calView === 'compatta'); }
     const MINI_SHORT = { 't-M':'M', 't-P':'P', 't-N':'N', 't-S':'S', 't-SM':'S', 't-R':'R', 'd-M':'m', 'd-P':'p', 'd-R':'r',
         'spec-cong':'C.O.', 'spec-mal':'MAL', 'spec-gr':'GR', 'spec-ferie':'F.R.', 'spec-rec':'REC', 'spec-coord':'Z', 'spec-perm':'PERM',
         'spec-pn':'PN', 'spec-mn':'M+N', 'spec-nl':'NL', 'spec-ng':'NG', 'spec-stu':'STU', 'spec-pl':'PL', 'spec-ps':'PS', 'spec-xk':'DS', 'spec-xs':'SPO', 'spec-xl':'LUT', 'spec-xa':'MAT' };

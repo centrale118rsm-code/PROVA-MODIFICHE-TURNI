@@ -286,7 +286,7 @@
         }
         if(!menuPath.length) {
             // radice: solo le categorie, una tessera grande per ognuna
-            body.innerHTML = `<div class="mn-cats">${cur.list.filter(Boolean).map(n => { const k = (n.children || []).filter(Boolean).length;
+            body.innerHTML = yearChipsHtml('menu') + `<div class="mn-cats">${cur.list.filter(Boolean).map(n => { const k = (n.children || []).filter(Boolean).length;
                 return `<button class="mn-cat" role="menuitem" onclick="menuPick('${n.id}')"><span class="mn-ico" style="background:${n.color}"><span class="material-icons-round">${n.icon}</span></span><span class="mn-txt"><b>${esc(n.label)}</b><small>${esc(n.desc || '')}</small></span><span class="material-icons-round mn-go">chevron_right</span></button>`; }).join('')}</div>`;
             body.classList.add('mn-root');
         } else {
@@ -345,7 +345,8 @@
     function renderMonthDropdown() {
         const grid = document.getElementById('month-grid-container'); grid.innerHTML = "";
         if(globalMonthsList.length === 0) { grid.innerHTML = "<div style='text-align:center;color:var(--text-sec);padding:10px;'>Nessun mese disponibile</div>"; return; }
-        const nowMonthIdx = new Date().getMonth();
+        const nowMonthIdx = new Date().getMonth(), chips = yearChipsHtml('mesi');
+        if(chips) { const y = document.createElement('div'); y.style.gridColumn = '1 / -1'; y.innerHTML = chips; grid.appendChild(y); }
         globalMonthsList.forEach(m => {
             const yr = shiftRowYear(m.row);
             const isCurrent = MONTH_MAP[m.name] === nowMonthIdx && yr === new Date().getFullYear();
@@ -860,6 +861,7 @@
         return (hdr ? hdr.offsetHeight : 0) + (th ? th.offsetHeight : 0) + (mh ? mh.offsetHeight : 0);
     }
     function scrollToToday(instant) {
+        if(instant === undefined && isViewingArchive()) { returnToActiveYear(); return; }   // oggi non è nell'anno chiuso: si torna a quello aperto
         if(calOverview) { ovScrollToday(); return; }
         if(ddOn()) { ddScrollToday(instant); return; }
         if(liteOn()) liteShowRow(liteTodayRow());
@@ -1335,7 +1337,7 @@
         const t = yearInfoTry[y]; if(t && Date.now() - t.at < 30000) return t.p;
         if(typeof db === 'undefined' || !db || !fbReady) return Promise.resolve(null);
         const p = cfgRef('anno_' + y).get().then(async doc => {
-            const x = doc.exists ? (doc.data() || {}) : {}, I = { saldo: x.saldoFine || {}, rias: x.rias || null, closed: !!x.closedAt, dic: null };
+            const x = doc.exists ? (doc.data() || {}) : {}, I = { saldo: x.saldoFine || {}, rias: x.rias || null, closed: !!x.closedAt, dic: null, m: x };
             if(I.closed) { const d = await cfgRef(monthDocName(y, 11)).get(); I.dic = d.exists ? (d.data().cells || {}) : null; }
             yearInfo[y] = I;
             if(I.closed && !I.rias) yearHeal(y);
