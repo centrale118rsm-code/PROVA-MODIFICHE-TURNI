@@ -1383,7 +1383,7 @@
     function coPrevOf(d) {
         const I = yearInfo[SHIFT_YEAR - 1], c = d && I && I.rias && I.rias.co && I.rias.co[d.originalName]; if(!c) return null;
         const a = absCountFor(d, buildDaysIndex()), v = a.counts.v || 0, t = absTodayDate(), done = (a.dates.v || []).filter(x => x <= t).length;
-        return { year: SHIFT_YEAR - 1, max: c.max, used: c.used + v, done: c.used + done, v, vDone: done, left: Math.max(0, c.max - c.used - v) };
+        return { year: SHIFT_YEAR - 1, max: c.max, used: c.used + v, done: c.used + done, v, vDone: done, left: Math.max(0, c.max - c.used - v), plan: (a.dates.v || []).filter(x => x > t) };
     }
     function coCarryMonths() { return isViewingArchive() ? 0 : CO_CARRY_MONTHS; }   // anno chiuso: le sue ferie di gennaio-marzo sono già diventate residue, un C.O. lì è dell'anno nuovo
     function buildDaysIndex() {
