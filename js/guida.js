@@ -182,7 +182,7 @@
         try:{ label:'Stampa del mese', run:() => printMonthPick(), when:() => has('printMonthPick') } });
     T(cCal, { id:'anni', t:'Gli anni passati', icon:'history', when:() => has('openYearPicker'),
         sub:'Il calendario degli anni conclusi, solo da guardare.',
-        steps:['<b>' + mp('years', 'Calendario › Anni passati') + '</b> (la voce compare solo quando c’è almeno un anno concluso).',
+        steps:['<b>' + mp('years', 'Calendario › Anni passati') + '</b> (la voce compare solo quando c’è almeno un anno concluso). Più in fretta: scegli l’anno in cima al menu ☰, oppure scorri il calendario verso l’alto oltre gennaio.',
             'Scegli l’anno: si apre in <b>sola lettura</b>.',
             'Una barra in alto ti riporta all’anno attuale.'],
         anim:[SCR({ title:'Anni', icon:'history', col:'#2563eb', sub:'Gli anni passati sono in sola lettura', st:1, say:'Scegli l’anno da consultare', body:[{ btn:'Anno attuale' }, { btn:'Anno passato', g:true, hit:true }] })] });
@@ -536,7 +536,7 @@
             anim:[MENU(['cal', 'legend'], 0), CAL({ st:1, say:'Ogni colore ha il suo significato', hold:2200 }), CAL({ st:2, rep:true, say:'Sotto il turno: reperibilità e fasce', hold:2200 })],
             try:{ label:'Apri la legenda', run:() => openColorLegend() } };
         cCal.topics.splice(at, 0, leg);
-        const an = tp('anni'); if(an) an.steps[0] = '<b>' + mp('years', 'Calendario › Anni passati') + '</b> (la voce compare solo quando c’è almeno un anno concluso).';
+        const an = tp('anni'); if(an) an.steps[0] = '<b>' + mp('years', 'Calendario › Anni passati') + '</b> (la voce compare solo quando c’è almeno un anno concluso). Più in fretta: scegli l’anno in cima al menu ☰, oppure scorri il calendario verso l’alto oltre gennaio.';
         // area Richieste degli autisti: niente permesso sindacale, niente saldo, cambio turno solo nello stesso giorno, niente CAMBIA
         const nu = tp('req-nuova');
         if(nu) {

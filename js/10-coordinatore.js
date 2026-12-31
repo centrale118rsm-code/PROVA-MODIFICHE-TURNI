@@ -1147,19 +1147,164 @@
         operatorConfig = normalizeOperatorConfig({ contract: m.contract || {}, allow: m.allow || {}, baseNames });
         selectedDrivers = new Set();
     }
-    async function switchToYear(rawYear) {
+    async function switchToYear(rawYear, goIso) {
         const year = parseInt(rawYear, 10);
-        if(!year || year === activeYear) { returnToActiveYear(); return; }
+        if(!year || year === activeYear) { returnToActiveYear(goIso); return; }
         if(year === SHIFT_YEAR) return;
         if(coordEditModeActive) { const ok = await exitCoordEdit(true); if(!ok) return; }
         try {
-            const D = await fetchYearDocs(year);
+            const D = pastFresh(year) || await fetchYearDocs(year);
             if(!D) { alert(`Nessun dato salvato per il ${year}.`); return; }
             if(archivedYears.includes(year - 1)) await loadYearInfo(year - 1);
             applyYearState(year, D);
             refreshAfterYearSwitch();
-            setTimeout(scrollToToday, 300);
+            yearGoIso(goIso || year + '-01-01');
         } catch(e) { console.error(e); alert('Impossibile aprire il ' + year + ': ' + (e.code || e.message)); }
+    }
+    // ── Anni chiusi dentro il calendario (31/12/2026, Mat) ───────────────────
+    // Sopra gennaio si continua a scorrere: dicembre, novembre, ottobre… dell'anno chiuso. I mesi hanno indici
+    // NEGATIVI nella finestra dei mesi (liteFrom/liteTo): -1 = dicembre dell'anno prima, -12 = gennaio, -13 = dicembre di due anni prima.
+    // Le righe si disegnano mettendo per un attimo l'anno chiuso al posto di quello aperto (pastSwap, tutto sincrono)
+    // e sono solo da guardare: hanno data-past al posto di data-row, quindi la modifica dei turni non le vede.
+    // Dicembre si ha già (yearInfo); il resto dell'anno si legge da Firebase solo quando ci si arriva.
+    let pastBuild = null, pastSt = {}, pastDocs = {}, pastBusy = null, ddPast = 0, ddPastFor = null;
+    function pastMin() { if(SERVER_MODE || dataSourceMode !== 'firebase') return 0; let n = 0; while(archivedYears.includes(SHIFT_YEAR - 1 - n)) n++; return -12 * n; }
+    function pastYm(k) { const j = -k - 1; return { y: SHIFT_YEAR - 1 - Math.floor(j / 12), m: 11 - j % 12 }; }
+    function pastRangeOk() { if(liteFrom < pastMin()) return false; for(let k = liteFrom; k < 0 && k <= liteTo; k++) if(!pastStateOf(k)) return false; return true; }
+    function liteBlockName(k) { if(k < 0) { const p = pastYm(k); return Object.keys(MONTH_MAP).find(n => MONTH_MAP[n] === p.m) + ' ' + p.y; } return monthBlocks()[k].name; }
+    function pastFresh(y) { const c = pastDocs[y]; return c && Date.now() - c.at < 10 * 60000 ? c.D : null; }
+    function pastSwap(fn) {
+        const b = { finalData, rawFinalData, drivers, operatorConfig, excelParsedData, selectedDrivers }, y = SHIFT_YEAR, arch = ccArchiveBackup, rc = repCache, vis = rtCols, me = rtMeIdx, fc = focusCols, ed = coordEditModeActive;
+        pastBuild = { compact: calCompactOn() };
+        try { coordEditModeActive = false; return fn(); }
+        finally {
+            ({ finalData, rawFinalData, drivers, operatorConfig, excelParsedData, selectedDrivers } = b);
+            if(SHIFT_YEAR !== y) setShiftYear(y);
+            ccArchiveBackup = arch; repCache = rc; rtCols = vis; rtMeIdx = me; focusCols = fc; coordEditModeActive = ed; pastBuild = null; dayChecksCache = null;
+        }
+    }
+    // l'anno chiuso pronto da disegnare per il mese k, o null se va ancora letto
+    function pastStateOf(k) {
+        const { y, m } = pastYm(k), S = pastSt[y]; if(S && (S.full || m === 11)) return S;
+        const I = yearInfo[y], c = pastDocs[y];
+        const D = c ? c.D : (m === 11 && I && I.closed && I.dic && I.m && I.m.baseNames ? { m: I.m, cells: I.dic } : null); if(!D) return null;
+        return pastSt[y] = pastSwap(() => { applyYearState(y, D); return { full: !!c, finalData, rawFinalData, drivers, operatorConfig, excelParsedData, rep: null, repSrc: null }; });
+    }
+    function pastWith(y, fn) {
+        const S = pastSt[y], src = repData();
+        return pastSwap(() => {
+            ccArchiveBackup = ccArchiveBackup || { finalData, rawFinalData, drivers, operatorConfig, excelParsedData, SHIFT_YEAR, selectedDrivers };
+            ({ finalData, rawFinalData, drivers, operatorConfig, excelParsedData } = S); setShiftYear(y);
+            repCache = S.repSrc === src ? S.rep : null;   // reperibilità cambiate: si rifà il conto
+            const out = fn(); S.rep = repCache; S.repSrc = src; return out;
+        });
+    }
+    function pastLoad(k) {
+        const { y } = pastYm(k); if(pastStateOf(k)) return Promise.resolve(true);
+        if(pastBusy) return pastBusy;
+        pastBusy = fetchYearDocs(y).then(D => { if(!D) return false; pastDocs[y] = { D, at: Date.now() }; return true; })
+            .catch(e => { console.warn('Anno ' + y + ' non letto:', e && (e.code || e.message)); return false; }).finally(() => { pastBusy = null; });
+        return pastBusy;
+    }
+    // si è arrivati in cima ma il mese prima non c'è ancora: si legge e poi si aggiunge
+    function pastWait(k) {
+        const yr = SHIFT_YEAR, from = liteFrom, btn = () => document.querySelector('#table-body tr.lite-more[data-dir="-1"] button');
+        if(btn()) btn().textContent = 'Carico ' + liteBlockName(k).toLowerCase() + '…';
+        pastLoad(k).then(ok => {
+            if(SHIFT_YEAR !== yr || liteFrom !== from) return;
+            if(ok && pastStateOf(k)) liteExtend(-1);
+            else if(btn()) btn().textContent = liteBlockName(k).toLowerCase() + ' non caricato: tocca per riprovare';
+        });
+    }
+    function pastMonthFrag(k, today) {
+        const { y, m } = pastYm(k), frag = document.createDocumentFragment(), live = rtCols, foc = focusCols, name = Object.keys(MONTH_MAP).find(n => MONTH_MAP[n] === m);
+        const mh = document.createElement('tr'); mh.className = 'month-header'; mh.id = 'm-p-' + y + '-' + m;
+        mh.innerHTML = `<td colspan="${live.length + 1}"><div class="sticky-month-text"><span class="month-label">${name.charAt(0)}${name.slice(1).toLowerCase()} ${y}</span></div></td>`;
+        frag.appendChild(mh);
+        if(!pastStateOf(k)) return frag;
+        const meLive = rtMeIdx;
+        pastWith(y, () => {
+            const old = live.map(d => drivers.find(x => x.originalName === (d.originalName || d.name)) || null);   // stesse colonne di adesso
+            const idxOf = i => { const p = live.findIndex(d => d.idx === i); return p >= 0 && old[p] ? old[p].idx : -99; };
+            rtCols = old.filter(Boolean); focusCols = foc.map(idxOf); rtMeIdx = idxOf(meLive);
+            for(let r = 1; r < finalData.length; r++) {
+                if(MONTH_MAP[finalData[r][0].v] !== m || shiftRowYear(r) !== y) continue;
+                const tr = buildDayRow(r, today), iso = repRowDate(r), tds = [...tr.children]; let j = 1;
+                tr.removeAttribute('data-row'); tr.dataset.past = iso; tr.classList.add('past-day');
+                tds[0].setAttribute('onclick', `event.stopPropagation();pastTap('${iso}')`);
+                live.forEach((d, p) => {
+                    let td;
+                    if(old[p]) { td = tds[j++]; td.removeAttribute('data-row'); td.setAttribute('onclick', `pastTap('${iso}',${d.idx})`); }
+                    else { td = document.createElement('td'); tr.insertBefore(td, tds[j] || null); }   // chi quell'anno non c'era
+                    td.dataset.col = d.idx;
+                });
+                frag.appendChild(tr);
+            }
+        });
+        return frag;
+    }
+    // tocco su un giorno dell'anno chiuso: si apre quell'anno, sullo stesso giorno, con la casella toccata
+    async function pastTap(iso, idx) {
+        const y = +iso.slice(0, 4);
+        if(coordEditModeActive) { ccToast(`Il ${y} è chiuso: si può solo guardare.`, true); return; }
+        const d = idx === undefined ? null : getDriverByIdx(idx), name = d && (d.originalName || d.name);
+        await switchToYear(y, iso); if(SHIFT_YEAR !== y) return;
+        const r = repRowOfDate(iso); if(!r) return;
+        if(!name) { dayStaffOpen(r); return; }
+        const o = drivers.find(x => x.originalName === name), row = finalData[r]; if(!o) return;
+        handleCellClick(r, o.idx, row[0].v, parseInt(row[1].v), RT_WEEKDAY_FMT.format(repDateObj(iso)).toUpperCase(), String((row[o.idx] || {}).v || '').trim());
+    }
+    // vista "Giorni"
+    function pastDdHtml(k, today) {
+        if(!pastStateOf(k)) return '';
+        const { y, m } = pastYm(k), names = new Set(drivers.filter(d => selectedDrivers.has(d.idx)).map(d => d.originalName)), live = {};
+        drivers.forEach(d => { live[d.originalName] = d.idx; });
+        return pastWith(y, () => {
+            const me = prefMe(); let act = drivers.filter(d => !d.hidden), h = `<div class="dd-mh" id="dd-m-${y}-${m}">${MONTH_NAMES_IT[m]} ${y}</div>`;
+            if(me && act.includes(me)) act = [me].concat(act.filter(d => d !== me));
+            if(names.size) act = act.filter(d => names.has(d.originalName) || d === me);
+            const R = repData();
+            for(let r = 1; r < finalData.length; r++) {
+                if(MONTH_MAP[finalData[r][0].v] !== m || shiftRowYear(r) !== y) continue;
+                const iso = repRowDate(r);
+                h += ddDayHtml(r, repDateObj(iso), iso, act, me, R, today).replace(/id="dd-r-/g, `id="dd-p${y}-`)
+                    .replace(/handleCellClick\(\d+,(\d+),[^"]*"/g, (t, i) => { const d = getDriverByIdx(+i), l = d && live[d.originalName]; return `pastTap('${iso}'${l === undefined ? '' : ',' + l})"`; });
+            }
+            return h;
+        });
+    }
+    async function ddShowPast() {
+        vibrate(); const yr = SHIFT_YEAR, k = -ddPast - 1, b = document.querySelector('#dd-body .dd-more'); if(b) b.textContent = 'Carico…';
+        const ok = await pastLoad(k) && pastStateOf(k); if(SHIFT_YEAR !== yr || -ddPast - 1 !== k) return;
+        if(!ok) ccToast('Mese non caricato: controlla la connessione.', true);
+        const sc = document.getElementById('dd-scroll'), h = sc.scrollHeight; if(ok) ddPast++; ddRender(); if(ok) sc.scrollTop += sc.scrollHeight - h;
+    }
+    // ── Scelta dell'anno in cima al menu ☰ e in "Vai a un mese": porta a gennaio di quell'anno ──
+    function yearChoices() {
+        const l = new Set(archivedYears.concat([activeYear]));
+        if(!isViewingArchive()) for(let r = finalData.length - 1; r > 0 && shiftRowYear(r) > SHIFT_YEAR; r--) if(finalData[r].some((c, i) => i > 2 && c && c.v)) { l.add(SHIFT_YEAR + 1); break; }   // l'anno dopo, se ha già dei turni
+        return [...l].sort((a, b) => a - b);
+    }
+    function yearInView() {
+        try { if(calOverview || ddOn()) return SHIFT_YEAR; const a = liteAnchor(); if(a) return a.past ? +a.past.slice(0, 4) : shiftRowYear(+a.row); } catch(e) {}
+        return SHIFT_YEAR;
+    }
+    function yearChipsHtml(where) {
+        if(typeof dataSourceMode === 'undefined' || dataSourceMode !== 'firebase' || !finalData.length) return '';
+        const ys = yearChoices(), on = yearInView(); if(ys.length < 2) return '';
+        return `<div class="yr-bar yr-go" style="padding:2px 2px 12px"><span>Anno</span>${ys.map(y => `<button type="button" class="${y === on ? 'on' : ''}" aria-pressed="${y === on}" onclick="event.stopPropagation();yearChip(${y},'${where}')">${y}</button>`).join('')}</div>`;
+    }
+    function yearChip(y, where) { vibrate(); if(where === 'menu') menuGo(() => goYear(y)); else { closeMonthDropdown(); goYear(y); } }
+    async function goYear(y) {
+        const iso = y + '-01-01';
+        if(y === SHIFT_YEAR) { yearGoIso(iso); return; }
+        if(y === SHIFT_YEAR + 1 && !isViewingArchive()) { goNextYear(); return; }
+        await switchToYear(y, iso);
+    }
+    function yearGoIso(iso) {
+        const y = SHIFT_YEAR, go = () => { if(SHIFT_YEAR === y) calGoRow(repRowOfDate(iso)); };
+        requestAnimationFrame(() => requestAnimationFrame(go));
+        setTimeout(() => { if(SHIFT_YEAR === y && calTopRow() !== repRowOfDate(iso)) go(); }, 320);
     }
     // Anno chiuso da un telefono con l'app vecchia, senza riassunto: si ricalcola una volta dai turni archiviati e si salva.
     let yearHealBusy = false;
@@ -1199,14 +1344,14 @@
         await switchToYear(y);
         yearBarSync();
     }
-    function returnToActiveYear() {
+    function returnToActiveYear(goIso) {
         if(!isViewingArchive()) return;
         const b = ccArchiveBackup; ccArchiveBackup = null;
         finalData = b.finalData; rawFinalData = b.rawFinalData; drivers = b.drivers; operatorConfig = b.operatorConfig;
         excelParsedData = b.excelParsedData; selectedDrivers = b.selectedDrivers; setShiftYear(b.SHIFT_YEAR);
         applyManualOverrides();
         refreshAfterYearSwitch();
-        setTimeout(scrollToToday, 300);
+        if(goIso) yearGoIso(goIso); else setTimeout(scrollToToday, 300);
     }
     function refreshAfterYearSwitch() {
         vibrate(); repInvalidate();

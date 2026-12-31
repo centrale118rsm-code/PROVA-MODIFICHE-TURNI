@@ -1053,7 +1053,8 @@
         const today = new Date(), blocks = monthBlocks(), lite = liteOn();
         if(lite) liteCheckRange();
         globalMonthsList = blocks.map(b => ({ name: b.name + (shiftRowYear(b.start) !== SHIFT_YEAR ? ' ' + shiftRowYear(b.start) : ''), id: 'm-' + b.start, row: b.start }));
-        if(lite && liteFrom > 0) frag.appendChild(liteMoreRow(-1, blocks[liteFrom - 1].name));
+        if(lite && liteFrom > pastMin()) frag.appendChild(liteMoreRow(-1, liteBlockName(liteFrom - 1)));
+        if(lite) for(let k = liteFrom; k < 0 && k <= liteTo; k++) frag.appendChild(pastMonthFrag(k, today));   // mesi degli anni chiusi, sopra gennaio
         blocks.forEach((b, bi) => {
             if(lite && (bi < liteFrom || bi > liteTo)) return;   // modalità leggera: solo i mesi della finestra
             let mh = document.createElement('tr'); mh.className = 'month-header'; mh.id = 'm-' + b.start;
@@ -1061,7 +1062,7 @@
             frag.appendChild(mh);
             for(let i = b.start; i <= b.end; i++) frag.appendChild(buildDayRow(i, today));
         });
-        if(lite && liteTo < blocks.length - 1) frag.appendChild(liteMoreRow(1, blocks[liteTo + 1].name));
+        if(lite && liteTo < blocks.length - 1) frag.appendChild(liteMoreRow(1, liteBlockName(liteTo + 1)));
         tbody.innerHTML = ""; tbody.appendChild(frag);
         updateRepNowPill();
         // l'intestazione si rimisura solo se è cambiata (nomi, resoconto, larghezza): misurarla obbliga a reimpaginare la tabella
