@@ -5,7 +5,7 @@
 // v7: modalità offline. Il nome della cache è solo di questa app: le app dello stesso sito
 // (ufficiale autisti, infermieri) hanno le loro cache e non si toccano.
 const CACHE_PREFIX = 'prova-autisti-';
-const CACHE_NAME = CACHE_PREFIX + 'v279';
+const CACHE_NAME = CACHE_PREFIX + 'v280';
 const OLD_CACHES = ['turni-autisti-cache-v3', 'turni-autisti-cache-v4', 'turni-autisti-cache-v5', 'turni-autisti-cache-v6'];   // vecchie cache di questa app (la v2 è dell'app ufficiale)
 
 const urlsToCache = [
@@ -46,6 +46,7 @@ const urlsToCache = [
   './js/32-motore-genera.js',
   './js/33-genera-turni.js',
   './js/34-sospeso.js',
+  './js/35-buon-anno.js',
   './js/storico-feste-dati.js',
   './js/28-regole-feste.js',
   './js/34-feste-prossimi-anni.js',
