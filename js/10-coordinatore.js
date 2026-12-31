@@ -1298,7 +1298,7 @@
     async function goYear(y) {
         const iso = y + '-01-01';
         if(y === SHIFT_YEAR) { yearGoIso(iso); return; }
-        if(y === SHIFT_YEAR + 1 && !isViewingArchive()) { goNextYear(); return; }
+        if(y === SHIFT_YEAR + 1 && !isViewingArchive()) { if(calOverview) goNextYear(); else yearGoIso(iso); return; }
         await switchToYear(y, iso);
     }
     function yearGoIso(iso) {
